@@ -1,5 +1,5 @@
-import Channel from "../models/ztchannels.js";
-import Message from "../models/ztmessages.js";
+import Channel from "../models/mongodb/ztchannels.js";
+import Message from "../models/mongodb/ztmessages.js";
 
 export const getPublicChannels = async (page = 1, limit = 10, search = "") => {
   try {

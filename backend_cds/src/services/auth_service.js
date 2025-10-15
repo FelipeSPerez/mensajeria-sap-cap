@@ -44,19 +44,19 @@ export const loginUser = async (credentials) => {
         // Buscar usuario por username o email
         const user = await User.findOne({
             $or: [
-                { email: credentials.login },
-                { username: credentials.login }
+                { email: credentials.email || "" },
+                { username: credentials.username || "" }
             ]
         });
 
         if (!user) {
-            throw new Error('Credenciales inválidas');
+            throw new Error('Usuario no existe');
         }
 
         // Verificar contraseña
         const isMatch = await bcrypt.compare(credentials.password, user.password);
         if (!isMatch) {
-            throw new Error('Credenciales inválidas');
+            throw new Error('Contraseña incorrecta');
         }
 
         // Verificar que el usuario esté activo

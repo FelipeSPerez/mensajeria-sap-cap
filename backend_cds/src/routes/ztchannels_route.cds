@@ -26,3 +26,11 @@
 // router.delete("/:id", authMiddleware, remove);
 
 // export default router;
+using {zt} from '../models/ztmodels';
+
+@impl: 'src/controllers/channels_controller.js'
+
+service ChannelsRoutes @(path: '/api/channels') {
+    entity Channels as projection on zt.Channels;
+    action create(channel : Channels) returns {};
+}

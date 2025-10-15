@@ -9,7 +9,7 @@ export default class AuthClass extends cds.ApplicationService {
     });
 
     this.on("login", (req) => {
-      return loginUser(req.body);
+      return loginUser(req.data.user);
     });
 
     this.on("me", (req) => {
