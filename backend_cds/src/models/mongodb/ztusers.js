@@ -19,6 +19,7 @@ const ztuserSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
+      default: "user",
     },
     status: { type: String, default: "activo" },
     cediid: {
