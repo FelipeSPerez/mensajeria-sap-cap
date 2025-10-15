@@ -1,6 +1,6 @@
 using {zt} from '../models/ztmodels';
 
-@impl: 'src/api/controllers/auth_controller.js'
+@impl: 'src/controllers/auth_controller.js'
 
 service AuthRoutes @(path: '/api/auth') {
     entity user as projection on zt.Users;
