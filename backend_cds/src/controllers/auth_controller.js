@@ -5,7 +5,7 @@ import { registerUser, loginUser, getCurrentUser } from "../services/auth_servic
 export default class AuthClass extends cds.ApplicationService {
   init() {
     this.on("register", (req) => {
-      return registerUser(req.body);
+      return registerUser(req.data.user);
     });
 
     this.on("login", (req) => {
