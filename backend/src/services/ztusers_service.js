@@ -1,4 +1,4 @@
-import User from '../models/User.js';
+import User from '../models/ztusers.js';
 import Channel from '../models/ztchannels.js';
 
 export const getUserById = async (userId) => {

@@ -10,8 +10,8 @@ export default async (o) => {
     let app = express();
     app.express = express;
     app.use(express.json({ limit: "500kb" }));
-    app.use(cors());
     app.use(cookieParser());
+    app.use(cors());
     //app.use("/api", Router);
     // app.get("/", (req, res) => {
     //   res.end(`SAP CDS está en ejecución...${req.url}`);

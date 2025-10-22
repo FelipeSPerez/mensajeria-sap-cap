@@ -1,8 +1,9 @@
 {
   "name": "education",
   "version": "1.0.0",
+  "type": "module",
   "main": "index.js",
-    "scripts": {
+  "scripts": {
     "babel-node": "babel-node",
     "dev": "nodemon --exec npm run babel-node -- src/index.js",
     "build": "babel src --out-dir dist",
@@ -15,10 +16,13 @@
   "dependencies": {
     "@babel/runtime": "^7.28.3",
     "@hapi/boom": "^10.0.1",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
-    "mongoose": "^8.18.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.2",
     "morgan": "^1.10.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1"
