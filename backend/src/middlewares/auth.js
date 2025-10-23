@@ -9,7 +9,7 @@ export const authMiddleware = async (req, res, next) => {
             return res.status(401).json({ message: 'No se proporcionó token' });
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'tu_clave_secreta');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
         // Verificar que el usuario aún existe
         const user = await User.findById(decoded.userId);

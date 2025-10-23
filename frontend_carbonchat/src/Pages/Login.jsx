@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 
 function Login() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ function Login() {
       navigate("/home");
     } catch (error) {
       console.log(error || "Error al iniciar sesión");
+      toast.error(error.toString() || "Error al iniciar sesión");
     }
   };
 
@@ -63,7 +65,7 @@ function Login() {
 
         <p className="text-sm text-green-700 mt-6">
           ¿No tienes cuenta?{" "}
-          <a href="#" className="font-semibold text-green-600 hover:underline">
+          <a href="/register" className="font-semibold text-green-600 hover:underline">
             Regístrate
           </a>
         </p>

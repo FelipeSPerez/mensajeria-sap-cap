@@ -6,10 +6,12 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export const connect_db_mongoose = async () => {
-    try {
-        await mongoose.connect(process.env.CONNECTION_STRING);
-        console.log("> Se ha conectado exitosamente a la base de datos");
-    } catch (error) {
-        console.log("> Error al establecer una conexión a la base de datos\n", error);
-    }
-}
+  try {
+    const db = await mongoose.connect(process.env.CONNECTION_STRING, {
+      dbName: process.env.DATABASE,
+    });
+    console.log("> Se ha conectado exitosamente a la base de datos: " + db.connection.name);
+  } catch (error) {
+    console.log("> Error al establecer una conexión a la base de datos\n", error);
+  }
+};
