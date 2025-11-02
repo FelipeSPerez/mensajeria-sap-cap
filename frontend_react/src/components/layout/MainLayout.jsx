@@ -5,7 +5,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 
 // Importamos los componentes dinámicos que vendrán de /chat/
-import ChannelList from '../chat/ChannelList'; // (Tu lógica de lista de canales)
+//import ChannelList from '../chat/ChannelList'; // (Tu lógica de lista de canales)
 // Asumimos que también tendrás estos:
 // import MessageList from '../chat/MessageList';
 // import MessageInput from '../chat/MessageInput';
