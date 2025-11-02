@@ -1,1 +1,44 @@
 @import "tailwindcss";
+
+/*
+  AÑADE ESTAS REGLAS AL FINAL:
+  Esto "fuerza" a los componentes de UI5 a usar colores oscuros,
+  ganándole a los estilos de Tailwind.
+*/
+
+/* --- Barra de Perfil y Barra de Título --- */
+ui5-bar {
+  background: #252525 !important; /* Fondo oscuro (puedes ajustarlo) */
+}
+
+/* --- Títulos en las Barras --- */
+ui5-bar::part(title) {
+  color: #fafafa !important; /* Texto blanco */
+}
+ui5-title {
+  color: #fafafa !important; /* Texto blanco */
+}
+ui5-label {
+  color: #fafafa !important; /* Texto blanco */
+}
+ui5-text {
+  color: #aaa !important; /* Texto gris para descripciones */
+}
+
+/* --- Input de Búsqueda --- */
+ui5-input::part(root) {
+  background: #333 !important;
+  border: 1px solid #555 !important;
+}
+ui5-input::part(input) {
+  color: #fafafa !important;
+}
+/* Placeholder (requiere este selector especial) */
+ui5-input > input[slot="input"]::placeholder {
+  color: #aaa !important;
+}
+
+/* --- Iconos de Botones en la Barra --- */
+ui5-button::part(button) {
+  color: #fafafa !important;
+}

@@ -1,10 +1,11 @@
 // src/App.jsx
 import React from 'react';
 
-// 1. Importa tus componentes de layout
+// 1. Importa TUS 4 componentes de layout
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
+import AppToolbar from './components/layout/AppToolBar'; // <-- ¡El nuevo!
 
 // --- 2. Placeholders estáticos (solo para rellenar espacio) ---
 const PlaceholderCanales = () => <div className="p-4 text-zinc-400">(Aquí irá la lista de canales)</div>;
@@ -21,20 +22,22 @@ function App() {
         // --- Prop para el Sidebar ---
         sidebar={
           <Sidebar
-            // Pasamos props vacías solo para que no den error
             searchValue=""
-            onSearchChange={() => {}} // Función vacía
-            onAddClick={() => {}}     // Función vacía
+            onSearchChange={() => {}}
+            onAddClick={() => {}}
           >
-            {/* Le pasamos un placeholder */}
             <PlaceholderCanales />
           </Sidebar>
         }
+
+        // --- Prop para el Toolbar FIJO (¡NUEVO!) ---
+        toolbar={
+          <AppToolbar />
+        }
         
-        // --- Prop para el Header ---
+        // --- Prop para el Header del Canal ---
         header={
           <Header
-            // Pasamos props estáticas solo para el diseño
             channelName="Esqueleto del Canal"
             channelDescription="Descripción del canal"
             memberCount={0}
