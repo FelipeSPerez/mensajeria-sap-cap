@@ -1,18 +1,15 @@
-import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import * as db from '../components/chat/mockData';
 
 // --- USUARIO ACTUAL ---
 const CURRENT_USER_ID = 'u-001';
 
-// --- Funciones Helper ---
+// --- Helpers ---
 const getUserById = (userId, users) => users.find(u => u.USERID === userId);
-// Función para comparar si dos Sets de usuarios son idénticos
-function isSetEqual(setA, setB) {
-  if (setA.size !== setB.size) return false;
-  for (const item of setA) {
-    if (!setB.has(item)) return false;
-  }
-  return true;
+
+const getFullDate = (msg) => {
+  if (!msg || !msg.REGDATE || !msg.REGTIME) return new Date(0);
+  return new Date(`${msg.REGDATE}T${msg.REGTIME}`);
 }
 
 const ChatContext = createContext();
@@ -28,8 +25,7 @@ export const ChatProvider = ({ children }) => {
   const [users, setUsers] = useState(db.ZTUSERS);
   const [selectedChannelId, setSelectedChannelId] = useState(null);
 
-  // 2. MAPAS: Pre-calculamos las relaciones (¡Esto es lo importante!)
-
+  // 2. MAPA: (Solo necesitamos este, para el memberCount)
   // Crea un Mapa de: Map<CHANNELID, Set<USERID>>
   const channelUserMap = useMemo(() => {
     const map = new Map();
@@ -42,143 +38,59 @@ export const ChatProvider = ({ children }) => {
     return map;
   }, [channelUsers]);
 
-  // Crea un Mapa de: Map<MSGID, Set<USERID>>
-  const messageUserMap = useMemo(() => {
-    const map = new Map();
-    for (const link of messageUsers) {
-      if (!map.has(link.MSGID)) {
-        map.set(link.MSGID, new Set());
-      }
-      map.get(link.MSGID).add(link.USERID);
-    }
-    return map;
-  }, [messageUsers]);
 
-    const sendMessage = useCallback((text) => {
-    // No enviar si no hay texto o canal seleccionado
-    if (!text.trim() || !selectedChannelId) return;
-
-    // 1. Encontrar el grupo de usuarios del canal activo
-    const userSet = channelUserMap.get(selectedChannelId);
-    if (!userSet) return; // No se encontró el grupo, no hacer nada
-
-    // 2. Crear el nuevo objeto ZTMESSAGES
-    const newMsg = {
-      MSGID: Date.now(), // Un ID único simple
-      LONGCONTENT: text,
-      REGUSER: CURRENT_USER_ID,
-      REGTIME: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    // 3. Crear los nuevos objetos ZTMESSAGES_USERS
-    // (Un link por cada usuario en el grupo)
-    const newLinks = Array.from(userSet).map(userId => ({
-      MSGID: newMsg.MSGID,
-      USERID: userId,
-    }));
-
-    // 4. Actualizar el estado (la "base de datos")
-    setMessages(prev => [...prev, newMsg]);
-    setMessageUsers(prev => [...prev, ...newLinks]);
-
-  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers]); // Dependencias de la función  
-
-  // Crea un Mapa de: Map<MSGID, ZTMESSAGE> para búsquedas rápidas
-  const messageMap = useMemo(() => {
-    const map = new Map();
-    for (const msg of messages) {
-      map.set(msg.MSGID, msg);
-    }
-    return map;
-  }, [messages]);
-
-
-  // --- 3. LÓGICA DE "JOIN" (Selectores) ---
-
-  // Obtener todos los mensajes que pertenecen a un grupo de usuarios
-  const getMessagesForUserSet = (userSet) => {
-    const matchingMessages = [];
-    // Compara cada mensaje contra el grupo de usuarios del canal
-    for (const [msgId, msgUserSet] of messageUserMap.entries()) {
-      if (isSetEqual(userSet, msgUserSet)) {
-        const message = messageMap.get(msgId);
-        if (message) {
-          matchingMessages.push(message);
-        }
-      }
-    }
-    return matchingMessages;
-  };
+  // --- 3. LÓGICA DE "JOIN" (¡AHORA MUCHO MÁS SIMPLE!) ---
 
   // Selector para la BARRA LATERAL
   const channelsForSidebar = useMemo(() => {
-    // Obtenemos solo los canales donde está el usuario actual
     const myChannelLinks = channelUsers.filter(cu => cu.USERID === CURRENT_USER_ID);
     const myChannelIds = new Set(myChannelLinks.map(cu => cu.CHANNELID));
-    
-    // --- ESTA LÍNEA FALTABA ---
     const myChannels = channels.filter(c => myChannelIds.has(c.CHANNELID));
-    // ---
 
-    // Ahora 'myChannels' está definido, y el .map() (línea 88) funcionará
     return myChannels.map(channel => {
-      // a. Encontrar el grupo de usuarios de este canal
       const userSet = channelUserMap.get(channel.CHANNELID);
       
-      // b. Encontrar TODOS los mensajes de este grupo
-      const messagesForChannel = getMessagesForUserSet(userSet);
+      // a. Encontrar mensajes ¡USANDO CHANNELID!
+      const messagesForChannel = messages.filter(m => m.CHANNELID === channel.CHANNELID);
 
-      // c. Encontrar el último mensaje (con el fix de 'Ayer')
+      // b. Encontrar el último mensaje
       const lastMessage = messagesForChannel.length > 0
-        ? messagesForChannel.reduce((latest, current) => {
-            const timeLatest = new Date(`1970/01/01 ${latest.REGTIME}`);
-            const timeCurrent = new Date(`1970/01/01 ${current.REGTIME}`);
-            if (isNaN(timeLatest.getTime())) return current;
-            if (isNaN(timeCurrent.getTime())) return latest;
-            return timeLatest > timeCurrent ? latest : current;
-          })
+        ? messagesForChannel.reduce((latest, current) => 
+            getFullDate(latest) > getFullDate(current) ? latest : current
+          )
         : null;
 
-      // d. Calcular no leídos
-      const unreadCount = messagesForChannel.filter(msg => {
-        return !messageStatus.some(s => s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID);
-      }).length;
+      // c. Calcular no leídos
+      const unreadCount = messagesForChannel.filter(msg => 
+        !messageStatus.some(s => s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID)
+      ).length;
 
-      // e. Devolver objeto "cocinado" (CON LOS DATOS DEL HEADER)
+      // d. Devolver objeto "cocinado"
       return {
         id: channel.CHANNELID,
         channelname: channel.CHANNELNAME,
-        description: channel.DESCRIPTION, // Para el Header
-        memberCount: userSet ? userSet.size : 0, // Para el Header
+        description: channel.DESCRIPTION, 
+        memberCount: userSet ? userSet.size : 0, 
         lastMessage: lastMessage?.LONGCONTENT || 'Sin mensajes...',
         timestamp: lastMessage?.REGTIME || '',
         unreadCount: unreadCount,
         avatarInitials: channel.CHANNELNAME.substring(0, 2).toUpperCase(),
       };
     });
-  }, [channels, channelUsers, messageStatus, users, channelUserMap, messageUserMap, messageMap]);
+  }, [channels, channelUsers, messages, messageStatus, channelUserMap]); // ¡Dependencias más simples!
 
 
   // Selector para la VISTA DE CHAT
   const messagesForSelectedChannel = useMemo(() => {
     if (!selectedChannelId) return [];
 
-    // a. Encontrar el grupo de usuarios del canal seleccionado
-    const userSet = channelUserMap.get(selectedChannelId);
-    if (!userSet) return []; // Canal no encontrado
+    // a. Encontrar mensajes ¡USANDO CHANNELID!
+    const channelMessages = messages
+      .filter(m => m.CHANNELID === selectedChannelId)
+      .slice()
+      .sort((a, b) => getFullDate(a) - getFullDate(b)); // Ordenación limpia
 
-    // b. Encontrar TODOS los mensajes de este grupo
-    const channelMessages = getMessagesForUserSet(userSet)
-      .slice() // Fix de mutación
-      .sort((a, b) => { // Fix de 'Ayer'
-        const timeA = new Date(`1970/01/01 ${a.REGTIME}`);
-        const timeB = new Date(`1970/01/01 ${b.REGTIME}`);
-        if (isNaN(timeA.getTime())) return -1;
-        if (isNaN(timeB.getTime())) return 1;
-        return timeA - timeB;
-      });
-
-    // c. Mapear a formato "cocinado"
+    // b. Mapear a formato "cocinado"
     return channelMessages.map(msg => {
       const sender = getUserById(msg.REGUSER, users);
       return {
@@ -187,20 +99,62 @@ export const ChatProvider = ({ children }) => {
         REGTIME: msg.REGTIME,
         senderName: sender?.UserName || 'Desconocido',
         isMine: sender?.USERID === CURRENT_USER_ID,
-        replyTo: null, // (La lógica de ReplyTo aún no está modelada)
+        replyTo: null,
       };
     });
-  }, [selectedChannelId, users, channelUserMap, messageUserMap, messageMap]);
+  }, [selectedChannelId, messages, users]); // ¡Dependencias mucho más simples!
 
-  // ... (El 'value' y el 'return' del Provider, recuerda envolver 'value' en useMemo)
+  
+  // Función para ENVIAR MENSAJE
+  const sendMessage = useCallback((text) => {
+    if (!text.trim() || !selectedChannelId) return;
+
+    const userSet = channelUserMap.get(selectedChannelId);
+    if (!userSet) return; 
+
+    // Formatear fecha
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    const formattedDate = `${yyyy}-${mm}-${dd}`;
+
+    // 1. Crear el nuevo ZTMESSAGES
+    const newMsg = {
+      MSGID: Date.now(),
+      CHANNELID: selectedChannelId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
+      LONGCONTENT: text,
+      REGUSER: CURRENT_USER_ID,
+      REGTIME: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      REGDATE: formattedDate,
+    };
+
+    // 2. Crear los nuevos ZTMESSAGES_USERS (Tu modelo aún lo requiere)
+    const newLinks = Array.from(userSet).map(userId => ({
+      MSGID: newMsg.MSGID,
+      USERID: userId,
+    }));
+
+    // 3. Actualizar el estado
+    setMessages(prev => [...prev, newMsg]);
+    setMessageUsers(prev => [...prev, ...newLinks]);
+
+  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers]);
+
+
+  // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(() => ({
     channelsForSidebar,
     messagesForSelectedChannel,
     selectedChannelId,
     setSelectedChannelId,
     sendMessage,
-    // (puedes exponer los setters de CRUD aquí si los necesitas)
-  }), [channelsForSidebar, messagesForSelectedChannel, selectedChannelId]);
+  }), [
+    channelsForSidebar, 
+    messagesForSelectedChannel, 
+    selectedChannelId,
+    sendMessage
+  ]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 };

@@ -28,22 +28,22 @@ export const ZTCHANNELS_USERS = [
 
 // --- Tabla de Mensajes (SIN CHANNELID) ---
 export const ZTMESSAGES = [
-  // Mensajes para el grupo (u-001, u-002, u-003) -> ch-01
-  { MSGID: 3, LONGCONTENT: '¿Alguien más va a unirse?', REGUSER: 'u-002', REGTIME: '14:11' },
-  { MSGID: 4, LONGCONTENT: 'Perfecto, gracias', REGUSER: 'u-001', REGTIME: '14:12' },
-  { MSGID: 5, LONGCONTENT: 'Nos vemos a esa hora.', REGUSER: 'u-002', REGTIME: '14:13' },
-  { MSGID: 7, LONGCONTENT: '@Tú necesito tu ayuda con es...', REGUSER: 'u-003', REGTIME: '14:23' },
-  { MSGID: 8, LONGCONTENT: 'Revisen el nuevo mockup por favor.', REGUSER: 'u-003', REGTIME: 'Ayer' },
-
-  // Mensajes para el grupo (u-001, u-003) -> ch-02 y ch-04
-  { MSGID: 2, LONGCONTENT: 'Ok, enterado.', REGUSER: 'u-001', REGTIME: '14:10' },
-  { MSGID: 9, LONGCONTENT: 'Aquí está el Figma', REGUSER: 'u-003', REGTIME: '10:00' },
-  { MSGID: 10, LONGCONTENT: '¡Me encanta!', REGUSER: 'u-001', REGTIME: '10:05' },
-
-  // Mensajes para el grupo (u-002) -> ch-03
-  { MSGID: 1, LONGCONTENT: 'La reunión será a las 3pm', REGUSER: 'u-002', REGTIME: '14:09' },
+  // ch-03: Random (Grupo: u-002)
+  { MSGID: 1, CHANNELID: 'ch-03', REGDATE: '2025-11-03', LONGCONTENT: 'La reunión será a las 3pm', REGUSER: 'u-002', REGTIME: '14:09' },
   
-  // Mensajes para el grupo (u-001) -> ch-05 (Sin mensajes)
+  // ch-02: Reuniones (Grupo: u-001, u-003)
+  { MSGID: 2, CHANNELID: 'ch-02', REGDATE: '2025-11-03', LONGCONTENT: 'Ok, enterado.', REGUSER: 'u-001', REGTIME: '11:10' },
+
+  // ch-01: Desarrollo General (Grupo: u-001, u-002, u-003)
+  { MSGID: 3, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: '¿Alguien más va a unirse?', REGUSER: 'u-002', REGTIME: '14:11' },
+  { MSGID: 4, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Perfecto, gracias', REGUSER: 'u-001', REGTIME: '14:12' },
+  { MSGID: 5, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Nos vemos a esa hora.', REGUSER: 'u-002', REGTIME: '14:13' },
+  { MSGID: 7, CHANNELID: 'ch-01', REGDATE: '2025-11-03', LONGCONTENT: '@Tú necesito tu ayuda con es...', REGUSER: 'u-003', REGTIME: '11:23' },
+  { MSGID: 8, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Revisen el nuevo mockup por favor.', REGUSER: 'u-003', REGTIME: '18:30' },
+
+  // ch-04: Diseño UI/UX (Grupo: u-001, u-003)
+  { MSGID: 9, CHANNELID: 'ch-04', REGDATE: '2025-11-01', LONGCONTENT: 'Aquí está el Figma', REGUSER: 'u-003', REGTIME: '10:00' },
+  { MSGID: 10, CHANNELID: 'ch-04', REGDATE: '2025-11-01', LONGCONTENT: '¡Me encanta!', REGUSER: 'u-001', REGTIME: '10:05' },
 ];
 
 // --- Tabla de Relación Mensajes-Usuarios (ESTA ES LA CLAVE) ---

@@ -41,7 +41,7 @@ function App() {
 
         // --- Prop para el Toolbar FIJO (¡NUEVO!) ---
         toolbar={
-          <AppToolbar />
+          <AppToolbar className=''/>
         }
         
         // --- Prop para el Header del Canal ---
