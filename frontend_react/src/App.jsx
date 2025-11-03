@@ -1,34 +1,55 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+// src/App.jsx
+import React from 'react';
+
+// 1. Importa TUS 4 componentes de layout
+import MainLayout from './components/layout/MainLayout';
+import Sidebar from './components/layout/Sidebar';
+import Header from './components/layout/Header';
+import AppToolbar from './components/layout/AppToolBar'; // <-- ¡El nuevo!
+
+// --- 2. Placeholders estáticos (solo para rellenar espacio) ---
+const PlaceholderCanales = () => <div className="p-4 text-zinc-400">(Aquí irá la lista de canales)</div>;
+const PlaceholderMensajes = () => <div className="text-zinc-400 text-center">(Aquí irán los mensajes)</div>;
+const PlaceholderInput = () => <div className="rounded-lg bg-zinc-800 p-4 text-zinc-400">(Aquí irá el input)</div>;
+// ---
 
 function App() {
-  const [count, setCount] = useState(0)
-
+  
+  // 3. Renderiza el esqueleto (MainLayout)
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
+      <MainLayout
+        // --- Prop para el Sidebar ---
+        sidebar={
+          <Sidebar
+            searchValue=""
+            onSearchChange={() => {}}
+            onAddClick={() => {}}
+          >
+            <PlaceholderCanales />
+          </Sidebar>
+        }
+
+        // --- Prop para el Toolbar FIJO (¡NUEVO!) ---
+        toolbar={
+          <AppToolbar />
+        }
+        
+        // --- Prop para el Header del Canal ---
+        header={
+          <Header
+            channelName="Esqueleto del Canal"
+            channelDescription="Descripción del canal"
+            memberCount={0}
+          />
+        }
+        
+        // --- Props para Mensajes e Input ---
+        messages={<PlaceholderMensajes />}
+        input={<PlaceholderInput />}
+      />
+    </div>
+  );
 }
 
-export default App
+export default App;
