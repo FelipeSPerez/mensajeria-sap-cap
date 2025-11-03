@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.16",
+    "@ui5/webcomponents-fiori": "^2.15.1",
+    "@ui5/webcomponents-react": "^2.15.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "tailwindcss": "^4.1.16"
