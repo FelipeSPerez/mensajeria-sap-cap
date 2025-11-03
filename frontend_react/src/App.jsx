@@ -3,27 +3,48 @@ import React, { useState } from 'react';
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
-import AppToolbar from './components/layout/AppToolBar'; // <-- ¡El nuevo!
+import AppToolbar from './components/layout/AppToolBar';
 
 import { ChannelList } from './components/chat/ChannelList';
 import { MessageList } from './components/chat/MessageList';
 import { MessageInput } from './components/chat/MessageInput';
 import { SelectChannel } from './components/chat/SelectChannel';
 
+// Importa el modal
+import CreateChannelModal from './components/chat/CreateChannelModal';
+
 import { useChat } from './context/ChatContext';
-// ---
 
 function App() {
   // 6. Estado local para la barra de búsqueda
   const [search, setSearch] = useState('');
 
-  // 7. Lee el ESTADO del Contexto
+  // 7. Estado para controlar el modal
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+  // 8. Lee el ESTADO del Contexto
   const { selectedChannelId, channelsForSidebar } = useChat();
 
-  // 8. Busca el objeto del canal seleccionado (para el Header)
+  // 9. Busca el objeto del canal seleccionado (para el Header)
   const selectedChannel = channelsForSidebar.find(
     channel => channel.id === selectedChannelId
   );
+
+  // 10. Manejar click en el botón "add" del sidebar
+  const handleAddClick = () => {
+    setIsCreateModalOpen(true);
+  };
+
+  // 11. Manejar cierre del modal
+  const handleCloseModal = () => {
+    setIsCreateModalOpen(false);
+  };
+
+  // 12. Manejar cambio en la búsqueda
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value);
+  };
+
   // 3. Renderiza el esqueleto (MainLayout)
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
@@ -31,9 +52,9 @@ function App() {
         // --- Prop para el Sidebar ---
         sidebar={
           <Sidebar
-            searchValue=""
-            onSearchChange={() => {}}
-            onAddClick={() => {}}
+            searchValue={search}
+            onSearchChange={handleSearchChange}
+            onAddClick={handleAddClick}  // <-- Conectado al estado del modal
           >
             <ChannelList searchTerm={search} />
           </Sidebar>
@@ -48,36 +69,33 @@ function App() {
         header={
           <Header
             channelName={selectedChannel ? selectedChannel.channelname : "Mensajería"}
-            
-            // Antes: selectedChannel.lastMessage
             channelDescription={selectedChannel ? selectedChannel.description : "Selecciona un canal"}
-            
-            // Antes: 0
             memberCount={selectedChannel ? selectedChannel.memberCount : 0}
           />
         }
         
         // --- Props para Mensajes e Input ---
-        // --- REEMPLAZADO ---
         messages={
           selectedChannelId ? (
-            // ESTADO 2: Canal seleccionado
             <MessageList />
           ) : (
-            // ESTADO 1: Ningún canal seleccionado
             <SelectChannel />
           )
         }
         
         input={
           selectedChannelId ? (
-            // ESTADO 2: Canal seleccionado
             <MessageInput />
           ) : (
-            // ESTADO 1: No mostrar input
             null
           )
         }
+      />
+
+      {/* Modal para crear canal */}
+      <CreateChannelModal 
+        open={isCreateModalOpen}
+        onClose={handleCloseModal}
       />
     </div>
   );
