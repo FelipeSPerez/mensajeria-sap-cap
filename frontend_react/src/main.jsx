@@ -16,7 +16,7 @@ import "@ui5/webcomponents-fiori/dist/Assets.js";
 import "@ui5/webcomponents-icons/dist/Assets.js";
 
 // Calis de fondo negro
-//setTheme('sap_fiori_3_dark') 
+setTheme('sap_fiori_3_dark') 
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
