@@ -1,6 +1,4 @@
 // src/components/layout/Header.jsx
-
-import React from 'react';
 import { Bar, Title, Text } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection } from '@ui5/webcomponents-react';
 
@@ -22,7 +20,7 @@ const Header = ({ channelName, channelDescription, memberCount }) => {
       startContent={
         <FlexBox direction={FlexBoxDirection.Column}>
           <Title level="H4">{channelName}</Title>
-          <Text style={{ fontSize: '0.8rem', color: '#aaa' }}>
+          <Text className="text-xs text-gray-400">
             {descriptionText}
           </Text>
         </FlexBox>

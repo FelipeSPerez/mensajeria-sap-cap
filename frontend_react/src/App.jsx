@@ -1,20 +1,29 @@
-// src/App.jsx
-import React from 'react';
-
+import React, { useState } from 'react';
 // 1. Importa TUS 4 componentes de layout
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import AppToolbar from './components/layout/AppToolBar'; // <-- ¡El nuevo!
 
-// --- 2. Placeholders estáticos (solo para rellenar espacio) ---
-const PlaceholderCanales = () => <div className="p-4 text-zinc-400">(Aquí irá la lista de canales)</div>;
-const PlaceholderMensajes = () => <div className="text-zinc-400 text-center">(Aquí irán los mensajes)</div>;
-const PlaceholderInput = () => <div className="rounded-lg bg-zinc-800 p-4 text-zinc-400">(Aquí irá el input)</div>;
+import { ChannelList } from './components/chat/ChannelList';
+import { MessageList } from './components/chat/MessageList';
+import { MessageInput } from './components/chat/MessageInput';
+import { SelectChannel } from './components/chat/SelectChannel';
+
+import { useChat } from './context/ChatContext';
 // ---
 
 function App() {
-  
+  // 6. Estado local para la barra de búsqueda
+  const [search, setSearch] = useState('');
+
+  // 7. Lee el ESTADO del Contexto
+  const { selectedChannelId, channelsForSidebar } = useChat();
+
+  // 8. Busca el objeto del canal seleccionado (para el Header)
+  const selectedChannel = channelsForSidebar.find(
+    channel => channel.id === selectedChannelId
+  );
   // 3. Renderiza el esqueleto (MainLayout)
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
@@ -26,7 +35,7 @@ function App() {
             onSearchChange={() => {}}
             onAddClick={() => {}}
           >
-            <PlaceholderCanales />
+            <ChannelList searchTerm={search} />
           </Sidebar>
         }
 
@@ -38,15 +47,37 @@ function App() {
         // --- Prop para el Header del Canal ---
         header={
           <Header
-            channelName="Esqueleto del Canal"
-            channelDescription="Descripción del canal"
-            memberCount={0}
+            channelName={selectedChannel ? selectedChannel.channelname : "Mensajería"}
+            
+            // Antes: selectedChannel.lastMessage
+            channelDescription={selectedChannel ? selectedChannel.description : "Selecciona un canal"}
+            
+            // Antes: 0
+            memberCount={selectedChannel ? selectedChannel.memberCount : 0}
           />
         }
         
         // --- Props para Mensajes e Input ---
-        messages={<PlaceholderMensajes />}
-        input={<PlaceholderInput />}
+        // --- REEMPLAZADO ---
+        messages={
+          selectedChannelId ? (
+            // ESTADO 2: Canal seleccionado
+            <MessageList />
+          ) : (
+            // ESTADO 1: Ningún canal seleccionado
+            <SelectChannel />
+          )
+        }
+        
+        input={
+          selectedChannelId ? (
+            // ESTADO 2: Canal seleccionado
+            <MessageInput />
+          ) : (
+            // ESTADO 1: No mostrar input
+            null
+          )
+        }
       />
     </div>
   );
