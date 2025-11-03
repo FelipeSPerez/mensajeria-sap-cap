@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import * as db from '../components/chat/mockData';
 
 // --- USUARIO ACTUAL ---
@@ -53,6 +53,35 @@ export const ChatProvider = ({ children }) => {
     }
     return map;
   }, [messageUsers]);
+
+    const sendMessage = useCallback((text) => {
+    // No enviar si no hay texto o canal seleccionado
+    if (!text.trim() || !selectedChannelId) return;
+
+    // 1. Encontrar el grupo de usuarios del canal activo
+    const userSet = channelUserMap.get(selectedChannelId);
+    if (!userSet) return; // No se encontró el grupo, no hacer nada
+
+    // 2. Crear el nuevo objeto ZTMESSAGES
+    const newMsg = {
+      MSGID: Date.now(), // Un ID único simple
+      LONGCONTENT: text,
+      REGUSER: CURRENT_USER_ID,
+      REGTIME: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    // 3. Crear los nuevos objetos ZTMESSAGES_USERS
+    // (Un link por cada usuario en el grupo)
+    const newLinks = Array.from(userSet).map(userId => ({
+      MSGID: newMsg.MSGID,
+      USERID: userId,
+    }));
+
+    // 4. Actualizar el estado (la "base de datos")
+    setMessages(prev => [...prev, newMsg]);
+    setMessageUsers(prev => [...prev, ...newLinks]);
+
+  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers]); // Dependencias de la función  
 
   // Crea un Mapa de: Map<MSGID, ZTMESSAGE> para búsquedas rápidas
   const messageMap = useMemo(() => {
@@ -169,6 +198,7 @@ export const ChatProvider = ({ children }) => {
     messagesForSelectedChannel,
     selectedChannelId,
     setSelectedChannelId,
+    sendMessage,
     // (puedes exponer los setters de CRUD aquí si los necesitas)
   }), [channelsForSidebar, messagesForSelectedChannel, selectedChannelId]);
 
