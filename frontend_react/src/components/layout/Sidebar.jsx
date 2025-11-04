@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react'; // <-- 1. Importa useState
 import {
   Bar,
   Button,
@@ -8,26 +8,41 @@ import {
 } from '@ui5/webcomponents-react';
 import { FlexBox } from '@ui5/webcomponents-react';
 
-const Sidebar = ({ children, searchValue, onSearchChange, onAddClick }) => {
+import CreateChannelModal from '../chat/CreateChannelModal';
+// 2. Importa el nuevo modal de perfil
+import ProfileModal from '../profile/ProfileModal'; 
+
+const Sidebar = ({ children, searchValue, onSearchChange }) => {
+
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // 3. Añade el estado para el modal de perfil
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  
   return (
-    // **Tailwind para la columna y el color de fondo**
     <div className="flex h-full flex-col bg-zinc-800">
       
-      {/* 1. AppBar del Sidebar (UI5 se adaptará al tema oscuro) */}
       <Bar
         design="Header"
         startContent={
-          <FlexBox>
+          // 4. Haz que el Avatar sea clickeable
+          <FlexBox 
+            className="items-center cursor-pointer" 
+            onClick={() => setIsProfileModalOpen(true)}
+          >
             <Avatar icon="person-placeholder" size="S" />
             <Title level="H5" style={{ marginLeft: '0.5rem' }}>Tú</Title>
           </FlexBox>
         }
         endContent={
-          <Button icon="add" design="Transparent" onClick={onAddClick} />
+          <Button 
+            icon="add" 
+            design="Transparent"
+            onClick={() => setIsCreateModalOpen(true)} 
+          />
         }
       />
 
-      {/* 2. Búsqueda */}
+      {/* ... (Input de Búsqueda) ... */}
       <div className="p-4">
         <Input
           icon="search"
@@ -38,10 +53,22 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick }) => {
         />
       </div>
 
-      {/* 3. Área de Lista de Canales (Dinámica) */}
+      {/* ... (Lista de Canales) ... */}
       <div className="flex-1 overflow-y-auto">
         {children}
       </div>
+
+      {/* Renderiza el modal de Crear Canal */}
+      <CreateChannelModal 
+        open={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+      />
+
+      {/* 5. Renderiza el nuevo modal de Perfil */}
+      <ProfileModal
+        open={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+      />
     </div>
   );
 };
