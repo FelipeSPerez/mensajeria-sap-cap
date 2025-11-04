@@ -10,6 +10,7 @@ import { MessageList } from './components/chat/MessageList';
 import { MessageInput } from './components/chat/MessageInput';
 import { SelectChannel } from './components/chat/SelectChannel';
 
+
 // Importa el modal
 import CreateChannelModal from './components/chat/CreateChannelModal';
 

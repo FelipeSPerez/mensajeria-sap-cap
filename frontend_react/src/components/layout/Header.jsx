@@ -1,6 +1,7 @@
 // src/components/layout/Header.jsx
 import { Bar, Title, Text } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection } from '@ui5/webcomponents-react';
+import BtnChat from '../common/BottomChat'
 
 // Esta es la SEGUNDA barra (Título del Canal)
 const Header = ({ channelName, channelDescription, memberCount }) => {
@@ -24,6 +25,9 @@ const Header = ({ channelName, channelDescription, memberCount }) => {
             {descriptionText}
           </Text>
         </FlexBox>
+      }
+      endContent={
+        <FlexBox><BtnChat/></FlexBox>
       }
     />
   );

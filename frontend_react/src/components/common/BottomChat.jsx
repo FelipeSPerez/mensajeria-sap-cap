@@ -25,7 +25,7 @@ function ButtomChat() {
   };
 
   return (
-    <div style={{ padding: '50px' }}>
+    <div>
       <Button 
         ref={buttonRef}
         design="Transparent" 
