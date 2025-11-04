@@ -23,6 +23,9 @@ const CreateChannelModal = ({ open, onClose }) => {
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
+  
+  // --- 1. AÑADIMOS ESTADO PARA LA BÚSQUEDA ---
+  const [searchTerm, setSearchTerm] = useState('');
 
   const handleCreate = () => {
     console.log('Creando canal:', { 
@@ -34,6 +37,7 @@ const CreateChannelModal = ({ open, onClose }) => {
     setChannelName('');
     setDescription('');
     setSelectedMembers([]);
+    setSearchTerm(''); // Limpiar búsqueda al crear
     onClose();
   };
 
@@ -41,6 +45,7 @@ const CreateChannelModal = ({ open, onClose }) => {
     setChannelName('');
     setDescription('');
     setSelectedMembers([]);
+    setSearchTerm(''); // Limpiar búsqueda al cancelar
     onClose();
   };
 
@@ -51,6 +56,11 @@ const CreateChannelModal = ({ open, onClose }) => {
         : prev.filter(id => id !== memberId)
     );
   };
+
+  // --- 2. FILTRAMOS LOS MIEMBROS BASADO EN LA BÚSQUEDA ---
+  const filteredMembers = mockMembers.filter(member =>
+    member.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <Dialog
@@ -106,33 +116,55 @@ const CreateChannelModal = ({ open, onClose }) => {
             />
           </FlexBox>
 
+          {/* --- 3. AQUÍ VA LA BARRA DE BÚSQUEDA --- */}
+          <FlexBox direction={FlexBoxDirection.Column}>
+            <Label>Buscar miembros</Label>
+            <Input
+              icon="search"
+              placeholder="Buscar por nombre..."
+              style={{ width: '100%' }}
+              value={searchTerm}
+              onInput={(e) => setSearchTerm(e.target.value)}
+            />
+          </FlexBox>
+
+          {/* --- 4. LISTA DE MIEMBROS (ahora filtrada) --- */}
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Agregar miembros (opcional)</Label>
             <div className="h-48 overflow-y-auto border border-zinc-700 rounded-md p-2">
-              {mockMembers.map((member) => (
-                <div 
-                  key={member.id} 
-                  className="flex items-center p-2 hover:bg-zinc-700 rounded cursor-pointer"
-                  onClick={() => handleMemberToggle(
-                    member.id, 
-                    !selectedMembers.includes(member.id)
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedMembers.includes(member.id)}
-                    onChange={(e) => handleMemberToggle(member.id, e.target.checked)}
-                    className="mr-3 h-4 w-4 rounded border-zinc-600 bg-zinc-700 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <Avatar 
-                    size="S" 
-                    style={{ backgroundColor: '#4f46e5', marginRight: '12px' }}
+              
+              {/* 5. USAMOS filteredMembers y mostramos mensaje si no hay resultados */}
+              {filteredMembers.length > 0 ? (
+                filteredMembers.map((member) => (
+                  <div 
+                    key={member.id} 
+                    className="flex items-center p-2 hover:bg-zinc-700 rounded cursor-pointer"
+                    onClick={() => handleMemberToggle(
+                      member.id, 
+                      !selectedMembers.includes(member.id)
+                    )}
                   >
-                    {member.initials}
-                  </Avatar>
-                  <span className="text-white">{member.name}</span>
+                    <input
+                      type="checkbox"
+                      checked={selectedMembers.includes(member.id)}
+                      onChange={(e) => handleMemberToggle(member.id, e.target.checked)}
+                      className="mr-3 h-4 w-4 rounded border-zinc-600 bg-zinc-700 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <Avatar 
+                      size="S" 
+                      style={{ backgroundColor: '#4f46e5', marginRight: '12px' }}
+                    >
+                      {member.initials}
+                    </Avatar>
+                    <span className="text-white">{member.name}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="flex justify-center items-center h-full text-zinc-400">
+                  No se encontraron miembros.
                 </div>
-              ))}
+              )}
+
             </div>
             {selectedMembers.length > 0 && (
               <div className="mt-2 text-sm text-zinc-400">
