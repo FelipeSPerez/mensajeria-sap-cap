@@ -1,5 +1,3 @@
-// src/components/common/BottomChat.jsx
-
 import React, { useState, useRef } from 'react';
 import { Button, Popover, Button as PopoverButton } from '@ui5/webcomponents-react';
 
@@ -9,8 +7,8 @@ import "@ui5/webcomponents-icons/dist/group.js";
 import "@ui5/webcomponents-icons/dist/favorite.js";
 import "@ui5/webcomponents-icons/dist/settings.js";
 
-// 1. ACEPTA LA NUEVA PROP 'onSettingsClick'
-function ButtomChat({ onSettingsClick }) {
+// 1. ACEPTA LAS NUEVAS PROPS
+function ButtomChat({ onSettingsClick, onViewMembersClick }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const buttonRef = useRef(null);
 
@@ -21,9 +19,12 @@ function ButtomChat({ onSettingsClick }) {
   const handleActionSelect = (action) => {
     // 2. COMPRUEBA QUÉ ACCIÓN SE SELECCIONÓ
     if (action === "Configuración del canal") {
-      if (onSettingsClick) {
-        onSettingsClick(); // Llama a la prop en lugar de la alerta
-      }
+      if (onSettingsClick) onSettingsClick();
+    
+    // 3. AÑADE ESTA LÓGICA PARA "VER MIEMBROS"
+    } else if (action === "Ver miembros") {
+      if (onViewMembersClick) onViewMembersClick();
+
     } else {
       alert(`INSERTE API AQUI para: ${action}`);
     }
@@ -56,7 +57,7 @@ function ButtomChat({ onSettingsClick }) {
           {/* Ver miembros */}
           <PopoverButton 
             icon="group" 
-            onClick={() => handleActionSelect("Ver miembros")}
+            onClick={() => handleActionSelect("Ver miembros")} // <-- Esta línea
             style={{ justifyContent: 'start' }}
           >
             Ver miembros
@@ -74,7 +75,6 @@ function ButtomChat({ onSettingsClick }) {
           {/* Configuración del canal */}
           <PopoverButton 
             icon="settings" 
-            // 3. ESTE ONCLICK LLAMA A 'handleActionSelect'
             onClick={() => handleActionSelect("Configuración del canal")}
             style={{ justifyContent: 'start' }}
           >

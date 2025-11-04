@@ -1,18 +1,20 @@
 // src/components/layout/Header.jsx
-import React, { useState } from 'react'; // <-- 1. Importa useState
+import React, { useState } from 'react'; // Importa useState
 import { Bar, Title, Text } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection } from '@ui5/webcomponents-react';
 import BtnChat from '../common/BottomChat'; // Tu componente de botón
 
-// 2. Importa el modal y el contexto
+// Importa el contexto y AMBOS modales
 import { useChat } from '../../context/ChatContext';
 import ChannelSettingsModal from '../chat/ChannelSettingModal';
+import ViewMembersModal from '../chat/ViewMembersModal'; // <-- 1. IMPORTA EL NUEVO MODAL
 
 
 const Header = ({ channelName, channelDescription, memberCount }) => {
   
-  // 3. Añade el estado para el modal
+  // 2. AÑADE ESTADO PARA AMBOS MODALES
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false); // <-- NUEVO
   const { selectedChannelId } = useChat(); // Para pasar el ID al modal
 
   if (!channelName) {
@@ -22,7 +24,7 @@ const Header = ({ channelName, channelDescription, memberCount }) => {
   const descriptionText = `${channelDescription || '...'} • ${memberCount || '0'} miembros`;
 
   return (
-    // 4. Usa un Fragment (<>) para devolver la Bar Y el Modal
+    // 3. Usa un Fragment (<>) para devolver la Bar Y los Modales
     <>
       <Bar
         design="Subheader" 
@@ -36,19 +38,29 @@ const Header = ({ channelName, channelDescription, memberCount }) => {
         }
         endContent={
           <FlexBox>
-            {/* 5. PASA LA PROP con la función que abre el modal */}
+            {/* 4. PASA LA NUEVA PROP */}
             <BtnChat 
               onSettingsClick={() => setIsSettingsOpen(true)}
+              onViewMembersClick={() => setIsMembersModalOpen(true)} // <-- NUEVO
             />
           </FlexBox>
         }
       />
 
-      {/* 6. Renderiza el modal (estará oculto) */}
+      {/* Renderiza el modal de Configuración */}
       {selectedChannelId && (
         <ChannelSettingsModal 
           open={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
+          channelId={selectedChannelId}
+        />
+      )}
+
+      {/* 5. RENDERIZA EL NUEVO MODAL DE MIEMBROS */}
+      {selectedChannelId && (
+        <ViewMembersModal 
+          open={isMembersModalOpen}
+          onClose={() => setIsMembersModalOpen(false)}
           channelId={selectedChannelId}
         />
       )}
