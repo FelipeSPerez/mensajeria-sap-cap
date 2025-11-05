@@ -1,5 +1,3 @@
-// src/components/chat/ViewMembersModal.jsx
-
 import React, { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -12,7 +10,9 @@ import {
   Label,
   SegmentedButton,
   SegmentedButtonItem,
-  Text
+  List, // <-- 1. Importa List
+  ListItemStandard // <-- 2. Importa ListItemStandard
+  // 'Text' ya no es necesario para la lista
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 
@@ -125,55 +125,46 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
           </SegmentedButtonItem>
         </SegmentedButton>
 
-        {/* --- LISTA DE MIEMBROS --- */}
+        {/* --- 3. REWORK DE LA LISTA DE MIEMBROS --- */}
         <div className="h-64 overflow-y-auto">
           {activeTab === 'miembros' ? (
-            <div className="space-y-2">
+            <List mode="None">
               {filteredMembers.length > 0 ? (
                 filteredMembers.map((member) => (
-                  <div 
+                  <ListItemStandard
                     key={member.id}
-                    className="flex items-center justify-between p-3 hover:bg-zinc-800 rounded-lg transition-colors"
+                    // Usamos la prop 'image' y 'initials' para el Avatar
+                    image={<Avatar size="S" initials={member.initials} />}
+                    // Usamos 'description' para el nombre
+                    description={member.name}
+                    // Usamos 'additionalText' para la etiqueta "(Tú)"
+                    additionalText={member.id === 'u1' ? '(Tú)' : undefined}
                   >
-                    <div className="flex items-center gap-3">
-                      <Avatar 
-                        size="S" 
-                        style={{ backgroundColor: '#4f46e5' }}
-                      >
-                        {member.initials}
-                      </Avatar>
-                      <div className="flex flex-col">
-                        <span className="text-white font-semibold">{member.name}</span>
-                        {member.id === 'u1' && (
-                          <span className="text-zinc-400 text-xs">(Tú)</span>
-                        )}
-                      </div>
-                    </div>
-                    
                     {/* Botón de eliminar (solo para otros miembros) */}
                     {member.id !== 'u1' && (
                       <Button
+                        slot="endContent" // <-- Importante para la alineación
                         icon="delete"
                         design="Transparent"
-                        style={{ color: '#ef4444' }}
+                        style={{ color: '#ef4444' }} // Estilo directo para el rojo
                         onClick={(e) => handleRemoveMember(e, member.id)}
                         tooltip="Eliminar miembro"
                       />
                     )}
-                  </div>
+                  </ListItemStandard>
                 ))
               ) : (
-                <div className="flex flex-col justify-center items-center h-full text-zinc-400 py-8">
-                  <Icon name="search" />
-                  <Text className="mt-2">No se encontraron miembros</Text>
-                </div>
+                <ListItemStandard
+                  description="No se encontraron miembros."
+                />
               )}
-            </div>
+            </List>
           ) : (
+            // Placeholder para la pestaña "Agregar"
             <div className="flex flex-col justify-center items-center h-full text-zinc-400 py-8 bg-zinc-800 rounded-lg">
               <Icon name="add-employee" size="L" />
-              <Text className="mt-2">Funcionalidad para agregar miembros</Text>
-              <Text className="text-sm mt-1">(Próximamente)</Text>
+              <span className="mt-2">Funcionalidad para agregar miembros</span>
+              <span className="text-sm mt-1">(Próximamente)</span>
             </div>
           )}
         </div>
