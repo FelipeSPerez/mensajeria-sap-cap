@@ -33,7 +33,7 @@ export function ChannelItem({ channelname, lastMessage, timestamp, unreadCount, 
       <div className="flex flex-col items-end text-xs space-y-1">
         <span className="text-gray-500">{timestamp}</span>
 
-        {unreadCount > 0 ? (
+        {unreadCount > 0 && !isActive ? (
           <div
             className="transform scale-90 min-w-5 h-5 rounded-full flex items-center justify-center px-1.5 text-xs bg-red-600 text-white"
           >

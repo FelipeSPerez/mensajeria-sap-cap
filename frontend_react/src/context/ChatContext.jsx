@@ -104,7 +104,34 @@ export const ChatProvider = ({ children }) => {
     });
   }, [selectedChannelId, messages, users]); // ¡Dependencias mucho más simples!
 
-  
+  const selectChannel = useCallback((channelId) => {
+    // 1. Pone el canal como "activo" (para que veas los mensajes)
+    setSelectedChannelId(channelId);
+
+    // 2. Encuentra todos los mensajes de este canal
+    const messagesForThisChannel = messages.filter(m => m.CHANNELID === channelId);
+
+    // 3. Filtra solo los que están NO LEÍDOS por el usuario actual
+    const unreadMessages = messagesForThisChannel.filter(msg => 
+      !messageStatus.some(s => 
+        s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID
+      )
+    );
+
+    // 4. Si ya estaban todos leídos (no hay nada que marcar), termina
+    if (unreadMessages.length === 0) return;
+
+    // 5. Crea los nuevos "recibos de lectura"
+    const newReadReceipts = unreadMessages.map(msg => ({
+      MSGID: msg.MSGID,
+      USERID: CURRENT_USER_ID, // El usuario actual
+      STATUSID: 'READ',      // El estado "leído"
+    }));
+
+    // 6. ¡EL PASO CLAVE! Actualiza el estado 'messageStatus'
+    setMessageStatus(prevStatus => [...prevStatus, ...newReadReceipts]);
+    
+  }, [messages, messageStatus, setMessageStatus]); // Dependencias de la función
   // Función para ENVIAR MENSAJE
   const sendMessage = useCallback((text) => {
     if (!text.trim() || !selectedChannelId) return;
@@ -112,47 +139,77 @@ export const ChatProvider = ({ children }) => {
     const userSet = channelUserMap.get(selectedChannelId);
     if (!userSet) return; 
 
-    // Formatear fecha
+    // ... (Formatear fecha)
     const today = new Date();
-    const yyyy = today.getFullYear();
-    const mm = String(today.getMonth() + 1).padStart(2, '0');
-    const dd = String(today.getDate()).padStart(2, '0');
-    const formattedDate = `${yyyy}-${mm}-${dd}`;
+    // ... (código yyyy, mm, dd)
+    const formattedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     // 1. Crear el nuevo ZTMESSAGES
     const newMsg = {
       MSGID: Date.now(),
-      CHANNELID: selectedChannelId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
+      CHANNELID: selectedChannelId,
       LONGCONTENT: text,
       REGUSER: CURRENT_USER_ID,
       REGTIME: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       REGDATE: formattedDate,
     };
 
-    // 2. Crear los nuevos ZTMESSAGES_USERS (Tu modelo aún lo requiere)
+
+    // 2. Crear los nuevos ZTMESSAGES_USERS
     const newLinks = Array.from(userSet).map(userId => ({
       MSGID: newMsg.MSGID,
       USERID: userId,
     }));
 
-    // 3. Actualizar el estado
+    // 3. ¡NUEVO! Crear el recibo de lectura PARA EL REMITENTE
+    const senderReadReceipt = {
+      MSGID: newMsg.MSGID,
+      USERID: CURRENT_USER_ID, // 'Tú'
+      STATUSID: 'READ'
+    };
+
+    // 4. Actualizar todos los estados
     setMessages(prev => [...prev, newMsg]);
     setMessageUsers(prev => [...prev, ...newLinks]);
+    setMessageStatus(prev => [...prev, senderReadReceipt]); // <-- Se añade el recibo
 
-  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers]);
+  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers, setMessageStatus]); // <-- Añadida dependencia
 
+  const updateMessage = useCallback((msgId, newText) => {
+    // No guardar si el texto está vacío
+    if (!newText.trim()) return;
 
+    setMessages(prevMessages =>
+      // Creamos un nuevo array
+      prevMessages.map(msg => {
+        // Si no es el mensaje, lo devolvemos tal cual
+        if (msg.MSGID !== msgId) {
+          return msg;
+        }
+        // Si es el mensaje, devolvemos una *copia* con el texto actualizado
+        return {
+          ...msg,
+          LONGCONTENT: newText,
+          // Opcional: puedes agregar un campo 'MODDATE' si tu modelo lo tuviera
+        };
+      })
+    );
+  }, [setMessages]); // Solo depende de 'setMessages'
+  
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(() => ({
     channelsForSidebar,
     messagesForSelectedChannel,
     selectedChannelId,
-    setSelectedChannelId,
+    updateMessage,
+    selectChannel, // <-- AHORA exportamos la función "inteligente"
     sendMessage,
   }), [
     channelsForSidebar, 
     messagesForSelectedChannel, 
     selectedChannelId,
+    selectChannel,
+    updateMessage,
     sendMessage
   ]);
 

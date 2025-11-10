@@ -1,11 +1,12 @@
-import React from 'react';
 import { ChannelItem } from './ChannelItem';
 import { useChat } from '../../context/ChatContext'; // <-- IMPORTAR CONTEXTO
 
 export function ChannelList({ searchTerm = "" }) {
-  
-  // Pedimos los datos "cocinados" y los setters al contexto
-  const { channelsForSidebar, selectedChannelId, setSelectedChannelId } = useChat();
+ 
+  // --- CAMBIO #1 ---
+  // Pedimos la función 'selectChannel' (la inteligente)
+  // en lugar de 'setSelectedChannelId' (la tonta)
+  const { channelsForSidebar, selectedChannelId, selectChannel } = useChat();
 
   const filteredChannels = channelsForSidebar.filter(channel =>
     channel.channelname.toLowerCase().includes(searchTerm.toLowerCase())
@@ -22,7 +23,10 @@ export function ChannelList({ searchTerm = "" }) {
           unreadCount={channel.unreadCount}
           avatarInitials={channel.avatarInitials}
           isActive={channel.id === selectedChannelId}
-          onClick={() => setSelectedChannelId(channel.id)} // Actualiza el estado global
+          
+          // --- CAMBIO #2 ---
+          // Llamamos a la nueva función 'selectChannel'
+          onClick={() => selectChannel(channel.id)} 
         />
       ))}
     </div>
