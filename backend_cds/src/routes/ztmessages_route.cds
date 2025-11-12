@@ -18,4 +18,6 @@ service MessagesRoutes @(path: '/api/v1') {
         LONGCONTENT: String,
         USERID: String
     ) returns String;
+    
+    action deleteMessage() returns String;
 }

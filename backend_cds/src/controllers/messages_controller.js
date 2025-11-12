@@ -1,4 +1,4 @@
-import { createMessageService, getAllMessagesService, updateMessageService } from "../services/ztmessages_service.js";
+import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService } from "../services/ztmessages_service.js";
 import { markMessagesReadService, getAllMessageStatusService } from "../services/ztmessages_status_service.js";
 
 export default (srv) => {
@@ -93,6 +93,20 @@ export default (srv) => {
       return JSON.stringify(statuses);
     } catch (error) {
       req.error(500, error.message);
+    }
+  });
+
+  //Delete message
+  srv.on("deleteMessage", async (req) => {
+    try {
+      const { msgid } = req._.req.query; // leer query param
+      if (!msgid) req.error(400, "Falta el query param msgid");
+
+      const result = await deleteMessageService(msgid);
+      return { message: result };
+    } catch (error) {
+      console.error("❌ Error en controlador deleteMessage:", error);
+      req.error(500, error.message || "Error al eliminar mensaje");
     }
   });
 };
