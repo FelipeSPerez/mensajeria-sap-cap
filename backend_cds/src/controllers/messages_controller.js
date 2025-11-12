@@ -1,4 +1,4 @@
-import { createMessageService, getAllMessagesService, updateMessageService } from "../services/ztmessages_service.js";
+import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService } from "../services/ztmessages_service.js";
 import { markMessagesReadService, getAllMessageStatusService } from "../services/ztmessages_status_service.js";
 
 export default (srv) => {
