@@ -12,4 +12,10 @@ service MessagesRoutes @(path: '/api/v1') {
     ) returns String;
 
     action getAllMessages() returns String;
+
+    action updateMessage(
+        MSGID: String,
+        LONGCONTENT: String,
+        USERID: String
+    ) returns String;
 }

@@ -7,15 +7,7 @@ import MessageUser from "../models/mongodb/ztmessages_users.js";
 export const getAllMessagesService = async () => {
   try {
     const messages = await Message.find({});
-    return messages.map((m) => ({
-      _id: m._id?.toString(),
-      MSGID: m.MSGID,
-      CHANNELID: m.CHANNELID,
-      REGDATE: m.REGDATE,
-      LONGCONTENT: m.LONGCONTENT,
-      REGUSER: m.REGUSER,
-      REGTIME: m.REGTIME,
-    }));
+    return messages;
   } catch (error) {
     console.error("❌ Error en servicio (getAllMessages):", error);
     throw new Error("Error al obtener los mensajes desde MongoDB");
@@ -79,5 +71,41 @@ export const createMessageService = async (data, userID) => {
   } catch (error) {
     console.error("❌ Error en servicio (createMessage):", error);
     throw new Error(error.message || "Error al crear mensaje en MongoDB");
+  }
+};
+
+/**
+ * Actualizar un mensaje (Edición)
+ */
+export const updateMessageService = async (msgId, newContent, userId) => {
+  try {
+    const message = await Message.findOne({ MSGID: msgId });
+    
+    if (!message) {
+      throw new Error("Mensaje no encontrado");
+    }
+
+    // Validar que solo el dueño pueda editar
+    if (message.REGUSER !== userId) {
+      throw new Error("No tienes permiso para editar este mensaje");
+    }
+
+    // Generar fecha/hora actual
+    const now = new Date();
+    const formattedDate = now.toISOString().split("T")[0];
+    const formattedTime = now.toTimeString().slice(0, 5);
+
+    // Actualizar campos
+    message.LONGCONTENT = newContent;
+    message.MODUSER = userId;
+    message.MODDATE = formattedDate;
+    message.MODTIME = formattedTime;
+
+    await message.save();
+
+    return message;
+  } catch (error) {
+    console.error("Error en updateMessageService:", error);
+    throw error;
   }
 };

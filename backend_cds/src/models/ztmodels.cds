@@ -15,12 +15,22 @@ entity Reactions : cuid {
 }
 
 entity ZTMESSAGES {
-    key MSGID       : Integer;
-        CHANNELID   : Integer;
+    key MSGID       : String; // Cambiado a String para coincidir con Mongo/UUID
+        CHANNELID   : String;
+        TITLE       : String;       // Nuevo
+        CONTENT     : String(500);  // Nuevo
+        LONGCONTENT : String(1000);
+        
         REGDATE     : Date;
         REGTIME     : String(10);
-        LONGCONTENT : String(1000);
         REGUSER     : String;
+        
+        MODDATE     : Date;         // Nuevo
+        MODTIME     : String(10);   // Nuevo
+        MODUSER     : String;       // Nuevo
+        
+        ACTIVED     : Boolean;      // Nuevo
+        DELETED     : Boolean;      // Nuevo
 }
 
 entity Channels : managed {
