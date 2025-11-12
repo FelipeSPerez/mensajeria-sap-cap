@@ -141,6 +141,92 @@ sap.ui.define([
             this.onCloseDialog();
         },
 
+        // ====================================================
+        // === FUNCIONES PARA EL MENÚ POPOVER DEL CANAL ===
+        // ====================================================
+
+        /**
+         * Abre el Popover con opciones del canal.
+         */
+        onOpenChannelMenu: function (oEvent) {
+            var oView = this.getView();
+            var oButton = oEvent.getSource(); // El botón "..." que se presionó
+
+            // Cargar el fragmento del Popover
+            if (!this._pChannelMenuPopover) {
+                this._pChannelMenuPopover = Fragment.load({
+                    id: oView.getId(),
+                    name: "com.inv.sapfioriwebchannels.view.ChannelMenuPopover",
+                    controller: this
+                }).then(function (oPopover) {
+                    oView.addDependent(oPopover);
+                    return oPopover;
+                });
+            }
+
+            // Abrir el popover "pegado" al botón
+            this._pChannelMenuPopover.then(function(oPopover) {
+                oPopover.openBy(oButton);
+            });
+        },
+
+        /**
+         * Se llama al presionar "Ver miembros"
+         */
+        onViewMembers: function () {
+            // Primero, cierra el Popover
+            this.byId("channelMenuPopover").close();
+            
+            // Llama a la función para abrir el diálogo de Miembros
+            this.onOpenMembersDialog();
+        },
+
+        /**
+         * Se llama al presionar "Configuración"
+         */
+        onChannelSettings: function () {
+            MessageToast.show("Acción: Configuración del canal");
+            // Cierra el popover después de la acción
+            this.byId("channelMenuPopover").close();
+        },
+
+        // ====================================================
+        // === FUNCIONES PARA EL DIÁLOGO DE MIEMBROS ===
+        // ====================================================
+
+        /**
+         * Carga y abre el fragmento del diálogo de Miembros.
+         */
+        onOpenMembersDialog: function () {
+            var oView = this.getView();
+            if (!this.byId("viewMembersDialog")) {
+                Fragment.load({
+                    id: oView.getId(),
+                    name: "com.inv.sapfioriwebchannels.view.ViewMembersDialog",
+                    controller: this
+                }).then(function (oDialog) {
+                    oView.addDependent(oDialog);
+                    oDialog.open();
+                });
+            } else {
+                this.byId("viewMembersDialog").open();
+            }
+        },
+
+        /**
+         * Cierra el diálogo de Miembros (se llama desde el botón 'X').
+         */
+        onCloseMembersDialog: function () {
+            this.byId("viewMembersDialog").close();
+        },
+
+        /**
+         * Placeholder - se llama al presionar "Salir del canal"
+         */
+        onLeaveChannel: function () {
+            MessageToast.show("Acción: Salir del canal");
+            this.onCloseMembersDialog(); // Cierra el diálogo
+        },
 
         // ====================================================
         // === FUNCIÓN DE BÚSQUEDA ===
@@ -178,55 +264,54 @@ sap.ui.define([
             oSystemList.getBinding("items").filter(aFilters);
         },
 
-
         // ====================================================
-        // === FUNCIONES PARA EL MENÚ POPOVER DEL CANAL ===
+        // === FUNCIONES PARA EL DIÁLOGO DE MIEMBROS (NUEVAS) ===
         // ====================================================
 
         /**
-         * Abre el Popover con opciones del canal.
+         * Filtra las listas de miembros y usuarios a agregar.
          */
-        onOpenChannelMenu: function (oEvent) {
-            var oView = this.getView();
-            // ¡Importante! Necesitamos saber qué botón se presionó
-            // para que el popover sepa dónde anclarse.
-            var oButton = oEvent.getSource(); 
+        onSearchMembers: function (oEvent) {
+            var sQuery = oEvent.getParameter("newValue");
+            var aFilters = [];
 
-            // Cargar el fragmento del Popover
-            // Usamos una variable con prefijo _p para guardar la promesa
-            if (!this._pChannelMenuPopover) {
-                this._pChannelMenuPopover = Fragment.load({
-                    id: oView.getId(),
-                    name: "com.inv.sapfioriwebchannels.view.ChannelMenuPopover",
-                    controller: this
-                }).then(function (oPopover) {
-                    oView.addDependent(oPopover);
-                    return oPopover;
+            if (sQuery && sQuery.length > 0) {
+                var oFilter = new Filter({
+                    path: "FULLNAME", // Filtraremos por el nombre completo
+                    operator: FilterOperator.Contains,
+                    value1: sQuery,
+                    caseSensitive: false
                 });
+                aFilters.push(oFilter);
             }
 
-            // Abrir el popover "pegado" al botón
-            this._pChannelMenuPopover.then(function(oPopover) {
-                oPopover.openBy(oButton);
-            });
+            // Obtener ambas listas por su ID
+            var oMembersList = this.byId("membersList");
+            var oAddMembersList = this.byId("addMembersList");
+
+            // Aplicar el filtro a las dos listas
+            if (oMembersList) {
+                oMembersList.getBinding("items").filter(aFilters);
+            }
+            if (oAddMembersList) {
+                oAddMembersList.getBinding("items").filter(aFilters);
+            }
         },
 
         /**
-         * Placeholder - se llama al presionar "Ver miembros"
+         * Placeholder - se llama al presionar "Agregar" en un usuario
          */
-        onViewMembers: function () {
-            MessageToast.show("Acción: Ver miembros");
-            // Cierra el popover después de la acción
-            this.byId("channelMenuPopover").close(); 
-        },
-
-        /**
-         * Placeholder - se llama al presionar "Configuración"
-         */
-        onChannelSettings: function () {
-            MessageToast.show("Acción: Configuración del canal");
-            // Cierra el popover después de la acción
-            this.byId("channelMenuPopover").close();
+        onAddMember: function (oEvent) {
+            // Obtener el contexto del usuario presionado
+            var oUserContext = oEvent.getSource().getBindingContext("channelsModel");
+            var sUserName = oUserContext.getProperty("FULLNAME");
+            
+            MessageToast.show("Agregando a " + sUserName + " (simulación)");
+            
+            // Lógica futura:
+            // 1. Obtener el USERID: oUserContext.getProperty("USERID")
+            // 2. Hacer un 'fetch' (POST) a tu backend para agregar el miembro
+            // 3. Al tener éxito, refrescar los modelos de /members y /users
         }
 
     });

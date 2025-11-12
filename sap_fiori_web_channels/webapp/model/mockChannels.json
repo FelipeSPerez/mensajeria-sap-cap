@@ -52,5 +52,16 @@
       "HELPER_INITIALS": "E",
       "HELPER_AVATAR_COLOR": "Accent1" 
     }
+  ],
+  "users": [
+    { "USERID": "AGARCIA", "FULLNAME": "Ana García", "INITIALS": "AG", "COLOR": "Accent7" },
+    { "USERID": "CLOPEZ", "FULLNAME": "Carlos López", "INITIALS": "CL", "COLOR": "Accent8" },
+    { "USERID": "MJIMENEZ", "FULLNAME": "María Jiménez", "INITIALS": "MJ", "COLOR": "Accent9" },
+    { "USERID": "RPEREZ", "FULLNAME": "Raúl Pérez", "INITIALS": "RP", "COLOR": "Accent3" }
+  ],
+  "members": [
+    { "USERID": "TU", "FULLNAME": "Tú", "INITIALS": "TÚ", "COLOR": "Accent10", "NOTE": "(Tú)" },
+    { "USERID": "AGARCIA", "FULLNAME": "Ana García", "INITIALS": "AG", "COLOR": "Accent7", "NOTE": "" },
+    { "USERID": "CLOPEZ", "FULLNAME": "Carlos López", "INITIALS": "CL", "COLOR": "Accent8", "NOTE": "" }
   ]
 }
