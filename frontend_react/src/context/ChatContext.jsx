@@ -93,11 +93,15 @@ export const ChatProvider = ({ children }) => {
     // b. Mapear a formato "cocinado"
     return channelMessages.map(msg => {
       const sender = getUserById(msg.REGUSER, users);
+      const modifier = msg.MODUSER ? getUserById(msg.MODUSER, users) : null;
       return {
+        ...msg,
         MSGID: msg.MSGID,
         LONGCONTENT: msg.LONGCONTENT,
         REGTIME: msg.REGTIME,
+        REGDATE: msg.REGDATE,
         senderName: sender?.UserName || 'Desconocido',
+        modifierName: modifier?.UserName || msg.MODUSER,
         isMine: sender?.USERID === CURRENT_USER_ID,
         replyTo: null,
       };
@@ -175,9 +179,19 @@ export const ChatProvider = ({ children }) => {
 
   }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers, setMessageStatus]); // <-- Añadida dependencia
 
+  // src/context/ChatContext.jsx
+
+  // ... (tu función 'sendMessage' va aquí arriba) ...
+
+  // --- ¡AQUÍ ESTÁ LA FUNCIÓN CORREGIDA! ---
   const updateMessage = useCallback((msgId, newText) => {
     // No guardar si el texto está vacío
     if (!newText.trim()) return;
+
+    // 1. Obtenemos la fecha y hora de la modificación
+    const today = new Date();
+    const formattedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const formattedTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
     setMessages(prevMessages =>
       // Creamos un nuevo array
@@ -186,15 +200,19 @@ export const ChatProvider = ({ children }) => {
         if (msg.MSGID !== msgId) {
           return msg;
         }
-        // Si es el mensaje, devolvemos una *copia* con el texto actualizado
+        
+        // Si es el mensaje, devolvemos una *copia* con TODOS los campos actualizados
         return {
           ...msg,
           LONGCONTENT: newText,
-          // Opcional: puedes agregar un campo 'MODDATE' si tu modelo lo tuviera
+          // --- ¡CAMPOS DE AUDITORÍA AÑADIDOS! ---
+          MODUSER: CURRENT_USER_ID,
+          MODDATE: formattedDate,
+          MODTIME: formattedTime,
         };
       })
     );
-  }, [setMessages]); // Solo depende de 'setMessages'
+  }, [setMessages]); // 'setMessages' es la única dependencia
   
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(() => ({
