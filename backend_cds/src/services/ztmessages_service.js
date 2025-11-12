@@ -120,3 +120,19 @@ export const updateMessageService = async (msgId, newContent, userId) => {
     throw error;
   }
 };
+
+export const deleteMessageService = async (msgid) => {
+  try {
+    // Eliminar de ZTMESSAGES
+    const deleted = await Message.findByIdAndDelete(msgid);
+    if (!deleted) throw new Error("Mensaje no encontrado");
+
+    // Eliminar relación en ZTMESSAGES_USERS
+    await MessageUser.deleteMany({ MSGID: msgid });
+
+    return `Mensaje ${msgid} eliminado correctamente`;
+  } catch (error) {
+    console.error("❌ Error en servicio deleteMessage:", error);
+    throw new Error(error.message);
+  }
+};

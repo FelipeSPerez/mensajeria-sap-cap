@@ -95,4 +95,18 @@ export default (srv) => {
       req.error(500, error.message);
     }
   });
+
+  //Delete message
+  srv.on("deleteMessage", async (req) => {
+    try {
+      const { msgid } = req._.req.query; // leer query param
+      if (!msgid) req.error(400, "Falta el query param msgid");
+
+      const result = await deleteMessageService(msgid);
+      return { message: result };
+    } catch (error) {
+      console.error("❌ Error en controlador deleteMessage:", error);
+      req.error(500, error.message || "Error al eliminar mensaje");
+    }
+  });
 };
