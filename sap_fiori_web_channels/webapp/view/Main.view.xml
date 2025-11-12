@@ -16,9 +16,22 @@
                 <content>
                     <VBox fitContainer="true" class="sapUiSmallMargin">
                         
-                        <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiTinyMarginBottom">
-                            <Title text="Tú" level="H3"/> 
-                            <Button icon="sap-icon://add" tooltip="Nuevo Canal" type="Transparent" press=".onOpenCreateChannelDialog"/>                        </HBox>
+                        <HBox alignItems="Center" justifyContent="Start" class="sapUiTinyMarginBottom" width="100%">
+                            <Title text="Tú" level="H3" class="sapUiSmallMarginEnd"/>
+                            <Avatar
+                                id="userAvatar"
+                                src="sap-icon://person-placeholder"
+                                displayShape="Circle"
+                                press=".onOpenUserDialog"
+                                tooltip="Editar información de usuario"
+                                displaySize="XS"/>
+                            <ToolbarSpacer/>
+                            <Button
+                                icon="sap-icon://add"
+                                tooltip="Nuevo Canal"
+                                type="Transparent"
+                                press=".onOpenCreateChannelDialog"/>
+                        </HBox>
                         
                         <SearchField
                             id="searchChannels"
@@ -26,7 +39,7 @@
                             width="100%"
                             class="sapUiSmallMarginBottom"
                             liveChange=".onSearchChannels" />
-                                                
+                        
                         <List
                             id="channelList"
                             headerText="CANALES"
@@ -96,6 +109,25 @@
                         <Title text="Mensajería" level="H4"/>
                         <Text id="detailChannelInfo" text="Selecciona un canal + 0 miembros" class="sapUiTinyMarginBegin"/>
                         <ToolbarSpacer/>
+
+                        <Button
+                            id="btnNotifications"
+                            icon="sap-icon://bell"
+                            tooltip="Notificaciones"
+                            type="Transparent"
+                            press=".onOpenNotifications"/>
+
+                        <MenuButton text="BD" type="Transparent" icon="sap-icon://database">
+                            <menu>
+                                <Menu>
+                                    <items>
+                                        <MenuItem text="MongoDB" press=".onChangeDatabase"/>
+                                        <MenuItem text="Cosmos" press=".onChangeDatabase"/>
+                                    </items>
+                                </Menu>
+                            </menu>
+                        </MenuButton>
+
                         <Button
                             icon="sap-icon://overflow"
                             tooltip="Opciones"
@@ -115,8 +147,7 @@
                         <Text text="Elige un canal de la lista para comenzar a chatear." class="sapUiMediumMarginTop"/>
                     </VBox>
                     
-                    <List id="messageList" visible="false">
-                        </List>
+                    <List id="messageList" visible="false"/>
 
                 </content>
                 <footer>
@@ -129,4 +160,42 @@
         </f:midColumnPages>
 
     </f:FlexibleColumnLayout>
+
+    <Dialog
+        id="userDialog"
+        title="Editar información del usuario"
+        stretchOnPhone="true"
+        draggable="true"
+        resizable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Label text="Nombre"/>
+                <Input id="inputUserName" value=""/>
+                <Label text="Correo"/>
+                <Input id="inputUserEmail" value=""/>
+                <Label text="Teléfono"/>
+                <Input id="inputUserPhone" value=""/>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Guardar" press=".onCloseUserDialog"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancelar" press=".onCloseUserDialog"/>
+        </endButton>
+    </Dialog>
+
+    <Popover
+        id="notificationsPopover"
+        title="Notificaciones"
+        placement="Bottom"
+        showHeader="true"
+        modal="false">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Text text="No hay notificaciones." class="sapUiSmallMargin"/>
+            </VBox>
+        </content>
+    </Popover>
+
 </mvc:View>
