@@ -1,0 +1,67 @@
+{
+  "channels": [
+    {
+      "CHANNELID": "C01",
+      "CHANNELNAME": "Desarrollo General",
+      "LASTMESSAGE_CONTENT": "@Tú: necesito tu ayuda con e...",
+      "LASTMESSAGE_TIME": "11:23",
+      "UNREAD_COUNT": 3,
+      "HELPER_INITIALS": "DE",
+      "HELPER_AVATAR_COLOR": "Accent6"
+    },
+    {
+      "CHANNELID": "C02",
+      "CHANNELNAME": "Reuniones",
+      "LASTMESSAGE_CONTENT": "OK, entendido.",
+      "LASTMESSAGE_TIME": "11:10",
+      "UNREAD_COUNT": 0,
+      "HELPER_INITIALS": "RE",
+      "HELPER_AVATAR_COLOR": "Accent3"
+    },
+    {
+      "CHANNELID": "C03",
+      "CHANNELNAME": "Diseño UI/UX",
+      "LASTMESSAGE_CONTENT": "¡Me encanta!",
+      "LASTMESSAGE_TIME": "10:05",
+      "UNREAD_COUNT": 1,
+      "HELPER_INITIALS": "DI",
+      "HELPER_AVATAR_COLOR": "Accent1"
+    },
+    {
+      "CHANNELID": "C04",
+      "CHANNELNAME": "Deployments",
+      "LASTMESSAGE_CONTENT": "Sin mensajes...",
+      "LASTMESSAGE_TIME": "",
+      "UNREAD_COUNT": 0,
+      "HELPER_INITIALS": "DE",
+      "HELPER_AVATAR_COLOR": "Accent5"
+    }
+  ],
+  "system": [
+    {
+      "CHANNELID": "S01",
+      "CHANNELNAME": "Sistema",
+      "LASTMESSAGE_CONTENT": "Actualización completada.",
+      "HELPER_INITIALS": "S",
+      "HELPER_AVATAR_COLOR": "Accent7"
+    },
+    {
+      "CHANNELID": "S02",
+      "CHANNELNAME": "Errores",
+      "LASTMESSAGE_CONTENT": "Fallo en el inicio de sesión.",
+      "HELPER_INITIALS": "E",
+      "HELPER_AVATAR_COLOR": "Accent1" 
+    }
+  ],
+  "users": [
+    { "USERID": "AGARCIA", "FULLNAME": "Ana García", "INITIALS": "AG", "COLOR": "Accent7" },
+    { "USERID": "CLOPEZ", "FULLNAME": "Carlos López", "INITIALS": "CL", "COLOR": "Accent8" },
+    { "USERID": "MJIMENEZ", "FULLNAME": "María Jiménez", "INITIALS": "MJ", "COLOR": "Accent9" },
+    { "USERID": "RPEREZ", "FULLNAME": "Raúl Pérez", "INITIALS": "RP", "COLOR": "Accent3" }
+  ],
+  "members": [
+    { "USERID": "TU", "FULLNAME": "Tú", "INITIALS": "TÚ", "COLOR": "Accent10", "NOTE": "(Tú)" },
+    { "USERID": "AGARCIA", "FULLNAME": "Ana García", "INITIALS": "AG", "COLOR": "Accent7", "NOTE": "" },
+    { "USERID": "CLOPEZ", "FULLNAME": "Carlos López", "INITIALS": "CL", "COLOR": "Accent8", "NOTE": "" }
+  ]
+}

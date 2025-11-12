@@ -1,20 +1,23 @@
-// import express from "express";
-// import {
-//   getMessages,
-//   createMessage,
-//   reactMessage,
-//   updateMessageController,
-// } from "../controllers/ztmessages_controller.js";
-// import { authMiddleware } from "../middlewares/auth.js";
+using { zt } from '../models/ztmodels';
 
-// const router = express.Router();
+@impl: 'src/controllers/messages_controller.js'
+service MessagesRoutes @(path: '/api/v1') {
 
-// // GET /channels/:id/messages - Puede ser pública para canales públicos
-// router.get("/:id/messages", getMessages);
+    action createMessage(
+        ZTMESSAGE: {
+            CHANNELID  : String;
+            LONGCONTENT: String;
+            REGUSER    : String;
+        }
+    ) returns String;
 
-// // Las siguientes rutas requieren autenticación
-// router.post("/:id/messages", authMiddleware, createMessage);
-// router.post("/:id/messages/:id_message", authMiddleware, reactMessage);
-// router.patch("/:id/messages/:id_message", authMiddleware, updateMessageController);
+    action getAllMessages() returns String;
 
-// export default router;
+    action updateMessage(
+        MSGID: String,
+        LONGCONTENT: String,
+        USERID: String
+    ) returns String;
+    
+    action deleteMessage() returns String;
+}

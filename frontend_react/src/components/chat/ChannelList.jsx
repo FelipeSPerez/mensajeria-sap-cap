@@ -1,11 +1,12 @@
-import React from 'react';
-import { ChannelItem } from './ChannelItem';
-import { useChat } from '../../context/ChatContext'; // <-- IMPORTAR CONTEXTO
+// src/components/chat/ChannelList.jsx
 
-export function ChannelList({ searchTerm = "" }) {
-  
-  // Pedimos los datos "cocinados" y los setters al contexto
-  const { channelsForSidebar, selectedChannelId, setSelectedChannelId } = useChat();
+import { ChannelItem } from './ChannelItem';
+import { useChat } from '../../context/ChatContext';
+
+// (Las props que recibe de App.jsx no cambian)
+export function ChannelList({ searchTerm = "", onSettingsClickForChannel, onViewMembersClickForChannel }) {
+ 
+  const { channelsForSidebar, selectedChannelId, selectChannel } = useChat();
 
   const filteredChannels = channelsForSidebar.filter(channel =>
     channel.channelname.toLowerCase().includes(searchTerm.toLowerCase())
@@ -22,7 +23,14 @@ export function ChannelList({ searchTerm = "" }) {
           unreadCount={channel.unreadCount}
           avatarInitials={channel.avatarInitials}
           isActive={channel.id === selectedChannelId}
-          onClick={() => setSelectedChannelId(channel.id)} // Actualiza el estado global
+          onClick={() => selectChannel(channel.id)} 
+          
+          // Pasa los handlers para el menú "..."
+          onSettingsClick={() => onSettingsClickForChannel(channel.id)}
+          onViewMembersClick={() => onViewMembersClickForChannel(channel.id)}
+          
+          // --- ¡AQUÍ ESTÁ EL CAMBIO! ---
+          isDirect={channel.isDirect} // Pasa el nuevo flag
         />
       ))}
     </div>

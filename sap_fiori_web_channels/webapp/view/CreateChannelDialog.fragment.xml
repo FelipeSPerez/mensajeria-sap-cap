@@ -1,0 +1,68 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:l="sap.ui.layout">
+    <Dialog
+        id="createChannelDialog"
+        title="Crear nuevo canal"
+        contentWidth="480px">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Text
+                    text="Crea un nuevo canal para comenzar a chatear con tu equipo."
+                    class="sapUiSmallMarginBottom"/>
+
+                <f:SimpleForm
+                    editable="true"
+                    layout="ResponsiveGridLayout">
+                    <Label text="Nombre del canal" required="true" />
+                    <Input
+                        id="channelNameInput"
+                        value="{newChannelModel>/name}"
+                        placeholder="Equipo de desarrollo"
+                        required="true" />
+                    
+                    <Label text="Descripción (opcional)" />
+                    <TextArea
+                        value="{newChannelModel>/description}"
+                        placeholder="Descripción del canal..."
+                        rows="3" />
+                    
+                    <Label text="Buscar miembros" />
+                    <SearchField
+                        id="addMemberSearch"
+                        placeholder="Buscar por nombre..."
+                        liveChange=".onSearchAddMembers" />
+                    
+                    <Label text="Agregar miembros (opcional)" />
+                    <ScrollContainer height="200px" vertical="true">
+                        <List
+                            id="suggestedMembersList"
+                            items="{channelsModel>/users}">
+                            <items>
+                                <CustomListItem>
+                                    <HBox alignItems="Center" class="sapUiTinyMargin">
+                                        <Avatar
+                                            initials="{channelsModel>INITIALS}"
+                                            backgroundColor="{channelsModel>COLOR}"
+                                            displayShape="Circle"
+                                            class="sapUiTinyMarginEnd" />
+                                        <Text text="{channelsModel>FULLNAME}" />
+                                    </HBox>
+                                </CustomListItem>
+                            </items>
+                        </List>
+                    </ScrollContainer>
+
+                </f:SimpleForm>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Cancelar" press=".onCloseDialog" />
+        </beginButton>
+        <endButton>
+            <Button text="Crear canal" type="Emphasized" press=".onCreateChannel" />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

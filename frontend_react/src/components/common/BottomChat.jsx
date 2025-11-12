@@ -4,23 +4,32 @@ import { Button, Popover, Button as PopoverButton } from '@ui5/webcomponents-rea
 // se importan los iconos 
 import "@ui5/webcomponents-icons/dist/overflow.js";
 import "@ui5/webcomponents-icons/dist/group.js";
-import "@ui5/webcomponents-icons/dist/favorite.js";  
 import "@ui5/webcomponents-icons/dist/settings.js";
 
-function ButtomChat() {
+function ButtomChat({ onSettingsClick, onViewMembersClick }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const buttonRef = useRef(null);
 
-  const handleMoreOptionsClick = () => {
+  const handleMoreOptionsClick = (e) => {
+    e.stopPropagation(); // Evita que se seleccione el canal al hacer clic en el botón
     setIsPopoverOpen(true);
   };
   
   const handleActionSelect = (action) => {
-    alert("INSERTE API AQUI");
-    setIsPopoverOpen(false);
+    if (action === "Configuración del canal") {
+      if (onSettingsClick) onSettingsClick();
+    
+    } else if (action === "Ver miembros") {
+      if (onViewMembersClick) onViewMembersClick();
+
+    } else {
+      alert(`INSERTE API AQUI para: ${action}`);
+    }
+    setIsPopoverOpen(false); 
   };
 
-  const handleClose = () => {
+  const handleClose = (e) => {
+    e.stopPropagation();
     setIsPopoverOpen(false);
   };
 
@@ -52,14 +61,7 @@ function ButtomChat() {
             Ver miembros
           </PopoverButton>
           
-          {/* Mensajes destacados */}
-          <PopoverButton 
-            icon="favorite"  
-            onClick={() => handleActionSelect("Mensajes destacados")}
-            style={{ justifyContent: 'start' }}
-          >
-            Mensajes destacados
-          </PopoverButton>
+          {/* --- MENSAJES DESTACADOS (ELIMINADO) --- */}
           
           {/* Configuración del canal */}
           <PopoverButton 
