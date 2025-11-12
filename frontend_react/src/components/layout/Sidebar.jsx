@@ -1,4 +1,6 @@
-import React, { useState } from 'react'; // <-- 1. Importa useState
+// src/components/layout/Sidebar.jsx
+
+import React, { useState } from 'react';
 import {
   Bar,
   Button,
@@ -9,13 +11,11 @@ import {
 import { FlexBox } from '@ui5/webcomponents-react';
 
 import CreateChannelModal from '../chat/CreateChannelModal';
-// 2. Importa el nuevo modal de perfil
 import ProfileModal from '../profile/ProfileModal'; 
 
 const Sidebar = ({ children, searchValue, onSearchChange }) => {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  // 3. Añade el estado para el modal de perfil
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   
   return (
@@ -24,12 +24,21 @@ const Sidebar = ({ children, searchValue, onSearchChange }) => {
       <Bar
         design="Header"
         startContent={
-          // 4. Haz que el Avatar sea clickeable
           <FlexBox 
             className="items-center cursor-pointer" 
             onClick={() => setIsProfileModalOpen(true)}
+            // --- ¡AQUÍ ESTÁ LA CORRECCIÓN! ---
+            // Aplicamos padding vertical (arriba y abajo) para
+            // forzar al <Bar> a ser más alto.
+            style={{ padding: '0.4rem 0' }} 
           >
-            <Avatar icon="person-placeholder" size="S" />
+            {/* También añadimos un margen izquierdo al Avatar 
+                para que no esté pegado al borde */}
+            <Avatar 
+              icon="person-placeholder" 
+              size="S" 
+              style={{ marginLeft: '0.5rem' }} 
+            />
             <Title level="H5" style={{ marginLeft: '0.5rem' }}>Tú</Title>
           </FlexBox>
         }
@@ -43,7 +52,7 @@ const Sidebar = ({ children, searchValue, onSearchChange }) => {
       />
 
       {/* ... (Input de Búsqueda) ... */}
-      <div className="p-4">
+      <div className="p-2">
         <Input
           icon="search"
           placeholder="Buscar canales, usuarios, mensaje"
