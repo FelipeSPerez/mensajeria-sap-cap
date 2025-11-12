@@ -2,25 +2,32 @@ import express from "express";
 import cds from "@sap/cds";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { Router } from "express";
 import "./src/config/connectToMongoDB.js";
 
 export default async (o) => {
   try {
-    let app = express();
+    const app = express();
     app.express = express;
+
+    // Middlewares
     app.use(express.json({ limit: "500kb" }));
     app.use(cookieParser());
     app.use(cors());
-    //app.use("/api", Router);
-    // app.get("/", (req, res) => {
-    //   res.end(`SAP CDS está en ejecución...${req.url}`);
-    // });
+
+    // 🚀 Ruta REST directa (puede servir como healthcheck o proxy)
+    app.get("/api/v1", (req, res) => {
+      res.json({ message: "✅ CDS + Mongo API en ejecución correctamente" });
+    });
+
+    // Monta CDS
     o.app = app;
     o.app.httpServer = await cds.server(o);
+
+    console.log("✅ Servidor corriendo en /api/v1/inv con CDS activo");
     return o.app.httpServer;
+
   } catch (error) {
-    console.error("Error starting server:", error);
+    console.error("❌ Error al iniciar el servidor:", error);
     process.exit(1);
   }
 };
