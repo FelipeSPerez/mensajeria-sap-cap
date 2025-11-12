@@ -1,95 +1,105 @@
 import React, { useState } from 'react';
-// 1. Importa TUS 4 componentes de layout
+// Layout
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import AppToolbar from './components/layout/AppToolBar';
-
+// Chat
 import { ChannelList } from './components/chat/ChannelList';
 import { MessageList } from './components/chat/MessageList';
 import { MessageInput } from './components/chat/MessageInput';
 import { SelectChannel } from './components/chat/SelectChannel';
-
-
-// Importa el modal
+// Modales
 import CreateChannelModal from './components/chat/CreateChannelModal';
-
+import ChannelSettingsModal from './components/chat/ChannelSettingModal'; // <-- 1. Mover import
+import ViewMembersModal from './components/chat/ViewMembersModal'; // <-- 1. Mover import
+// Contexto
 import { useChat } from './context/ChatContext';
 
 function App() {
-  // 6. Estado local para la barra de búsqueda
   const [search, setSearch] = useState('');
-
-  // 7. Estado para controlar el modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  
+  // --- 2. MOVER ESTADO DEL HEADER AQUÍ ---
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
-  // 8. Lee el ESTADO del Contexto
-  const { selectedChannelId, channelsForSidebar } = useChat();
+  const { selectedChannelId, channelsForSidebar, selectChannel } = useChat();
 
-  // 9. Busca el objeto del canal seleccionado (para el Header)
   const selectedChannel = channelsForSidebar.find(
     channel => channel.id === selectedChannelId
   );
 
-  // 10. Manejar click en el botón "add" del sidebar
   const handleAddClick = () => {
     setIsCreateModalOpen(true);
   };
 
-  // 11. Manejar cierre del modal
   const handleCloseModal = () => {
     setIsCreateModalOpen(false);
   };
 
-  // 12. Manejar cambio en la búsqueda
   const handleSearchChange = (e) => {
     setSearch(e.target.value);
   };
 
-  // 3. Renderiza el esqueleto (MainLayout)
+  // --- 3. CREAR HANDLERS PARA LOS MODALES ---
+  // (Estos se pasarán al Header)
+  const handleOpenSettings = () => {
+    if (selectedChannelId) setIsSettingsOpen(true);
+  };
+  const handleOpenMembers = () => {
+    if (selectedChannelId) setIsMembersModalOpen(true);
+  };
+  
+  // (Estos se pasarán a la ChannelList)
+  const handleOpenSettingsForChannel = (channelId) => {
+    selectChannel(channelId); // Selecciona el canal
+    setIsSettingsOpen(true);  // Y abre el modal
+  };
+  const handleOpenMembersForChannel = (channelId) => {
+    selectChannel(channelId);
+    setIsMembersModalOpen(true);
+  };
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
       <MainLayout
-        // --- Prop para el Sidebar ---
         sidebar={
           <Sidebar
             searchValue={search}
             onSearchChange={handleSearchChange}
-            onAddClick={handleAddClick}  // <-- Conectado al estado del modal
+            onAddClick={handleAddClick}
           >
-            <ChannelList searchTerm={search} />
+            {/* 4. PASAR LOS NUEVOS HANDLERS A CHANNEL LIST */}
+            <ChannelList 
+              searchTerm={search} 
+              onSettingsClickForChannel={handleOpenSettingsForChannel}
+              onViewMembersClickForChannel={handleOpenMembersForChannel}
+            />
           </Sidebar>
         }
 
-        // --- Prop para el Toolbar FIJO (¡NUEVO!) ---
         toolbar={
           <AppToolbar className=''/>
         }
         
-        // --- Prop para el Header del Canal ---
         header={
           <Header
             channelName={selectedChannel ? selectedChannel.channelname : "Mensajería"}
             channelDescription={selectedChannel ? selectedChannel.description : "Selecciona un canal"}
             memberCount={selectedChannel ? selectedChannel.memberCount : 0}
+            // 5. PASAR LOS HANDLERS SIMPLES AL HEADER
+            onSettingsClick={handleOpenSettings}
+            onViewMembersClick={handleOpenMembers}
           />
         }
         
-        // --- Props para Mensajes e Input ---
         messages={
-          selectedChannelId ? (
-            <MessageList />
-          ) : (
-            <SelectChannel />
-          )
+          selectedChannelId ? <MessageList /> : <SelectChannel />
         }
         
         input={
-          selectedChannelId ? (
-            <MessageInput />
-          ) : (
-            null
-          )
+          selectedChannelId ? <MessageInput /> : null
         }
       />
 
@@ -98,6 +108,22 @@ function App() {
         open={isCreateModalOpen}
         onClose={handleCloseModal}
       />
+
+      {/* --- 6. MOVER RENDER DE MODALES AQUÍ --- */}
+      {selectedChannelId && (
+        <ChannelSettingsModal 
+          open={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          channelId={selectedChannelId}
+        />
+      )}
+      {selectedChannelId && (
+        <ViewMembersModal 
+          open={isMembersModalOpen}
+          onClose={() => setIsMembersModalOpen(false)}
+          channelId={selectedChannelId}
+        />
+      )}
     </div>
   );
 }

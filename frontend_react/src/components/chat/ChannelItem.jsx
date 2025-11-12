@@ -1,8 +1,18 @@
 import { Avatar } from '@ui5/webcomponents-react';
-import BtnChat from '../common/BottomChat'
+import BtnChat from '../common/BottomChat';
 
-// 1. AÑADE 'onClick' A LA LISTA DE PROPS (AL FINAL)
-export function ChannelItem({ channelname, lastMessage, timestamp, unreadCount, avatarInitials, isActive, onClick }) {
+// 1. AÑADE 'onSettingsClick' y 'onViewMembersClick' A LAS PROPS
+export function ChannelItem({ 
+  channelname, 
+  lastMessage, 
+  timestamp, 
+  unreadCount, 
+  avatarInitials, 
+  isActive, 
+  onClick,
+  onSettingsClick, 
+  onViewMembersClick
+}) {
 
   const activeBg = isActive
     ? 'bg-blue-900'
@@ -10,7 +20,6 @@ export function ChannelItem({ channelname, lastMessage, timestamp, unreadCount, 
 
   return (
     <div
-      // 2. AÑADE LA PROP 'onClick' AL DIV
       onClick={onClick}
       className={`flex items-center w-full p-3 space-x-3 cursor-pointer rounded-lg transition-colors duration-150 ${activeBg}`}
     >
@@ -26,11 +35,17 @@ export function ChannelItem({ channelname, lastMessage, timestamp, unreadCount, 
         <p className="text-xs text-gray-400 truncate">
           {lastMessage}
         </p>
-        <BtnChat />
       </div>
 
       {/* Columna 3: Hora y Badge */}
       <div className="flex flex-col items-end text-xs space-y-1">
+        
+        {/* 2. PASA LAS PROPS A BtnChat */}
+        <BtnChat 
+          onSettingsClick={onSettingsClick}
+          onViewMembersClick={onViewMembersClick}
+        />
+
         <span className="text-gray-500">{timestamp}</span>
 
         {unreadCount > 0 && !isActive ? (

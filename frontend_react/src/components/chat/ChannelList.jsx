@@ -1,11 +1,9 @@
 import { ChannelItem } from './ChannelItem';
-import { useChat } from '../../context/ChatContext'; // <-- IMPORTAR CONTEXTO
+import { useChat } from '../../context/ChatContext'; 
 
-export function ChannelList({ searchTerm = "" }) {
+// 1. ACEPTA LAS NUEVAS PROPS
+export function ChannelList({ searchTerm = "", onSettingsClickForChannel, onViewMembersClickForChannel }) {
  
-  // --- CAMBIO #1 ---
-  // Pedimos la función 'selectChannel' (la inteligente)
-  // en lugar de 'setSelectedChannelId' (la tonta)
   const { channelsForSidebar, selectedChannelId, selectChannel } = useChat();
 
   const filteredChannels = channelsForSidebar.filter(channel =>
@@ -23,10 +21,11 @@ export function ChannelList({ searchTerm = "" }) {
           unreadCount={channel.unreadCount}
           avatarInitials={channel.avatarInitials}
           isActive={channel.id === selectedChannelId}
-          
-          // --- CAMBIO #2 ---
-          // Llamamos a la nueva función 'selectChannel'
           onClick={() => selectChannel(channel.id)} 
+          
+          // 2. PASA LOS HANDLERS ESPECÍFICOS AL ITEM
+          onSettingsClick={() => onSettingsClickForChannel(channel.id)}
+          onViewMembersClick={() => onViewMembersClickForChannel(channel.id)}
         />
       ))}
     </div>
