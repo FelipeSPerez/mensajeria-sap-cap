@@ -50,7 +50,7 @@
       "CHANNELNAME": "Errores",
       "LASTMESSAGE_CONTENT": "Fallo en el inicio de sesión.",
       "HELPER_INITIALS": "E",
-      "HELPER_AVATAR_COLOR": "Negative"
+      "HELPER_AVATAR_COLOR": "Accent1" 
     }
   ]
 }

@@ -18,8 +18,7 @@
                         
                         <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiTinyMarginBottom">
                             <Title text="Tú" level="H3"/> 
-                            <Button icon="sap-icon://add" tooltip="Nuevo Canal" type="Transparent"/>
-                        </HBox>
+                            <Button icon="sap-icon://add" tooltip="Nuevo Canal" type="Transparent" press=".onOpenCreateChannelDialog"/>                        </HBox>
                         
                         <SearchField
                             id="searchChannels"
