@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Button, Input } from '@ui5/webcomponents-react';
-import { ReplyPreview } from './ReplyPreview'; // Importamos el preview
 import { useChat } from '../../context/ChatContext';
 // Importamos los íconos que usaremos
 import '@ui5/webcomponents-icons/dist/paper-plane.js'; // Alternativa
@@ -33,12 +32,6 @@ export function MessageInput() {
   return (
     // Contenedor principal con fondo oscuro
     <div className="w-full bg-gray-800 border-t border-gray-700">
-      
-      {/* 1. Área de Vista Previa de Respuesta */}
-      <ReplyPreview 
-        message={null} /* replyingto */
-        onCancel={() => setReplyingTo(null)} 
-      />
 
       {/* 2. Área de Input */}
       <div className="flex items-center p-2 space-x-2">
