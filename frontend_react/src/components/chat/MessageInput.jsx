@@ -1,22 +1,22 @@
-import React, { useState } from 'react';
-import { Button, Input } from '@ui5/webcomponents-react';
-import { ReplyPreview } from './ReplyPreview'; // Importamos el preview
-import { useChat } from '../../context/ChatContext';
+import React, { useState } from "react";
+import { Button, Input } from "@ui5/webcomponents-react";
+import { ReplyPreview } from "./ReplyPreview"; // Importamos el preview
+import { useChat } from "../../context/ChatContext";
 // Importamos los íconos que usaremos
-import '@ui5/webcomponents-icons/dist/paper-plane.js'; // Alternativa
-import '@ui5/webcomponents-icons/dist/add.js';
-import '@ui5/webcomponents-icons/dist/decline.js';
+import "@ui5/webcomponents-icons/dist/paper-plane.js"; // Alternativa
+import "@ui5/webcomponents-icons/dist/add.js";
+import "@ui5/webcomponents-icons/dist/decline.js";
 
-export function MessageInput() {
+export function MessageInput({socket, selectedChannelId}) {
   // Estado local para controlar el texto del input
-  const [longcontent, setLongContent] = useState('');
+  const [longcontent, setLongContent] = useState("");
 
   const { sendMessage } = useChat();
 
   // Estado local para simular que estamos respondiendo a un mensaje
   const [replyingTo, setReplyingTo] = useState({
-    sender: 'Random',
-    longcontent: 'La reunión será a las 3pm',
+    sender: "Random",
+    longcontent: "La reunión será a las 3pm",
   });
 
   const handleSend = () => {
@@ -24,21 +24,19 @@ export function MessageInput() {
 
     // ---> 3. LLAMA A LA FUNCIÓN DEL CONTEXTO
     sendMessage(longcontent);
-    
+
+    socket.emit("message", { longcontent: longcontent, chatId: selectedChannelId });
+
     // ---> 4. LIMPIA EL INPUT
-    setLongContent('');
+    setLongContent("");
     setReplyingTo(null);
   };
 
   return (
     // Contenedor principal con fondo oscuro
     <div className="w-full bg-gray-800 border-t border-gray-700">
-      
       {/* 1. Área de Vista Previa de Respuesta */}
-      <ReplyPreview 
-        message={null} /* replyingto */
-        onCancel={() => setReplyingTo(null)} 
-      />
+      <ReplyPreview message={null} /* replyingto */ onCancel={() => setReplyingTo(null)} />
 
       {/* 2. Área de Input */}
       <div className="flex items-center p-2 space-x-2">
@@ -46,19 +44,19 @@ export function MessageInput() {
           placeholder="Escribe un mensaje..."
           value={longcontent}
           onInput={(e) => setLongContent(e.target.value)}
-          style={{ width: '100%' }}
+          style={{ width: "100%" }}
           onKeyPress={(e) => {
             // Permite enviar con 'Enter' (sin Shift)
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault(); // Evita el salto de línea
               handleSend();
             }
           }}
         />
-        
-        <Button 
-          icon="paper-plane" 
-          design="Emphasized" 
+
+        <Button
+          icon="paper-plane"
+          design="Emphasized"
           onClick={handleSend}
           disabled={!longcontent} // Deshabilitar si no hay texto
         />
