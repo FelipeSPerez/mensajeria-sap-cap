@@ -14,14 +14,13 @@ entity Reactions : cuid {
     reaction : String;
 }
 
-entity Messages : managed {
-    key ID        : UUID;
-        title     : String;
-        content   : String;
-        file      : Association to one Files;
-        user      : Association to one Users;
-        channel   : Association to one Channels;
-        reactions : Composition of many Reactions;
+entity ZTMESSAGES {
+    key MSGID       : Integer;
+        CHANNELID   : Integer;
+        REGDATE     : Date;
+        REGTIME     : String(10);
+        LONGCONTENT : String(1000);
+        REGUSER     : String;
 }
 
 entity Channels : managed {

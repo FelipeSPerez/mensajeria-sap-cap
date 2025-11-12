@@ -1,37 +1,12 @@
 import mongoose from "mongoose";
 
-const ztreactions = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectID,
-    required: true,
-  },
-  reaction: {
-    type: String,
-  },
-});
+const MessageSchema = new mongoose.Schema({
+  MSGID: String,
+  CHANNELID: String,
+  REGDATE: String,
+  LONGCONTENT: String,
+  REGUSER: String,
+  REGTIME: String,
+}, { collection: "ZTMESSAGES" }); // 👈 asegura que use la colección exacta
 
-const ztmessageSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-    },
-    content: {
-      type: String,
-    },
-    file: {
-      type: mongoose.Schema.Types.ObjectID,
-    },
-    user: {
-      type: mongoose.Schema.Types.ObjectID,
-    },
-    channel: {
-      type: mongoose.Schema.Types.ObjectId,
-    },
-    reactions: [ztreactions],
-  },
-  {
-    timestamps: true,
-  }
-);
-
-export default mongoose.model("ztmessage", ztmessageSchema, "ztmessages");
+export default mongoose.model("Message", MessageSchema);
