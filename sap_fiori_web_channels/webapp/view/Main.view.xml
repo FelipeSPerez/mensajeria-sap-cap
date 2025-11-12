@@ -1,6 +1,201 @@
-<mvc:View controllerName="com.inv.sapfioriwebchannels.controller.Main"
+<mvc:View
+    controllerName="com.inv.sapfioriwebchannels.controller.Main"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
-    <Page id="page" title="{i18n>title}">
-    </Page>
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:core="sap.ui.core"
+    displayBlock="true">
+    
+    <f:FlexibleColumnLayout
+        id="flexibleColumnLayout"
+        layout="OneColumn"
+        backgroundDesign="Solid">
+
+        <f:beginColumnPages>
+            <Page id="masterPage" showHeader="false" backgroundDesign="Transparent" class="sapUiNoContentPadding">
+                <content>
+                    <VBox fitContainer="true" class="sapUiSmallMargin">
+                        
+                        <HBox alignItems="Center" justifyContent="Start" class="sapUiTinyMarginBottom" width="100%">
+                            <Title text="Tú" level="H3" class="sapUiSmallMarginEnd"/>
+                            <Avatar
+                                id="userAvatar"
+                                src="sap-icon://person-placeholder"
+                                displayShape="Circle"
+                                press=".onOpenUserDialog"
+                                tooltip="Editar información de usuario"
+                                displaySize="XS"/>
+                            <ToolbarSpacer/>
+                            <Button
+                                icon="sap-icon://add"
+                                tooltip="Nuevo Canal"
+                                type="Transparent"
+                                press=".onOpenCreateChannelDialog"/>
+                        </HBox>
+                        
+                        <SearchField
+                            id="searchChannels"
+                            placeholder="Buscar canales, usuarios, mensaje"
+                            width="100%"
+                            class="sapUiSmallMarginBottom"
+                            liveChange=".onSearchChannels" />
+                        
+                        <List
+                            id="channelList"
+                            headerText="CANALES"
+                            items="{channelsModel>/channels}"
+                            mode="SingleSelectMaster"
+                            selectionChange=".onChannelSelect"
+                            backgroundDesign="Transparent">
+                            <items>
+                                <CustomListItem type="Active">
+                                    <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom" width="100%">
+                                        <Avatar
+                                            initials="{channelsModel>HELPER_INITIALS}"
+                                            backgroundColor="{channelsModel>HELPER_AVATAR_COLOR}"
+                                            displayShape="Circle"
+                                            class="sapUiTinyMarginEnd"/>
+                                        <VBox class="sapUiSmallMarginEnd" width="100%">
+                                            <Text text="{channelsModel>CHANNELNAME}" maxLines="1" class="sapUiMediumText"/>
+                                            <Text text="{channelsModel>LASTMESSAGE_CONTENT}" maxLines="1" class="sapUiSmallText sapThemeTextInverted"/>
+                                        </VBox>
+                                        <VBox alignItems="End" class="sapUiNoMargin">
+                                            <Text text="{channelsModel>LASTMESSAGE_TIME}" class="sapUiSmallText sapThemeTextInverted"/>
+                                            <ObjectStatus
+                                                text="{channelsModel>UNREAD_COUNT}"
+                                                state="Error"
+                                                inverted="false" 
+                                                visible="{= ${channelsModel>UNREAD_COUNT} > 0}"
+                                                class="sapUiTinyMarginTop"/>
+                                        </VBox>
+                                    </HBox>
+                                </CustomListItem>
+                            </items>
+                        </List>
+
+                        <List
+                            id="systemList"
+                            headerText="SISTEMA"
+                            items="{channelsModel>/system}"
+                            class="sapUiMediumMarginTop"
+                            mode="SingleSelectMaster"
+                            backgroundDesign="Transparent"
+                            selectionChange=".onChannelSelect">
+                            <items>
+                                <CustomListItem type="Active">
+                                    <HBox alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
+                                        <Avatar
+                                            initials="{channelsModel>HELPER_INITIALS}"
+                                            backgroundColor="{channelsModel>HELPER_AVATAR_COLOR}"
+                                            displayShape="Circle"
+                                            class="sapUiTinyMarginEnd"/>
+                                        <VBox>
+                                            <Text text="{channelsModel>CHANNELNAME}" class="sapUiMediumText"/>
+                                            <Text text="{channelsModel>LASTMESSAGE_CONTENT}" class="sapUiSmallText sapThemeTextInverted"/>
+                                        </VBox>
+                                    </HBox>
+                                </CustomListItem>
+                            </items>
+                        </List>
+                    </VBox>
+                </content>
+            </Page>
+        </f:beginColumnPages>
+
+        <f:midColumnPages>
+            <Page id="detailPage" showHeader="true" backgroundDesign="List">
+                <headerContent>
+                    <Toolbar>
+                        <Title text="Mensajería" level="H4"/>
+                        <Text id="detailChannelInfo" text="Selecciona un canal + 0 miembros" class="sapUiTinyMarginBegin"/>
+                        <ToolbarSpacer/>
+
+                        <Button
+                            id="btnNotifications"
+                            icon="sap-icon://bell"
+                            tooltip="Notificaciones"
+                            type="Transparent"
+                            press=".onOpenNotifications"/>
+
+                        <MenuButton text="BD" type="Transparent" icon="sap-icon://database">
+                            <menu>
+                                <Menu>
+                                    <items>
+                                        <MenuItem text="MongoDB" press=".onChangeDatabase"/>
+                                        <MenuItem text="Cosmos" press=".onChangeDatabase"/>
+                                    </items>
+                                </Menu>
+                            </menu>
+                        </MenuButton>
+
+                        <Button
+                            icon="sap-icon://overflow"
+                            tooltip="Opciones"
+                            type="Transparent"
+                            press=".onOpenChannelMenu" />
+                    </Toolbar>
+                </headerContent>
+                <content>
+                    <VBox
+                        id="placeholderBox"
+                        alignItems="Center"
+                        justifyContent="Center"
+                        fitContainer="true"
+                        visible="true">
+                        <core:Icon src="sap-icon://message-popup" size="4rem" color="sapUiContentIconColor" class="sapUiLargeMarginBottom"/>
+                        <Title text="Selecciona un canal" level="H2"/>
+                        <Text text="Elige un canal de la lista para comenzar a chatear." class="sapUiMediumMarginTop"/>
+                    </VBox>
+                    
+                    <List id="messageList" visible="false"/>
+
+                </content>
+                <footer>
+                    <Toolbar>
+                        <Input placeholder="Escribe un mensaje..." width="100%"/>
+                        <Button icon="sap-icon://paper-plane" type="Emphasized" tooltip="Enviar"/>
+                    </Toolbar>
+                </footer>
+            </Page>
+        </f:midColumnPages>
+
+    </f:FlexibleColumnLayout>
+
+    <Dialog
+        id="userDialog"
+        title="Editar información del usuario"
+        stretchOnPhone="true"
+        draggable="true"
+        resizable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Label text="Nombre"/>
+                <Input id="inputUserName" value=""/>
+                <Label text="Correo"/>
+                <Input id="inputUserEmail" value=""/>
+                <Label text="Teléfono"/>
+                <Input id="inputUserPhone" value=""/>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Guardar" press=".onCloseUserDialog"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancelar" press=".onCloseUserDialog"/>
+        </endButton>
+    </Dialog>
+
+    <Popover
+        id="notificationsPopover"
+        title="Notificaciones"
+        placement="Bottom"
+        showHeader="true"
+        modal="false">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Text text="No hay notificaciones." class="sapUiSmallMargin"/>
+            </VBox>
+        </content>
+    </Popover>
+
 </mvc:View>
