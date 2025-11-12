@@ -1,4 +1,5 @@
 import { createMessageService, getAllMessagesService, updateMessageService } from "../services/ztmessages_service.js";
+import { markMessagesReadService, getAllMessageStatusService } from "../services/ztmessages_status_service.js";
 
 export default (srv) => {
   /**
@@ -66,6 +67,31 @@ export default (srv) => {
 
     } catch (error) {
       console.error("Error en controlador updateMessage:", error);
+      req.error(500, error.message);
+    }
+  });
+
+  srv.on("markMessagesRead", async (req) => {
+    try {
+      const { READ_RECEIPTS } = req.data;
+      if (!READ_RECEIPTS || !Array.isArray(READ_RECEIPTS)) {
+        req.error(400, "Se espera un array 'READ_RECEIPTS'");
+        return;
+      }
+      // Llamamos al servicio separado
+      const result = await markMessagesReadService(READ_RECEIPTS);
+      return JSON.stringify(result);
+    } catch (error) {
+      req.error(500, error.message);
+    }
+  });
+
+  srv.on("getAllMessageStatus", async (req) => {
+    try {
+      // Llamamos al servicio separado
+      const statuses = await getAllMessageStatusService();
+      return JSON.stringify(statuses);
+    } catch (error) {
       req.error(500, error.message);
     }
   });

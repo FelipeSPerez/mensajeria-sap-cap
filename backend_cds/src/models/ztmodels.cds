@@ -33,6 +33,15 @@ entity ZTMESSAGES {
         DELETED     : Boolean;      // Nuevo
 }
 
+entity ZTMESSAGES_STATUS {
+    key ID       : UUID; // CDS necesita una key primaria
+        MSGID    : String;
+        USERID   : String;
+        STATUSID : String;
+        REGDATE  : String;
+        REGTIME  : String;
+}
+
 entity Channels : managed {
     key ID            : UUID;
         name          : String;

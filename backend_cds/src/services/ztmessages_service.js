@@ -1,6 +1,6 @@
 import Message from "../models/mongodb/ztmessages.js";
 import MessageUser from "../models/mongodb/ztmessages_users.js";
-
+import MessageStatus from "../models/mongodb/ztmessages_status.js";
 /**
  * 🟢 Obtener todos los mensajes
  */
@@ -9,7 +9,7 @@ export const getAllMessagesService = async () => {
     const messages = await Message.find({});
     return messages;
   } catch (error) {
-    console.error("❌ Error en servicio (getAllMessages):", error);
+    console.error("Error en servicio (getAllMessages):", error);
     throw new Error("Error al obtener los mensajes desde MongoDB");
   }
 };
@@ -55,6 +55,17 @@ export const createMessageService = async (data, userID) => {
       USERID: userID,
     });
     await relation.save();
+
+    const status = new MessageStatus({
+      MSGID: saved._id.toString(),
+      USERID: userID,
+      STATUSID: "READ",
+      REGDATE: formattedDate,
+      REGTIME: formattedTime
+    });
+    await status.save();
+
+    console.log(`✅ Mensaje creado y marcado como leído para: ${userID}`);
 
     console.log(`✅ Relación creada en ZTMESSAGES_USERS → MSGID: ${saved._id}, USERID: ${userID}`);
 
