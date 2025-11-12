@@ -24,8 +24,9 @@
                             id="searchChannels"
                             placeholder="Buscar canales, usuarios, mensaje"
                             width="100%"
-                            class="sapUiSmallMarginBottom"/>
-                        
+                            class="sapUiSmallMarginBottom"
+                            liveChange=".onSearchChannels" />
+                                                
                         <List
                             id="channelList"
                             headerText="CANALES"
@@ -95,7 +96,11 @@
                         <Title text="Mensajería" level="H4"/>
                         <Text id="detailChannelInfo" text="Selecciona un canal + 0 miembros" class="sapUiTinyMarginBegin"/>
                         <ToolbarSpacer/>
-                        <Button icon="sap-icon://overflow" tooltip="Opciones" type="Transparent"/>
+                        <Button
+                            icon="sap-icon://overflow"
+                            tooltip="Opciones"
+                            type="Transparent"
+                            press=".onOpenChannelMenu" />
                     </Toolbar>
                 </headerContent>
                 <content>
