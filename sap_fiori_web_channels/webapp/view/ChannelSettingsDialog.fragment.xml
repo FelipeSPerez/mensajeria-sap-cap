@@ -1,0 +1,93 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:l="sap.ui.layout">
+    
+    <Dialog
+        id="channelSettingsDialog"
+        contentWidth="520px"
+        showHeader="false">
+        
+        <customHeader>
+            <Bar>
+                <contentLeft>
+                    <core:Icon src="sap-icon://action-settings" class="sapUiSmallMarginBegin" />
+                    <Title text="Configuración del canal ({selectedChannelModel>/name})" />
+                </contentLeft>
+            </Bar>
+        </customHeader>
+
+        <VBox class="sapUiResponsiveMargin">
+            <f:SimpleForm
+                editable="true"
+                layout="ResponsiveGridLayout">
+                
+                <Label text="Nombre del canal" required="true" />
+                <Input
+                    value="{selectedChannelModel>/name}"
+                    maxLength="50"
+                    showValueHelp="true"
+                    valueHelpRequest=".onClearInput" /> 
+                
+                <Label text="Descripción" />
+                <TextArea
+                    value="{selectedChannelModel>/description}"
+                    maxLength="200"
+                    rows="3" />
+                
+                <core:Title text="Configuraciones" />
+                
+                <Label text="Notificaciones" />
+                <Switch
+                    state="{selectedChannelModel>/notifications}"
+                    customTextOn=" "
+                    customTextOff=" " />
+                <Text text="Recibir notificaciones de este canal" class="sapUiSmallMarginBegin" />
+                
+                <Label text="Canal privado" />
+                <Switch
+                    state="{selectedChannelModel>/private}"
+                    customTextOn=" "
+                    customTextOff=" " />
+                <Text text="Solo miembros invitados pueden unirse" class="sapUiSmallMarginBegin" />
+
+                <core:Title text="Zona de peligro" />
+            </f:SimpleForm>
+
+            <Panel
+                backgroundDesign="Transparent"
+                width="100%"
+                class="sapUiNoContentPadding">
+                <content>
+                    <HBox
+                        class="sapUiSmallMarginTop sapUiSmallMarginBottom"
+                        renderType="Bare"
+                        justifyContent="SpaceBetween"
+                        alignItems="Center"
+                        backgroundDesign="Solid"
+                        width="100%">
+                        <VBox class="sapUiSmallMargin">
+                            <Text text="Eliminar canal" class="sapUiMediumText sapMTitle" />
+                            <Text text="Esta acción no se puede deshacer" />
+                        </VBox>
+                        <Button
+                            text="Eliminar"
+                            type="Reject"
+                            icon="sap-icon://delete"
+                            press=".onDeleteChannel"
+                            class="sapUiTinyMargin" />
+                    </HBox>
+                </content>
+            </Panel>
+
+        </VBox>
+
+        <beginButton>
+            <Button text="Cancelar" press=".onCloseChannelSettingsDialog" />
+        </beginButton>
+        <endButton>
+            <Button text="Guardar cambios" type="Emphasized" press=".onSaveChannelSettings" />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

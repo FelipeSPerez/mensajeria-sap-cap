@@ -30,7 +30,10 @@
                         rows="3" />
                     
                     <Label text="Buscar miembros" />
-                    <SearchField placeholder="Buscar por nombre..." />
+                    <SearchField
+                        id="addMemberSearch"
+                        placeholder="Buscar por nombre..."
+                        liveChange=".onSearchAddMembers" />
                     
                     <Label text="Agregar miembros (opcional)" />
                     <ScrollContainer height="200px" vertical="true">
