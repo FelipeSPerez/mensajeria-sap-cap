@@ -1,37 +1,26 @@
 import mongoose from "mongoose";
 
-const ztreactions = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectID,
-    required: true,
-  },
-  reaction: {
-    type: String,
-  },
-});
+const MessageSchema = new mongoose.Schema({
+  MSGID: String,
+  CHANNELID: String,
+  TITLE: String, // <-- Faltaba
+  CONTENT: String, // <-- Faltaba (para preview)
+  LONGCONTENT: String,
+  
+  // Auditoría de Creación
+  REGUSER: String,
+  REGDATE: String, // YYYY-MM-DD
+  REGTIME: String, // HH:MM
+  
+  // Auditoría de Modificación (Faltaban)
+  MODUSER: { type: String, default: null },
+  MODDATE: { type: String, default: null },
+  MODTIME: { type: String, default: null },
+  
+  // Flags lógicos (Faltaban)
+  ACTIVED: { type: Boolean, default: true },
+  DELETED: { type: Boolean, default: false }
 
-const ztmessageSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-    },
-    content: {
-      type: String,
-    },
-    file: {
-      type: mongoose.Schema.Types.ObjectID,
-    },
-    user: {
-      type: mongoose.Schema.Types.ObjectID,
-    },
-    channel: {
-      type: mongoose.Schema.Types.ObjectId,
-    },
-    reactions: [ztreactions],
-  },
-  {
-    timestamps: true,
-  }
-);
+}, { collection: "ZTMESSAGES" });
 
-export default mongoose.model("ztmessage", ztmessageSchema, "ztmessages");
+export default mongoose.model("Message", MessageSchema);

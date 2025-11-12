@@ -14,14 +14,32 @@ entity Reactions : cuid {
     reaction : String;
 }
 
-entity Messages : managed {
-    key ID        : UUID;
-        title     : String;
-        content   : String;
-        file      : Association to one Files;
-        user      : Association to one Users;
-        channel   : Association to one Channels;
-        reactions : Composition of many Reactions;
+entity ZTMESSAGES {
+    key MSGID       : String; // Cambiado a String para coincidir con Mongo/UUID
+        CHANNELID   : String;
+        TITLE       : String;       // Nuevo
+        CONTENT     : String(500);  // Nuevo
+        LONGCONTENT : String(1000);
+        
+        REGDATE     : Date;
+        REGTIME     : String(10);
+        REGUSER     : String;
+        
+        MODDATE     : Date;         // Nuevo
+        MODTIME     : String(10);   // Nuevo
+        MODUSER     : String;       // Nuevo
+        
+        ACTIVED     : Boolean;      // Nuevo
+        DELETED     : Boolean;      // Nuevo
+}
+
+entity ZTMESSAGES_STATUS {
+    key ID       : UUID; // CDS necesita una key primaria
+        MSGID    : String;
+        USERID   : String;
+        STATUSID : String;
+        REGDATE  : String;
+        REGTIME  : String;
 }
 
 entity Channels : managed {
