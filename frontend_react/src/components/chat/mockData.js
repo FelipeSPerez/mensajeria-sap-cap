@@ -27,25 +27,153 @@ export const ZTCHANNELS_USERS = [
 ];
 
 // --- Tabla de Mensajes (SIN CHANNELID) ---
+// src/components/chat/mockData.jsx
+// (Tus otras tablas ZTUSERS, ZTCHANNELS, etc. van aquí)
+
 export const ZTMESSAGES = [
-  // ch-03: Random (Grupo: u-002)
-  { MSGID: 1, CHANNELID: 'ch-03', REGDATE: '2025-11-03', LONGCONTENT: 'La reunión será a las 3pm', REGUSER: 'u-002', REGTIME: '14:09' },
+  // ch-03: Random
+  { 
+    MSGID: 1, 
+    CHANNELID: 'ch-03', 
+    TITLE: 'Próxima reunión', 
+    CONTENT: 'La reunión será a las 3pm', 
+    LONGCONTENT: 'La reunión será a las 3pm', 
+    REGDATE: '2025-11-03', 
+    REGTIME: '14:09', 
+    REGUSER: 'u-002', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
   
-  // ch-02: Reuniones (Grupo: u-001, u-003)
-  { MSGID: 2, CHANNELID: 'ch-02', REGDATE: '2025-11-03', LONGCONTENT: 'Ok, enterado.', REGUSER: 'u-001', REGTIME: '11:10' },
+  // ch-02: Reuniones
+  { 
+    MSGID: 2, 
+    CHANNELID: 'ch-02', 
+    TITLE: null, 
+    CONTENT: 'Ok, enterado.', 
+    LONGCONTENT: 'Ok, enterado.', 
+    REGDATE: '2025-11-03', 
+    REGTIME: '11:10', 
+    REGUSER: 'u-001', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
 
-  // ch-01: Desarrollo General (Grupo: u-001, u-002, u-003)
-  { MSGID: 3, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: '¿Alguien más va a unirse?', REGUSER: 'u-002', REGTIME: '14:11' },
-  { MSGID: 4, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Perfecto, gracias', REGUSER: 'u-001', REGTIME: '14:12' },
-  { MSGID: 5, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Nos vemos a esa hora.', REGUSER: 'u-002', REGTIME: '14:13' },
-  { MSGID: 7, CHANNELID: 'ch-01', REGDATE: '2025-11-03', LONGCONTENT: '@Tú necesito tu ayuda con es...', REGUSER: 'u-003', REGTIME: '11:23' },
-  { MSGID: 8, CHANNELID: 'ch-01', REGDATE: '2025-11-02', LONGCONTENT: 'Revisen el nuevo mockup por favor.', REGUSER: 'u-003', REGTIME: '18:30' },
+  // ch-01: Desarrollo General
+  { 
+    MSGID: 3, 
+    CHANNELID: 'ch-01', 
+    TITLE: null, 
+    CONTENT: '¿Alguien más va a unirse?', 
+    LONGCONTENT: '¿Alguien más va a unirse?', 
+    REGDATE: '2025-11-02', 
+    REGTIME: '14:11', 
+    REGUSER: 'u-002', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
+  { 
+    MSGID: 4, 
+    CHANNELID: 'ch-01', 
+    TITLE: null, 
+    CONTENT: 'Perfecto, gracias', 
+    LONGCONTENT: 'Perfecto, gracias', 
+    REGDATE: '2025-11-02', 
+    REGTIME: '14:12', 
+    REGUSER: 'u-001', 
+    MODUSER: 'u-001', // <-- Mensaje editado (ejemplo)
+    MODDATE: '2025-11-02', 
+    MODTIME: '14:13', 
+    ACTIVED: true, 
+    DELETED: false 
+  },
+  { 
+    MSGID: 5, 
+    CHANNELID: 'ch-01', 
+    TITLE: null, 
+    CONTENT: 'Nos vemos a esa hora.', 
+    LONGCONTENT: 'Nos vemos a esa hora.', 
+    REGDATE: '2025-11-02', 
+    REGTIME: '14:13', 
+    REGUSER: 'u-002', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
+  { 
+    MSGID: 7, 
+    CHANNELID: 'ch-01', 
+    TITLE: 'Ayuda Urgente', 
+    CONTENT: '@Tú necesito tu ayuda con es...', 
+    LONGCONTENT: '@Tú necesito tu ayuda con este bug de producción.', 
+    REGDATE: '2025-11-03', 
+    REGTIME: '11:23', 
+    REGUSER: 'u-003', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
+  { 
+    MSGID: 8, 
+    CHANNELID: 'ch-01', 
+    TITLE: 'Revisión de Mockup', 
+    CONTENT: 'Revisen el nuevo mockup por fa...', 
+    LONGCONTENT: 'Revisen el nuevo mockup por favor.', 
+    REGDATE: '2025-11-02', 
+    REGTIME: '18:30', 
+    REGUSER: 'u-003', 
+    MODUSER: null, 
+    MODDATE: null, 
+    MODTIME: null, 
+    ACTIVED: true, 
+    DELETED: false 
+  },
 
-  // ch-04: Diseño UI/UX (Grupo: u-001, u-003)
-  { MSGID: 9, CHANNELID: 'ch-04', REGDATE: '2025-11-01', LONGCONTENT: 'Aquí está el Figma', REGUSER: 'u-003', REGTIME: '10:00' },
-  { MSGID: 10, CHANNELID: 'ch-04', REGDATE: '2025-11-01', LONGCONTENT: '¡Me encanta!', REGUSER: 'u-001', REGTIME: '10:05' },
+  // ch-04: Diseño UI/UX
+  { 
+    MSGID: 9, 
+    CHANNELID: 'ch-04', 
+    TITLE: 'Nuevo Prototipo', 
+    CONTENT: 'Aquí está el Figma', 
+    LONGCONTENT: 'Aquí está el Figma', 
+    REGDATE: '2025-11-01', 
+    REGTIME: '10:00', 
+    REGUSER: 'u-003', 
+    MODUSER: 'u-003', 
+    MODDATE: '2025-11-11', 
+    MODTIME: '20:45', 
+    ACTIVED: true, 
+    DELETED: false 
+  },
+  { 
+    MSGID: 10, 
+    CHANNELID: 'ch-04', 
+    TITLE: null, 
+    CONTENT: '¡Me encanta!', 
+    LONGCONTENT: '¡Me encanta!', 
+    REGDATE: '2025-11-01', 
+    REGTIME: '10:05', 
+    REGUSER: 'u-001', 
+    MODUSER: 'u-001', 
+    MODDATE: '2025-11-11', 
+    MODTIME: '20:45', 
+    ACTIVED: true, 
+    DELETED: false 
+  },
 ];
-
 // --- Tabla de Relación Mensajes-Usuarios (ESTA ES LA CLAVE) ---
 export const ZTMESSAGES_USERS = [
   // MSGID 1 (Grupo: u-002)

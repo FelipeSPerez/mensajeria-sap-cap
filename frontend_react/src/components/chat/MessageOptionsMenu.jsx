@@ -1,0 +1,68 @@
+import React from 'react';
+// --- 1. ¡TUS IMPORTACIONES! (Y un alias) ---
+import {
+  Popover,
+  Button as PopoverButton
+} from '@ui5/webcomponents-react';
+
+// 2. Importamos los íconos que necesitamos
+// (Asegúrate de que Assets.js esté en main.jsx)
+import '@ui5/webcomponents-icons/dist/show.js';
+import '@ui5/webcomponents-icons/dist/edit.js';
+
+/*
+ * Este componente es AHORA el Popover, basado en tu ButtonChannel.jsx
+ */
+export function MessageOptionsMenu({
+  isOpen,
+  anchorElement,
+  isMine,
+  onClose,
+  onSelectDetails,
+  onSelectEdit,
+}) {
+  
+  // 3. Esta función ahora llama a la prop correspondiente
+  const handleActionSelect = (action) => {
+    if (action === 'details') {
+      onSelectDetails();
+    }
+    if (action === 'edit') {
+      onSelectEdit();
+    }
+    onClose(); // Cierra el menú después de cualquier clic
+  };
+
+  return (
+    <Popover 
+      open={isOpen}
+      opener={anchorElement} // 4. Recibe el 'opener' del padre (MessageList)
+      onClose={onClose}
+      placementType="Bottom"
+    >
+      {/* 5. Usamos tu mismo layout de 'div' y 'PopoverButton' */}
+      <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        
+        {/* Opción 1: Ver Detalles (Siempre visible) */}
+        <PopoverButton 
+          icon="show" 
+          onClick={() => handleActionSelect("details")}
+          style={{ justifyContent: 'start' }}
+        >
+          Ver Detalles
+        </PopoverButton>
+        
+        {/* Opción 2: Editar (Solo si es mío) */}
+        {isMine && (
+          <PopoverButton 
+            icon="edit" 
+            onClick={() => handleActionSelect("edit")}
+            style={{ justifyContent: 'start' }}
+          >
+            Editar Mensaje
+          </PopoverButton>
+        )}
+      </div>
+    </Popover>
+  );
+}

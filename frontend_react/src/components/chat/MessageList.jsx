@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react'; // 1. Importa useState
 import { Message } from './Message';
 import { useChat } from '../../context/ChatContext';
+import { MessageDetailsModal } from './MessageDetailsModal';
+import { MessageOptionsMenu } from './MessageOptionsMenu';
 
 export function MessageList() {
   // 2. Obtén la función 'updateMessage' del contexto
@@ -11,6 +13,14 @@ export function MessageList() {
   // 3. Añade estado para controlar qué mensaje se está editando
   const [editingMsgId, setEditingMsgId] = useState(null);
 
+  const [menuState, setMenuState] = useState({
+    isOpen: false,
+    message: null,   // El 'msg' seleccionado
+    anchorEl: null, // El botón de 3 puntos
+  });
+
+  const [detailsMsg, setDetailsMsg] = useState(null);
+
   // (Tu lógica de auto-scroll - sin cambios)
   useEffect(() => {
     if (listContainerRef.current) {
@@ -19,40 +29,69 @@ export function MessageList() {
     }
   }, [messagesForSelectedChannel]); 
 
+  const handleOpenMenu = (anchorElement, message) => {
+    setMenuState({ isOpen: true, message: message, anchorEl: anchorElement });
+  };
+
+  const handleCloseMenu = () => {
+    setMenuState(prevState => ({
+      ...prevState,
+      isOpen: false,
+    }));
+  };
+
+  const handleSelectDetails = () => {
+    setDetailsMsg(menuState.message); // Abre el modal con el mensaje guardado
+  };
+  const handleSelectEdit = () => {
+    setEditingMsgId(menuState.message.MSGID);
+  };
   return (
-    <div 
-      ref={listContainerRef} 
-      className="flex-1 p-4 space-y-4 overflow-y-auto"
-    >
-      {messagesForSelectedChannel.map(msg => (
-        <Message
-          key={msg.MSGID}
-          // --- 4. Pasa todas las props del mensaje ---
-          msgId={msg.MSGID} // Pasa el ID
-          longcontent={msg.LONGCONTENT}
-          senderName={msg.senderName}
-          timestamp={msg.REGTIME}
-          isMine={msg.isMine}
-          replyTo={msg.replyTo}
-          
-          // --- 5. Pasa las NUEVAS props de edición ---
-          
-          // Prop 1: ¿Es este el mensaje que se está editando? (true/false)
-          isEditing={editingMsgId === msg.MSGID} 
-          
-          // Prop 2: Función para *empezar* a editar
-          onStartEdit={() => setEditingMsgId(msg.MSGID)}
-          
-          // Prop 3: Función para *cancelar* la edición
-          onCancelEdit={() => setEditingMsgId(null)}
-          
-          // Prop 4: Función para *guardar* la edición
-          onSaveEdit={(newText) => {
-            updateMessage(msg.MSGID, newText); // Llama al contexto
-            setEditingMsgId(null); // Cierra el modo edición
-          }}
-        />
-      ))}
-    </div>
+    <> {/* 4. Envuelve todo en un Fragmento */}
+    
+      {/* --- EL MODAL (Dialog) --- */}
+      {/* Se renderiza aquí pero solo se muestra si 'detailsMsg' tiene datos */}
+      <MessageDetailsModal 
+        message={detailsMsg}
+        onClose={() => setDetailsMsg(null)}
+      />
+
+      {/* --- EL MENÚ (Popover) --- */}
+      {/* Se renderiza aquí pero solo se muestra si 'menuState.isOpen' es true */}
+      <MessageOptionsMenu
+        isOpen={menuState.isOpen}
+        anchorElement={menuState.anchorEl}
+        isMine={menuState.message?.isMine || false}
+        onClose={handleCloseMenu}
+        onSelectDetails={handleSelectDetails}
+        onSelectEdit={handleSelectEdit}
+      />
+    
+      {/* Tu lista de mensajes (con una prop nueva) */}
+      <div 
+        ref={listContainerRef} 
+        className="flex-1 p-4 space-y-4 overflow-y-auto"
+      >
+        {messagesForSelectedChannel.map(msg => (
+          <Message
+            key={msg.MSGID}
+            // Pasamos el objeto 'msg' completo para el modal
+            msg={msg} 
+            
+            // --- 5. LÓGICA DE EDICIÓN (sin cambios) ---
+            isEditing={editingMsgId === msg.MSGID} 
+            onStartEdit={() => setEditingMsgId(msg.MSGID)}
+            onCancelEdit={() => setEditingMsgId(null)}
+            onSaveEdit={(newText) => {
+              updateMessage(msg.MSGID, newText); 
+              setEditingMsgId(null);
+            }}
+
+            // --- 6. NUEVA PROP para el menú ---
+            onOpenMenu={handleOpenMenu}
+          />
+        ))}
+      </div>
+    </>
   );
 }
