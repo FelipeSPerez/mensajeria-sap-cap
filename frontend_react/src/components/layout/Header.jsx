@@ -1,16 +1,12 @@
 // src/components/layout/Header.jsx
-import React from 'react'; // <-- useState ya no es necesario aquí
+import React from 'react';
 import { Bar, Title, Text } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection } from '@ui5/webcomponents-react';
 import BtnChat from '../common/BottomChat'; 
 
-// 1. Ya no se importan los modales ni useChat
-
-// 2. Acepta las nuevas props 'onSettingsClick' y 'onViewMembersClick'
-const Header = ({ channelName, channelDescription, memberCount, onSettingsClick, onViewMembersClick }) => {
+// 1. Acepta la nueva prop 'isSystemChannel'
+const Header = ({ channelName, channelDescription, memberCount, onSettingsClick, onViewMembersClick, isSystemChannel }) => {
   
-  // 3. El estado 'isSettingsOpen' y 'isMembersModalOpen' se ha ELIMINADO
-
   if (!channelName) {
     return null;
   }
@@ -18,7 +14,6 @@ const Header = ({ channelName, channelDescription, memberCount, onSettingsClick,
   const descriptionText = `${channelDescription || '...'} • ${memberCount || '0'} miembros`;
 
   return (
-    // 4. Ya no se necesita el Fragment (<>)
     <Bar
       design="Subheader" 
       startContent={
@@ -31,15 +26,16 @@ const Header = ({ channelName, channelDescription, memberCount, onSettingsClick,
       }
       endContent={
         <FlexBox>
-          {/* 5. Pasa las props directamente a BtnChat */}
-          <BtnChat 
-            onSettingsClick={onSettingsClick}
-            onViewMembersClick={onViewMembersClick}
-          />
+          {/* 2. Lógica para ocultar el botón "..." */}
+          {!isSystemChannel && (
+            <BtnChat 
+              onSettingsClick={onSettingsClick}
+              onViewMembersClick={onViewMembersClick}
+            />
+          )}
         </FlexBox>
       }
     />
-    // 6. El render de los modales se ha ELIMINADO de aquí
   );
 };
 

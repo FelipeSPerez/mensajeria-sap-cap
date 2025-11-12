@@ -20,13 +20,13 @@ export const ChatProvider = ({ children }) => {
   const [channels, setChannels] = useState(db.ZTCHANNELS);
   const [channelUsers, setChannelUsers] = useState(db.ZTCHANNELS_USERS);
   const [messages, setMessages] = useState(db.ZTMESSAGES);
+  // --- ¡AQUÍ ESTÁ LA DEFINICIÓN CORRECTA! ---
   const [messageUsers, setMessageUsers] = useState(db.ZTMESSAGES_USERS);
   const [messageStatus, setMessageStatus] = useState(db.ZTMESSAGES_STATUS);
   const [users, setUsers] = useState(db.ZTUSERS);
   const [selectedChannelId, setSelectedChannelId] = useState(null);
 
-  // 2. MAPA: (Solo necesitamos este, para el memberCount)
-  // Crea un Mapa de: Map<CHANNELID, Set<USERID>>
+  // 2. MAPA:
   const channelUserMap = useMemo(() => {
     const map = new Map();
     for (const link of channelUsers) {
@@ -39,7 +39,7 @@ export const ChatProvider = ({ children }) => {
   }, [channelUsers]);
 
 
-  // --- 3. LÓGICA DE "JOIN" (¡AHORA MUCHO MÁS SIMPLE!) ---
+  // --- 3. LÓGICA DE "JOIN" ---
 
   // Selector para la BARRA LATERAL
   const channelsForSidebar = useMemo(() => {
@@ -49,48 +49,51 @@ export const ChatProvider = ({ children }) => {
 
     return myChannels.map(channel => {
       const userSet = channelUserMap.get(channel.CHANNELID);
+      const memberCount = userSet ? userSet.size : 0;
       
-      // a. Encontrar mensajes ¡USANDO CHANNELID!
       const messagesForChannel = messages.filter(m => m.CHANNELID === channel.CHANNELID);
 
-      // b. Encontrar el último mensaje
       const lastMessage = messagesForChannel.length > 0
         ? messagesForChannel.reduce((latest, current) => 
             getFullDate(latest) > getFullDate(current) ? latest : current
           )
         : null;
 
-      // c. Calcular no leídos
       const unreadCount = messagesForChannel.filter(msg => 
         !messageStatus.some(s => s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID)
       ).length;
 
-      // d. Devolver objeto "cocinado"
       return {
         id: channel.CHANNELID,
         channelname: channel.CHANNELNAME,
         description: channel.DESCRIPTION, 
-        memberCount: userSet ? userSet.size : 0, 
+        memberCount: memberCount, 
         lastMessage: lastMessage?.LONGCONTENT || 'Sin mensajes...',
         timestamp: lastMessage?.REGTIME || '',
         unreadCount: unreadCount,
         avatarInitials: channel.CHANNELNAME.substring(0, 2).toUpperCase(),
+        isDirect: memberCount === 2, 
+        isGroup: memberCount > 2
       };
     });
-  }, [channels, channelUsers, messages, messageStatus, channelUserMap]); // ¡Dependencias más simples!
+  }, [channels, channelUsers, messages, messageStatus, channelUserMap]);
 
 
   // Selector para la VISTA DE CHAT
   const messagesForSelectedChannel = useMemo(() => {
     if (!selectedChannelId) return [];
-
-    // a. Encontrar mensajes ¡USANDO CHANNELID!
+    if (selectedChannelId.startsWith('system_')) {
+      if (selectedChannelId === 'system_notifications') {
+        return [{ MSGID: 'sys1', LONGCONTENT: 'El sistema se actualizó a la v2.15.1', REGTIME: '10:00', senderName: 'Sistema', isMine: false }];
+      }
+      if (selectedChannelId === 'system_errors') {
+        return [{ MSGID: 'sys2', LONGCONTENT: 'Fallo al conectar con el servidor Azure Cosmos.', REGTIME: '09:30', senderName: 'Errores', isMine: false }];
+      }
+    }
     const channelMessages = messages
       .filter(m => m.CHANNELID === selectedChannelId)
       .slice()
-      .sort((a, b) => getFullDate(a) - getFullDate(b)); // Ordenación limpia
-
-    // b. Mapear a formato "cocinado"
+      .sort((a, b) => getFullDate(a) - getFullDate(b));
     return channelMessages.map(msg => {
       const sender = getUserById(msg.REGUSER, users);
       return {
@@ -102,49 +105,36 @@ export const ChatProvider = ({ children }) => {
         replyTo: null,
       };
     });
-  }, [selectedChannelId, messages, users]); // ¡Dependencias mucho más simples!
+  }, [selectedChannelId, messages, users]);
 
+  // Función para SELECCIONAR CANAL
   const selectChannel = useCallback((channelId) => {
-    // 1. Pone el canal como "activo" (para que veas los mensajes)
     setSelectedChannelId(channelId);
-
-    // 2. Encuentra todos los mensajes de este canal
+    if (channelId.startsWith('system_')) return; 
     const messagesForThisChannel = messages.filter(m => m.CHANNELID === channelId);
-
-    // 3. Filtra solo los que están NO LEÍDOS por el usuario actual
     const unreadMessages = messagesForThisChannel.filter(msg => 
       !messageStatus.some(s => 
         s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID
       )
     );
-
-    // 4. Si ya estaban todos leídos (no hay nada que marcar), termina
     if (unreadMessages.length === 0) return;
-
-    // 5. Crea los nuevos "recibos de lectura"
     const newReadReceipts = unreadMessages.map(msg => ({
       MSGID: msg.MSGID,
-      USERID: CURRENT_USER_ID, // El usuario actual
-      STATUSID: 'READ',      // El estado "leído"
+      USERID: CURRENT_USER_ID,
+      STATUSID: 'READ',
     }));
-
-    // 6. ¡EL PASO CLAVE! Actualiza el estado 'messageStatus'
     setMessageStatus(prevStatus => [...prevStatus, ...newReadReceipts]);
-    
-  }, [messages, messageStatus, setMessageStatus]); // Dependencias de la función
+  }, [messages, messageStatus, setMessageStatus]);
+  
   // Función para ENVIAR MENSAJE
   const sendMessage = useCallback((text) => {
     if (!text.trim() || !selectedChannelId) return;
-
     const userSet = channelUserMap.get(selectedChannelId);
     if (!userSet) return; 
 
-    // ... (Formatear fecha)
     const today = new Date();
-    // ... (código yyyy, mm, dd)
     const formattedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-    // 1. Crear el nuevo ZTMESSAGES
     const newMsg = {
       MSGID: Date.now(),
       CHANNELID: selectedChannelId,
@@ -154,55 +144,48 @@ export const ChatProvider = ({ children }) => {
       REGDATE: formattedDate,
     };
 
-
-    // 2. Crear los nuevos ZTMESSAGES_USERS
     const newLinks = Array.from(userSet).map(userId => ({
       MSGID: newMsg.MSGID,
       USERID: userId,
     }));
 
-    // 3. ¡NUEVO! Crear el recibo de lectura PARA EL REMITENTE
     const senderReadReceipt = {
       MSGID: newMsg.MSGID,
-      USERID: CURRENT_USER_ID, // 'Tú'
+      USERID: CURRENT_USER_ID,
       STATUSID: 'READ'
     };
 
-    // 4. Actualizar todos los estados
     setMessages(prev => [...prev, newMsg]);
+    // --- ¡AQUÍ ESTÁ EL USO CORRECTO! ---
     setMessageUsers(prev => [...prev, ...newLinks]);
-    setMessageStatus(prev => [...prev, senderReadReceipt]); // <-- Se añade el recibo
+    setMessageStatus(prev => [...prev, senderReadReceipt]);
 
-  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers, setMessageStatus]); // <-- Añadida dependencia
+  }, [selectedChannelId, channelUserMap, setMessages, setMessageUsers, setMessageStatus]); // <-- DEPENDENCIA CORRECTA
 
+  // Función para ACTUALIZAR MENSAJE
   const updateMessage = useCallback((msgId, newText) => {
-    // No guardar si el texto está vacío
     if (!newText.trim()) return;
 
     setMessages(prevMessages =>
-      // Creamos un nuevo array
       prevMessages.map(msg => {
-        // Si no es el mensaje, lo devolvemos tal cual
         if (msg.MSGID !== msgId) {
           return msg;
         }
-        // Si es el mensaje, devolvemos una *copia* con el texto actualizado
         return {
           ...msg,
           LONGCONTENT: newText,
-          // Opcional: puedes agregar un campo 'MODDATE' si tu modelo lo tuviera
         };
       })
     );
-  }, [setMessages]); // Solo depende de 'setMessages'
+  }, [setMessages]); 
   
-  // 5. VALOR (con el 'value' envuelto en useMemo)
+  // Valor del Contexto
   const value = useMemo(() => ({
     channelsForSidebar,
     messagesForSelectedChannel,
     selectedChannelId,
     updateMessage,
-    selectChannel, // <-- AHORA exportamos la función "inteligente"
+    selectChannel,
     sendMessage,
   }), [
     channelsForSidebar, 

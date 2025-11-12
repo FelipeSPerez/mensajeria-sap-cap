@@ -1,74 +1,76 @@
+// src/App.jsx
+
 import React, { useState } from 'react';
-// 1. Importa TUS 4 componentes de layout
+// (El resto de tus imports)
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import AppToolbar from './components/layout/AppToolBar';
-
 import { ChannelList } from './components/chat/ChannelList';
 import { MessageList } from './components/chat/MessageList';
 import { MessageInput } from './components/chat/MessageInput';
 import { SelectChannel } from './components/chat/SelectChannel';
-
-// Importa TODOS los modales
 import CreateChannelModal from './components/chat/CreateChannelModal';
-import ChannelSettingsModal from './components/chat/ChannelSettingModal'; // <-- 1. Mover import aquí
-import ViewMembersModal from './components/chat/ViewMembersModal'; // <-- 1. Mover import aquí
-
+import ChannelSettingsModal from './components/chat/ChannelSettingModal';
+import ViewMembersModal from './components/chat/ViewMembersModal';
 import { useChat } from './context/ChatContext';
 
 function App() {
   // --- ESTADOS ---
   const [search, setSearch] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  
-  // --- 2. MOVER ESTADO DEL HEADER AQUÍ ---
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
   // --- CONTEXTO ---
+  // 1. Obtenemos 'selectChannel' del contexto
   const { selectedChannelId, channelsForSidebar, selectChannel } = useChat();
-  const selectedChannel = channelsForSidebar.find(
-    channel => channel.id === selectedChannelId
-  );
+
+  // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
+  const isSystemChannel = selectedChannelId && selectedChannelId.startsWith('system_');
+  let channelData;
+
+  if (isSystemChannel) {
+    // Mock data para el Header de canales de sistema
+    if (selectedChannelId === 'system_notifications') {
+      channelData = { channelname: 'Sistema', description: 'Notificaciones del sistema', memberCount: 0 };
+    } else if (selectedChannelId === 'system_errors') {
+      channelData = { channelname: 'Errores', description: 'Errores y fallos', memberCount: 0 };
+    }
+  } else {
+    // Lógica normal para canales de chat
+    channelData = channelsForSidebar.find(
+      channel => channel.id === selectedChannelId
+    );
+  }
 
   // --- HANDLERS (Controladores de eventos) ---
   const handleAddClick = () => setIsCreateModalOpen(true);
   const handleCloseModal = () => setIsCreateModalOpen(false);
   const handleSearchChange = (e) => setSearch(e.target.value);
+  const handleOpenSettings = () => { if (selectedChannelId) setIsSettingsOpen(true); };
+  const handleOpenMembers = () => { if (selectedChannelId) setIsMembersModalOpen(true); };
+  const handleOpenSettingsForChannel = (channelId) => { selectChannel(channelId); setIsSettingsOpen(true); };
+  const handleOpenMembersForChannel = (channelId) => { selectChannel(channelId); setIsMembersModalOpen(true); };
 
-  // --- 3. CREAR HANDLERS PARA LOS NUEVOS MODALES ---
-  // Estos se usan para el botón en el HEADER (ya sabe qué canal está activo)
-  const handleOpenSettings = () => {
-    if (selectedChannelId) setIsSettingsOpen(true);
-  };
-  const handleOpenMembers = () => {
-    if (selectedChannelId) setIsMembersModalOpen(true);
-  };
-  
-  // Estos se usan para los botones en la LISTA (necesitan saber en qué canal se hizo clic)
-  const handleOpenSettingsForChannel = (channelId) => {
-    selectChannel(channelId); // Selecciona el canal
-    setIsSettingsOpen(true);  // Y abre el modal
-  };
-  const handleOpenMembersForChannel = (channelId) => {
-    selectChannel(channelId);
-    setIsMembersModalOpen(true);
-  };
+  // ... (Handlers de la DB, si los tienes) ...
+  const [activeDB, setActiveDB] = useState('mondongo');
+  const handleSelectMondongo = () => setActiveDB('mondongo');
+  const handleSelectCosmos = () => setActiveDB('cosmos');
 
-  // --- RENDER ---
+
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
       <MainLayout
-        // --- Prop para el Sidebar ---
+        // --- 3. PASA LAS PROPS AL SIDEBAR ---
         sidebar={
           <Sidebar
             searchValue={search}
             onSearchChange={handleSearchChange}
             onAddClick={handleAddClick}
+            selectChannel={selectChannel} // <-- Prop para los items estáticos
+            selectedChannelId={selectedChannelId} // <-- Prop para el estilo activo
           >
-            {/* --- 4. ¡AQUÍ ESTÁ LA CORRECCIÓN! --- */}
-            {/* Pasamos los handlers que faltaban a ChannelList */}
             <ChannelList 
               searchTerm={search} 
               onSettingsClickForChannel={handleOpenSettingsForChannel}
@@ -77,48 +79,50 @@ function App() {
           </Sidebar>
         }
 
-        // --- Prop para el Toolbar FIJO ---
         toolbar={
-          <AppToolbar className=''/>
-        }
-        
-        // --- Prop para el Header del Canal ---
-        header={
-          <Header
-            channelName={selectedChannel ? selectedChannel.channelname : "Mensajería"}
-            channelDescription={selectedChannel ? selectedChannel.description : "Selecciona un canal"}
-            memberCount={selectedChannel ? selectedChannel.memberCount : 0}
-            // 5. Pasamos los handlers simples al Header
-            onSettingsClick={handleOpenSettings}
-            onViewMembersClick={handleOpenMembers}
+          <AppToolbar 
+            className=''
+            onSelectMondongo={handleSelectMondongo}
+            onSelectCosmos={handleSelectCosmos}
+            activeDB={activeDB}
           />
         }
         
-        // --- Props para Mensajes e Input ---
+        header={
+          <Header
+            channelName={channelData ? channelData.channelname : "Mensajería"}
+            channelDescription={channelData ? channelData.description : "Selecciona un canal"}
+            memberCount={channelData ? channelData.memberCount : 0}
+            onSettingsClick={handleOpenSettings}
+            onViewMembersClick={handleOpenMembers}
+            isSystemChannel={isSystemChannel} // <-- Pasa el flag de "solo lectura"
+          />
+        }
+        
         messages={
           selectedChannelId ? <MessageList /> : <SelectChannel />
         }
         
+        // --- 4. LÓGICA DE "SOLO LECTURA" ---
         input={
-          selectedChannelId ? <MessageInput /> : null
+          (selectedChannelId && !isSystemChannel) ? (
+            <MessageInput /> // Muestra el input si hay canal Y NO es de sistema
+          ) : (
+            null // Oculta el input
+          )
         }
       />
 
-      {/* --- 6. RENDER DE TODOS LOS MODALES --- */}
-      <CreateChannelModal 
-        open={isCreateModalOpen}
-        onClose={handleCloseModal}
-      />
-
-      {/* Modales de Configuración y Miembros (controlados por este componente) */}
-      {selectedChannelId && (
+      {/* ... (Render de todos tus modales) ... */}
+      <CreateChannelModal open={isCreateModalOpen} onClose={handleCloseModal} />
+      {selectedChannelId && !isSystemChannel && (
         <ChannelSettingsModal 
           open={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
           channelId={selectedChannelId}
         />
       )}
-      {selectedChannelId && (
+      {selectedChannelId && !isSystemChannel && (
         <ViewMembersModal 
           open={isMembersModalOpen}
           onClose={() => setIsMembersModalOpen(false)}
