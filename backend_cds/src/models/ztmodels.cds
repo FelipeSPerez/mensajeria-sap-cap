@@ -46,10 +46,7 @@ entity Channels : managed {
     key ID            : UUID;
         name          : String;
         description   : String;
-        user          : Association to one Users;
-        users         : Association to many Users;
-        blocked_users : Association to many Users;
-        isPrivate     : Boolean;
+
 }
 
 entity Users : managed {
