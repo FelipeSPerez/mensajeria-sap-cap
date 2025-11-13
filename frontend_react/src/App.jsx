@@ -127,7 +127,7 @@ function App() {
         // --- 4. LÓGICA DE "SOLO LECTURA" ---
         input={
           (selectedChannelId && !isSystemChannel) ? (
-            <MessageInput /> // Muestra el input si hay canal Y NO es de sistema
+            <MessageInput socket={socket} selectedChannelId={selectedChannelId}/> // Muestra el input si hay canal Y NO es de sistema
           ) : (
             null // Oculta el input
           )
