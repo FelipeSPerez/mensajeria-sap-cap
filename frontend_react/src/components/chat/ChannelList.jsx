@@ -1,7 +1,9 @@
-import { ChannelItem } from './ChannelItem';
-import { useChat } from '../../context/ChatContext'; 
+// src/components/chat/ChannelList.jsx
 
-// 1. ACEPTA LAS NUEVAS PROPS
+import { ChannelItem } from './ChannelItem';
+import { useChat } from '../../context/ChatContext';
+
+// (Las props que recibe de App.jsx no cambian)
 export function ChannelList({ searchTerm = "", onSettingsClickForChannel, onViewMembersClickForChannel }) {
  
   const { channelsForSidebar, selectedChannelId, selectChannel } = useChat();
@@ -23,9 +25,12 @@ export function ChannelList({ searchTerm = "", onSettingsClickForChannel, onView
           isActive={channel.id === selectedChannelId}
           onClick={() => selectChannel(channel.id)} 
           
-          // 2. PASA LOS HANDLERS ESPECÍFICOS AL ITEM
+          // Pasa los handlers para el menú "..."
           onSettingsClick={() => onSettingsClickForChannel(channel.id)}
           onViewMembersClick={() => onViewMembersClickForChannel(channel.id)}
+          
+          // --- ¡AQUÍ ESTÁ EL CAMBIO! ---
+          isDirect={channel.isDirect} // Pasa el nuevo flag
         />
       ))}
     </div>
