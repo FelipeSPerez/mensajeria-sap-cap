@@ -1,0 +1,101 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="viewMembersDialog"
+        contentWidth="480px"
+        showHeader="false"> 
+        
+        <customHeader>
+            <Bar>
+                <contentLeft>
+                    <core:Icon src="sap-icon://group" class="sapUiSmallMarginBegin" />
+                    <Title text="Miembros de Desarrollo General (4 miembros)" />
+                </contentLeft>
+                <contentRight>
+                    <Button icon="sap-icon://decline" type="Transparent" press=".onCloseMembersDialog" />
+                </contentRight>
+            </Bar>
+        </customHeader>
+
+        <VBox class="sapUiSmallMargin">
+            <Text
+                text="Gestiona los miembros del canal. Puedes agregar nuevos miembros, remover usuarios existentes o salir del canal."
+                class="sapUiSmallMarginBottom" />
+            
+            <SearchField
+                id="membersSearchField"
+                placeholder="Buscar usuarios..."
+                width="100%"
+                class="sapUiSmallMarginBottom"
+                liveChange=".onSearchMembers" /> 
+
+            <IconTabBar
+                id="membersTabs"
+                expanded="true"
+                class="sapUiResponsiveContentPadding">
+                <items>
+                    <IconTabFilter
+                        text="Miembros (4)"
+                        key="members"
+                        icon="sap-icon://group">
+                        <List
+                            id="membersList"
+                            items="{channelsModel>/members}">
+                            <CustomListItem>
+                                <HBox alignItems="Center" class="sapUiSmallMargin">
+                                    <Avatar
+                                        initials="{channelsModel>INITIALS}"
+                                        backgroundColor="{channelsModel>COLOR}"
+                                        displayShape="Circle"
+                                        class="sapUiTinyMarginEnd" />
+                                    <VBox>
+                                        <Text text="{channelsModel>FULLNAME}" />
+                                        <Text text="{channelsModel>NOTE}" visible="{= !!${channelsModel>NOTE}}" class="sapUiSmallText sapThemeTextInverted"/>
+                                    </VBox>
+                                </HBox>
+                            </CustomListItem>
+                        </List>
+                    </IconTabFilter>
+                    
+                    <IconTabFilter
+                        text="Agregar"
+                        icon="sap-icon://add-contact"
+                        key="add">
+                        <VBox alignItems="Center">
+                            <core:Icon
+                                src="sap-icon://add-contact"
+                                size="3rem"
+                                color="sapUiBrand"
+                                class="sapUiMediumMarginTopBottom" />
+                        </VBox>
+                        <List
+                            id="addMembersList"
+                            items="{channelsModel>/users}">
+                             <CustomListItem>
+                                <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiSmallMargin" width="100%">
+                                    <HBox alignItems="Center">
+                                        <Avatar
+                                            initials="{channelsModel>INITIALS}"
+                                            backgroundColor="{channelsModel>COLOR}"
+                                            displayShape="Circle"
+                                            class="sapUiTinyMarginEnd" />
+                                        <Text text="{channelsModel>FULLNAME}" />
+                                    </HBox>
+                                    <Button icon="sap-icon://add" type="Transparent" text="Agregar" press=".onAddMember" />
+                                </HBox>
+                            </CustomListItem>
+                        </List>
+                    </IconTabFilter>
+                </items>
+            </IconTabBar>
+
+            <Button
+                icon="sap-icon://log"
+                text="Salir del canal"
+                type="Transparent"
+                press=".onLeaveChannel"
+                class="sapUiMediumMarginTop" />
+        </VBox>
+    </Dialog>
+</core:FragmentDefinition>

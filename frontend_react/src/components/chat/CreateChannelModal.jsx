@@ -1,4 +1,3 @@
-// Alternativa más simple con divs y checkboxes nativos
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -8,7 +7,9 @@ import {
   Input,
   TextArea,
   Avatar,
-  Label
+  Label,
+  List,
+  ListItemStandard 
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 
@@ -23,8 +24,6 @@ const CreateChannelModal = ({ open, onClose }) => {
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
-  
-  // --- 1. AÑADIMOS ESTADO PARA LA BÚSQUEDA ---
   const [searchTerm, setSearchTerm] = useState('');
 
   const handleCreate = () => {
@@ -37,7 +36,7 @@ const CreateChannelModal = ({ open, onClose }) => {
     setChannelName('');
     setDescription('');
     setSelectedMembers([]);
-    setSearchTerm(''); // Limpiar búsqueda al crear
+    setSearchTerm('');
     onClose();
   };
 
@@ -45,19 +44,22 @@ const CreateChannelModal = ({ open, onClose }) => {
     setChannelName('');
     setDescription('');
     setSelectedMembers([]);
-    setSearchTerm(''); // Limpiar búsqueda al cancelar
+    setSearchTerm('');
     onClose();
   };
 
-  const handleMemberToggle = (memberId, isSelected) => {
-    setSelectedMembers(prev => 
-      isSelected 
-        ? [...prev, memberId]
-        : prev.filter(id => id !== memberId)
-    );
+  const handleItemClick = (e) => {
+    const clickedItem = e.detail.item;
+    const memberId = clickedItem.dataset.id; 
+    
+    const isSelected = selectedMembers.includes(memberId);
+    if (isSelected) {
+      setSelectedMembers(prev => prev.filter(id => id !== memberId));
+    } else {
+      setSelectedMembers(prev => [...prev, memberId]);
+    }
   };
 
-  // --- 2. FILTRAMOS LOS MIEMBROS BASADO EN LA BÚSQUEDA ---
   const filteredMembers = mockMembers.filter(member =>
     member.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -116,7 +118,6 @@ const CreateChannelModal = ({ open, onClose }) => {
             />
           </FlexBox>
 
-          {/* --- 3. AQUÍ VA LA BARRA DE BÚSQUEDA --- */}
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Buscar miembros</Label>
             <Input
@@ -128,43 +129,30 @@ const CreateChannelModal = ({ open, onClose }) => {
             />
           </FlexBox>
 
-          {/* --- 4. LISTA DE MIEMBROS (ahora filtrada) --- */}
+          {/* --- REWORK DE LA LISTA DE MIEMBROS --- */}
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Agregar miembros (opcional)</Label>
-            <div className="h-48 overflow-y-auto border border-zinc-700 rounded-md p-2">
-              
-              {/* 5. USAMOS filteredMembers y mostramos mensaje si no hay resultados */}
-              {filteredMembers.length > 0 ? (
-                filteredMembers.map((member) => (
-                  <div 
-                    key={member.id} 
-                    className="flex items-center p-2 hover:bg-zinc-700 rounded cursor-pointer"
-                    onClick={() => handleMemberToggle(
-                      member.id, 
-                      !selectedMembers.includes(member.id)
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedMembers.includes(member.id)}
-                      onChange={(e) => handleMemberToggle(member.id, e.target.checked)}
-                      className="mr-3 h-4 w-4 rounded border-zinc-600 bg-zinc-700 text-indigo-600 focus:ring-indigo-500"
+            <div className="h-48 overflow-y-auto border border-zinc-700 rounded-md">
+              <List
+                mode="MultiSelect"
+                onItemClick={handleItemClick}
+              >
+                {filteredMembers.length > 0 ? (
+                  filteredMembers.map((member) => (
+                    <ListItemStandard
+                      key={member.id}
+                      data-id={member.id}
+                      image={<Avatar size="S" initials={member.initials} />}
+                      description={member.name}
+                      selected={selectedMembers.includes(member.id)}
                     />
-                    <Avatar 
-                      size="S" 
-                      style={{ backgroundColor: '#4f46e5', marginRight: '12px' }}
-                    >
-                      {member.initials}
-                    </Avatar>
-                    <span className="text-white">{member.name}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="flex justify-center items-center h-full text-zinc-400">
-                  No se encontraron miembros.
-                </div>
-              )}
-
+                  ))
+                ) : (
+                  <ListItemStandard
+                    description="No se encontraron miembros."
+                  />
+                )}
+              </List>
             </div>
             {selectedMembers.length > 0 && (
               <div className="mt-2 text-sm text-zinc-400">

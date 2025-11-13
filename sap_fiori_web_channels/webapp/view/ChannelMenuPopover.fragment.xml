@@ -1,0 +1,27 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    
+    <Popover
+        id="channelMenuPopover"
+        placement="Bottom"
+        showHeader="false"
+        class="sapUiPopupWithPadding">
+        
+        <VBox>
+            <Button
+                icon="sap-icon://group"
+                text="Ver miembros"
+                type="Transparent"
+                width="100%"
+                press=".onViewMembers"
+                class="sapUiTinyMarginBottom" />
+            <Button
+                icon="sap-icon://action-settings"
+                text="Configuración del canal"
+                type="Transparent"
+                width="100%"
+                press=".onChannelSettings" />
+        </VBox>
+    </Popover>
+</core:FragmentDefinition>

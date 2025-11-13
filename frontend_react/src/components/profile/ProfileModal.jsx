@@ -94,13 +94,16 @@ const ProfileModal = ({ open, onClose }) => {
             </div>
           </div>
 
-          {/* Sección de Estado - Corregida */}
+          {/* --- SECCIÓN DE ESTADO (CORREGIDA) --- */}
           <FlexBox direction={FlexBoxDirection.Column} className="space-y-3 p-4 bg-zinc-800 rounded-lg">
             <Title level="H5" className="mb-2">Estado de Actividad</Title>
-            <FlexBox alignItems={FlexBoxAlignItems.Center} className="gap-3">
-              <ObjectStatus state="Positive" icon="presence-available" />
-              <Text style={{ margin: 0 }}>En línea</Text>
-            </FlexBox>
+            
+            {/* AQUÍ ESTÁ LA CORRECCIÓN:
+              Quitamos el <Text> separado y el 'icon' roto.
+              Ponemos "En línea" DENTRO del ObjectStatus.
+            */}
+            <ObjectStatus state="Positive">En línea</ObjectStatus>
+            
             <Text className="text-zinc-400 text-sm mt-2">
               Última actividad: Hace 2 minutos
             </Text>
