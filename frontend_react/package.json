@@ -13,7 +13,7 @@
     "@tailwindcss/vite": "^4.1.16",
     "@ui5/webcomponents": "2.15.1",
     "@ui5/webcomponents-base": "2.15.1",
-    "@ui5/webcomponents-fiori": "2.15.1",
+    "@ui5/webcomponents-fiori": "^2.15.1",
     "@ui5/webcomponents-icons": "2.15.1",
     "@ui5/webcomponents-react": "2.15.1",
     "react": "^19.1.1",
