@@ -1,12 +1,12 @@
-// NotificationPanel.jsx
 import React, { useState, useRef, useEffect } from "react";
 import "@ui5/webcomponents/dist/Button";
 import "@ui5/webcomponents/dist/Icon";
-import "@ui5/webcomponents/dist/Badge";
 import "@ui5/webcomponents/dist/TabContainer";
 import "@ui5/webcomponents/dist/Tab";
 import "@ui5/webcomponents/dist/List";
-import "@ui5/webcomponents/dist/StandardListItem";
+import "@ui5/webcomponents/dist/ListItemStandard.js";
+
+
 
 const NotificationPanel = () => {
   const [open, setOpen] = useState(false);
@@ -18,6 +18,7 @@ const NotificationPanel = () => {
       { id: 1, title: "Actualización completada", message: "El sistema se actualizó correctamente.", time: "hace 2 min" },
       { id: 2, title: "Nuevo mensaje", message: "Juan te ha enviado un mensaje.", time: "hace 10 min" },
       { id: 3, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora" },
+      { id: 4, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora" },
     ],
     system: [
       { id: 1, title: "Actualización completada", message: "El sistema se actualizó correctamente.", time: "hace 2 min" },
@@ -28,28 +29,53 @@ const NotificationPanel = () => {
     ],
   };
 
-  // 🔹 Detecta clic fuera del panel
-  useEffect(() => {
+useEffect(() => {
+    if (!open) return;
+
     const handleClickOutside = (event) => {
       if (panelRef.current && !panelRef.current.contains(event.target)) {
         setOpen(false);
       }
     };
-    if (open) {
-      document.addEventListener("mousedown", handleClickOutside);
-    } else {
-      document.removeEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+
+
+     const timerId = setTimeout(() => {
+      document.addEventListener("click", handleClickOutside);
+    }, 0);
+
+    return () => {
+      clearTimeout(timerId); // Limpiamos el timer si el componente se desmonta rápido
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [open])
+
 
   return (
     <div style={{ position: "relative", display: "inline-block" }} ref={panelRef}>
-      <ui5-button design="Transparent" onClick={() => setOpen(!open)}>
+      <ui5-button design="Transparent" onClick={(e) => {
+          e.stopPropagation(); 
+          setOpen(!open);
+        }} style={{ position: "relative" }}>
         <ui5-icon name="bell" />
-        <ui5-badge colorScheme="3" style={{ position: "absolute", top: "-5px", right: "-5px" }}>
+        <div
+          style={{
+            position: "absolute",
+            top: "-5px",
+            right: "-5px",
+            backgroundColor: "#e53935",
+            color: "white",
+            borderRadius: "50%",
+            width: "18px",
+            height: "18px",
+            fontSize: "11px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: "bold",
+          }}
+        >
           {notifications.all.length}
-        </ui5-badge>
+        </div>
       </ui5-button>
 
       {open && (
