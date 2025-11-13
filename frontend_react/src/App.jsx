@@ -1,6 +1,6 @@
 // src/App.jsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 // (El resto de tus imports)
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
@@ -15,6 +15,10 @@ import ChannelSettingsModal from './components/chat/ChannelSettingModal';
 import ViewMembersModal from './components/chat/ViewMembersModal';
 import { useChat } from './context/ChatContext';
 
+import io from "socket.io-client";
+
+const socket = io("http://localhost:3001");
+
 function App() {
   // --- ESTADOS ---
   const [search, setSearch] = useState('');
@@ -24,7 +28,7 @@ function App() {
 
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
-  const { selectedChannelId, channelsForSidebar, selectChannel } = useChat();
+  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
   const isSystemChannel = selectedChannelId && selectedChannelId.startsWith('system_');
@@ -59,6 +63,23 @@ function App() {
   const handleSelectCosmos = () => setActiveDB('cosmos');
 
 
+  //sockets
+  useEffect(() => {
+    socket.on("message", receiveMessage);
+
+    return () => {
+      socket.off("message", receiveMessage);
+    };
+  }, []);
+
+  const receiveMessage = (message) => {
+    //if ((message.chatId = selectedChannelId)) {
+    console.log(message.longcontent);
+    recibirMessage(message.longcontent, message.chatId)
+    //sendMessage(message.longcontent);
+  };
+
+  // 3. Renderiza el esqueleto (MainLayout)
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
       <MainLayout
@@ -132,5 +153,4 @@ function App() {
     </div>
   );
 }
-
 export default App;
