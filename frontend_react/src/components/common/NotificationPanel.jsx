@@ -29,6 +29,11 @@ const NotificationPanel = () => {
     ],
   };
 
+  useEffect(() => {
+    console.log(open)
+  }, [open])
+
+
 useEffect(() => {
     if (!open) return;
 

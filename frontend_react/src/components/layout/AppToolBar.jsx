@@ -1,15 +1,10 @@
 // src/components/layout/AppToolBar.jsx
 
 import React from 'react';
-<<<<<<< HEAD
-import { Bar, Button } from '@ui5/webcomponents-react';
-import NotificationPanel from '../common/NotificationPanel';
-=======
 import { Bar } from '@ui5/webcomponents-react'; // Button ya no se necesita aquí
 /* import NotificationPanel from '../common/NotificationPanel';
  */import DatabaseMenu from '../common/DataBaseMenu'; // <-- 1. Importa el nuevo menú
->>>>>>> 1864cf932f33297115c7cd8cd585f1928ca832bf
-
+import NotificationPanel from '../common/NotificationPanel';
 // 2. Acepta las nuevas props de App.jsx
 const AppToolbar = ({ className, onSelectMondongo, onSelectCosmos, activeDB }) => {
   return (
