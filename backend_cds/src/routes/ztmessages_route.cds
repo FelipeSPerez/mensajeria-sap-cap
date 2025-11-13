@@ -1,7 +1,8 @@
-using { zt } from '../models/ztmodels';
+// using { zt } from '../models/ztmodels';
 
 @impl: 'src/controllers/messages_controller.js'
-service MessagesRoutes @(path: '/api/v1') {
+
+service MessagesRoutes @(path: '/api/v1/messages') {
 
     action createMessage(
         ZTMESSAGE: {

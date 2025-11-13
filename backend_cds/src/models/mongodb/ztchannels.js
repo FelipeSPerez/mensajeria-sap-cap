@@ -1,30 +1,24 @@
 import mongoose from "mongoose";
 
-const ztchannelSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: true,
-    },
-    description: {
-      type: String,
-    },
-    user: {
-      type: mongoose.Schema.Types.ObjectID,
-    },
-    users: [
-      {
-        type: mongoose.Schema.Types.ObjectID,
-      },
-    ],
-    isPrivate: {
-      type: Boolean,
-      default: true,
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
+const ChannelSchema = new mongoose.Schema({
+  CHANNELID: String,
+  CHANNELNAME: String,
+  DESCRIPTION: String,
 
-export default mongoose.model("ztchannel", ztchannelSchema, "ztchannels");
+  // Auditoría de creación
+  REGUSER: String,
+  REGDATE: String, // YYYY-MM-DD
+  REGTIME: String, // HH:MM
+
+  // Auditoría de modificación
+  MODUSER: { type: String, default: null },
+  MODDATE: { type: String, default: null },
+  MODTIME: { type: String, default: null },
+
+  // Flags
+  ACTIVED: { type: Boolean, default: true },
+  DELETED: { type: Boolean, default: false }
+
+}, { collection: "ZTCHANNELS" });
+
+export default mongoose.model("Channel", ChannelSchema);
