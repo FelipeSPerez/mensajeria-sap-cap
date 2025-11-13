@@ -1,0 +1,68 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form">
+    
+    <Popover
+        id="userProfilePopover"
+        placement="Bottom"
+        showHeader="false"
+        class="sapUiResponsivePadding">
+        
+        <customHeader>
+            <Bar>
+                <contentMiddle>
+                    <Title text="Mi Perfil" />
+                </contentMiddle>
+            </Bar>
+        </customHeader>
+
+        <VBox alignItems="Center">
+            <Avatar
+                src="sap-icon://person-placeholder"
+                displayShape="Circle"
+                displaySize="L"
+                class="sapUiMediumMarginTopBottom" />
+            <Title text="Tú" level="H3" />
+            <HBox class="sapUiSmallMarginBottom">
+                <ObjectStatus
+                    text="Activo"
+                    state="Success"
+                    class="sapUiTinyMarginEnd" />
+                <Text text="Disponible" />
+            </HBox>
+        </VBox>
+
+        <f:SimpleForm
+            editable="false"
+            layout="ResponsiveGridLayout">
+            <Label text="ID de Usuario" />
+            <Text text="currentUser" />
+            <Label text="Email" />
+            <Text text="currentUser@empresa.com" />
+            <Label text="Teléfono" />
+            <Text text="+1 (555) 123-4567" />
+            <Label text="Miembro desde" />
+            <Text text="14 de enero de 2024" />
+        </f:SimpleForm>
+
+        <Panel
+            width="100%"
+            class="sapUiSmallMarginTopBottom"
+            backgroundDesign="Solid">
+            <VBox class="sapUiSmallMargin">
+                <Title text="Estado de Actividad" level="H5" />
+                <ObjectStatus text="En línea" state="Success" />
+                <Text text="Última actividad: Hace 2 minutos" class="sapUiSmallText" />
+            </VBox>
+        </Panel>
+
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer />
+                <Button text="Cerrar" press=".onCloseProfilePopover" />
+                <Button text="Editar Perfil" type="Emphasized" press=".onOpenEditProfile" />
+            </Toolbar>
+        </footer>
+    </Popover>
+</core:FragmentDefinition>

@@ -1,27 +1,28 @@
-import React from 'react';
-import { Bar, Button } from '@ui5/webcomponents-react';
+// src/components/layout/AppToolBar.jsx
 
-const AppToolbar = () => {
+import React from 'react';
+import { Bar } from '@ui5/webcomponents-react'; // Button ya no se necesita aquí
+/* import NotificationPanel from '../common/NotificationPanel';
+ */import DatabaseMenu from '../common/DataBaseMenu'; // <-- 1. Importa el nuevo menú
+
+// 2. Acepta las nuevas props de App.jsx
+const AppToolbar = ({ className, onSelectMondongo, onSelectCosmos, activeDB }) => {
   return (
     <Bar
       design="Header"
-      // 1. Quita el startContent
       startContent={null} 
-      
-      // 2. Pon AMBOS botones en endContent
       endContent={
-        <>
-          <Button 
-            icon="menu" 
-            design="Transparent" 
-            onClick={() => {}}
+        // Usamos un div con flex para alinear los dos iconos
+        <div className="flex items-center">
+{/*           <NotificationPanel />
+ */}          
+          {/* 3. Reemplaza el <Button> estático con el <DatabaseMenu> */}
+          <DatabaseMenu 
+            onSelectMondongo={onSelectMondongo}
+            onSelectCosmos={onSelectCosmos}
+            activeDB={activeDB}
           />
-          <Button 
-            icon="bell" 
-            design="Transparent" 
-            onClick={() => {}}
-          />
-        </>
+        </div>
       }
     />
   );
