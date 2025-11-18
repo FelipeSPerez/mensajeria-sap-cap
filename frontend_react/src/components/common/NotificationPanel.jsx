@@ -1,118 +1,98 @@
 import React, { useState, useRef, useEffect } from "react";
-import "@ui5/webcomponents/dist/Button";
-import "@ui5/webcomponents/dist/Icon";
-import "@ui5/webcomponents/dist/TabContainer";
-import "@ui5/webcomponents/dist/Tab";
-import "@ui5/webcomponents/dist/List";
-import "@ui5/webcomponents/dist/ListItemStandard.js";
+import "@ui5/webcomponents/dist/Button.js";
+import "@ui5/webcomponents/dist/Icon.js";
+import "@ui5/webcomponents/dist/TabContainer.js";
+import "@ui5/webcomponents/dist/Tab.js";
+import "@ui5/webcomponents/dist/List.js";
+import "@ui5/webcomponents/dist/ListItemStandard.js"; // ✅ correcto
+import "@ui5/webcomponents-icons/dist/bell.js";
 
 
-
-const NotificationPanel = () => {
+const NotificationBell = () => {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("all");
   const panelRef = useRef(null);
+  const buttonRef = useRef(null);
 
+  // 🔹 Notificaciones de ejemplo
   const notifications = {
     all: [
       { id: 1, title: "Actualización completada", message: "El sistema se actualizó correctamente.", time: "hace 2 min" },
       { id: 2, title: "Nuevo mensaje", message: "Juan te ha enviado un mensaje.", time: "hace 10 min" },
-      { id: 3, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora" },
-      { id: 4, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora" },
+      { id: 3, title: "Recordatorio", message: "Revisa el informe mensual.", time: "hace 1 hora" },
     ],
     system: [
       { id: 1, title: "Actualización completada", message: "El sistema se actualizó correctamente.", time: "hace 2 min" },
-      { id: 3, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora" },
+      { id: 3, title: "Recordatorio", message: "Revisa el informe mensual.", time: "hace 1 hora" },
     ],
     message: [
       { id: 2, title: "Nuevo mensaje", message: "Juan te ha enviado un mensaje.", time: "hace 10 min" },
     ],
   };
 
+  // 🟢 Detectar clic fuera del panel
   useEffect(() => {
-    console.log(open)
-  }, [open])
-
-
-useEffect(() => {
     if (!open) return;
 
     const handleClickOutside = (event) => {
-      if (panelRef.current && !panelRef.current.contains(event.target)) {
+      if (
+        panelRef.current &&
+        !panelRef.current.contains(event.target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
 
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [open]);
 
-     const timerId = setTimeout(() => {
-      document.addEventListener("click", handleClickOutside);
-    }, 0);
+  // 🟢 Escuchar click del ui5-button (React no lo capta por onClick)
+  useEffect(() => {
+    const button = buttonRef.current;
+    if (!button) return;
 
-    return () => {
-      clearTimeout(timerId); // Limpiamos el timer si el componente se desmonta rápido
-      document.removeEventListener("click", handleClickOutside);
+    const handleClick = (e) => {
+      e.stopPropagation();
+      setOpen((prev) => !prev);
     };
-  }, [open])
 
+    customElements.whenDefined("ui5-button").then(() => {
+      button.addEventListener("click", handleClick);
+    });
+
+    return () => button.removeEventListener("click", handleClick);
+  }, []);
 
   return (
-    <div style={{ position: "relative", display: "inline-block" }} ref={panelRef}>
-      <ui5-button design="Transparent" onClick={(e) => {
-          e.stopPropagation(); 
-          setOpen(!open);
-        }} style={{ position: "relative" }}>
+    <div className="relative inline-block">
+      {/* 🔔 Botón de campana */}
+      <ui5-button ref={buttonRef} design="Transparent" class="relative">
         <ui5-icon name="bell" />
-        <div
-          style={{
-            position: "absolute",
-            top: "-5px",
-            right: "-5px",
-            backgroundColor: "#e53935",
-            color: "white",
-            borderRadius: "50%",
-            width: "18px",
-            height: "18px",
-            fontSize: "11px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontWeight: "bold",
-          }}
-        >
+        <div className="absolute -top-1.5 -right-1.5 bg-red-600 text-white rounded-full w-4.5 h-4.5 flex items-center justify-center text-[10px] font-bold">
           {notifications.all.length}
         </div>
       </ui5-button>
 
+      {/* 🧾 Panel de notificaciones */}
       {open && (
         <div
-          style={{
-            position: "absolute",
-            top: "40px",
-            right: 0,
-            width: "320px",
-            background: "white",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-            boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-            zIndex: 100,
-          }}
+          ref={panelRef}
+          className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-[999] animate-fadeIn"
         >
           <ui5-tabcontainer
-            onitemselect={(e) => setTab(e.detail.item.getAttribute("data-key"))}
+            onitemselect={(e) => setTab(e.detail.item.dataset.key)}
             selected-index={["all", "system", "message"].indexOf(tab)}
-            style={{ width: "100%" }}
+            class="w-full"
           >
             <ui5-tab data-key="all">Todas</ui5-tab>
             <ui5-tab data-key="system">Sistema</ui5-tab>
             <ui5-tab data-key="message">Mensajes</ui5-tab>
           </ui5-tabcontainer>
 
-          <ui5-list
-            style={{
-              maxHeight: "250px",
-              overflowY: "auto",
-            }}
-          >
+          <ui5-list class="max-h-64 overflow-y-auto">
             {notifications[tab].map((n) => (
               <ui5-standard-list-item
                 key={n.id}
@@ -129,4 +109,7 @@ useEffect(() => {
   );
 };
 
-export default NotificationPanel;
+export default NotificationBell;
+
+
+
