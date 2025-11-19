@@ -11,7 +11,7 @@ const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
       endContent={
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <FlexBox direction={FlexBoxDirection.Row}>
-            <NotificationBell />
+            <NotificationBell/>
           </FlexBox>
 
           <DatabaseMenu
