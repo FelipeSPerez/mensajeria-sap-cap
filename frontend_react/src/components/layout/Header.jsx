@@ -2,7 +2,8 @@
 import React from 'react';
 import { Bar, Title, Text } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection } from '@ui5/webcomponents-react';
-import BtnChat from '../common/BottomChat'; 
+import BtnChat from '../common/BottomChat';
+
 
 // 1. Acepta la nueva prop 'isSystemChannel'
 const Header = ({ channelName, channelDescription, memberCount, onSettingsClick, onViewMembersClick, isSystemChannel }) => {
