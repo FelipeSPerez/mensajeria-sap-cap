@@ -20,7 +20,6 @@ const NotificationBell = () => {
       { id: 2, title: "Nuevo mensaje", message: "Juan te ha enviado un mensaje.", time: "hace 10 min", type: "message" },
       { id: 3, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora", type: "system" },
       { id: 4, title: "Aviso de mantenimiento", message: "Se realizará mantenimiento el domingo.", time: "hace 2 horas", type: "system" },
-
     ],
   };
 
@@ -121,7 +120,7 @@ const NotificationBell = () => {
               position: "fixed",
               top: `${position.top}px`,
               right: `${position.right}px`,
-              width: "420px", // ⬅️ aumentado
+              width: "420px",
               backgroundColor: "white",
               border: "1px solid #e5e7eb",
               borderRadius: "12px",
@@ -141,7 +140,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="all" text="Todas">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {notifications.all.map((n) => (
+                    {[...notifications.all].reverse().map((n) => ( // ← Reversión aquí
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -161,7 +160,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="system" text="Sistema">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {systemNotifications.map((n) => (
+                    {[...systemNotifications].reverse().map((n) => ( // ← Reversión aquí
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -181,7 +180,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="message" text="Mensajes">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {messageNotifications.map((n) => (
+                    {[...messageNotifications].reverse().map((n) => ( // ← Reversión aquí
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -217,4 +216,3 @@ const NotificationBell = () => {
 };
 
 export default NotificationBell;
-
