@@ -12,32 +12,37 @@ import {
   ListItemStandard 
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxAlignItems } from '@ui5/webcomponents-react';
-
-const mockMembers = [
-  { id: '1', name: 'Ana García', initials: 'AG' },
-  { id: '2', name: 'Carlos López', initials: 'CL' },
-  { id: '3', name: 'María Rodríguez', initials: 'MR' },
-  { id: '4', name: 'Javier Fernández', initials: 'JF' },
-];
+import { useChat } from '../../context/ChatContext';
 
 const CreateChannelModal = ({ open, onClose }) => {
+  const { users, currentUserId, createChannel } = useChat();
+  
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleCreate = () => {
-    console.log('Creando canal:', { 
-      channelName, 
-      description, 
-      members: selectedMembers 
-    });
-    
-    setChannelName('');
-    setDescription('');
-    setSelectedMembers([]);
-    setSearchTerm('');
-    onClose();
+  const handleCreate = async () => {
+    try {
+      setLoading(true);
+      
+      await createChannel(channelName, description, selectedMembers);
+      
+      // Limpiar formulario
+      setChannelName('');
+      setDescription('');
+      setSelectedMembers([]);
+      setSearchTerm('');
+      
+      alert('✅ Canal creado exitosamente');
+      onClose();
+    } catch (err) {
+      console.error('❌ Error al crear canal:', err);
+      alert('❌ Error al crear canal: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancel = () => {
@@ -60,9 +65,18 @@ const CreateChannelModal = ({ open, onClose }) => {
     }
   };
 
-  const filteredMembers = mockMembers.filter(member =>
-    member.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filtrar usuarios reales por USERNAME (excluir usuario actual)
+  const filteredMembers = users
+    .filter(user => user.USERID !== currentUserId)
+    .filter(user =>
+      user.USERNAME.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .map(user => ({
+      id: user.USERID,
+      name: user.USERNAME,
+      alias: user.ALIAS,
+      initials: user.USERNAME.substring(0, 2).toUpperCase()
+    }));
 
   return (
     <Dialog
@@ -80,9 +94,9 @@ const CreateChannelModal = ({ open, onClose }) => {
               <Button 
                 design="Emphasized" 
                 onClick={handleCreate}
-                disabled={!channelName.trim()}
+                disabled={!channelName.trim() || loading}
               >
-                Crear canal
+                {loading ? 'Creando...' : 'Crear canal'}
               </Button>
             </>
           }
@@ -144,6 +158,7 @@ const CreateChannelModal = ({ open, onClose }) => {
                       data-id={member.id}
                       image={<Avatar size="S" initials={member.initials} />}
                       description={member.name}
+                      additionalText={`@${member.alias}`}
                       selected={selectedMembers.includes(member.id)}
                     />
                   ))
@@ -155,8 +170,31 @@ const CreateChannelModal = ({ open, onClose }) => {
               </List>
             </div>
             {selectedMembers.length > 0 && (
-              <div className="mt-2 text-sm text-zinc-400">
-                {selectedMembers.length} miembro(s) seleccionado(s)
+              <div className="mt-3 space-y-2">
+                <div className="text-sm font-medium text-zinc-300">
+                  {selectedMembers.length} miembro(s) seleccionado(s):
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedMembers.map(memberId => {
+                    const member = users.find(u => u.USERID === memberId);
+                    return member ? (
+                      <div
+                        key={memberId}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-600 bg-opacity-20 border border-blue-500 rounded-full text-xs text-blue-300"
+                      >
+                        <Avatar size="XS" initials={member.USERNAME.substring(0, 2).toUpperCase()} />
+                        <span>{member.USERNAME}</span>
+                        <button
+                          onClick={() => setSelectedMembers(prev => prev.filter(id => id !== memberId))}
+                          className="ml-1 hover:text-red-400 transition-colors"
+                          aria-label="Remover"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
               </div>
             )}
           </FlexBox>

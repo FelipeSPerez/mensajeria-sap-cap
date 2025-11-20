@@ -1,7 +1,8 @@
-using { zt } from '../models/ztmodels';
+// using { zt } from '../models/ztmodels';
 
 @impl: 'src/controllers/messages_controller.js'
-service MessagesRoutes @(path: '/api/v1') {
+
+service MessagesRoutes @(path: '/api/v1/messages') {
 
     action createMessage(
         ZTMESSAGE: {
@@ -20,4 +21,22 @@ service MessagesRoutes @(path: '/api/v1') {
     ) returns String;
     
     action deleteMessage() returns String;
+
+    action markMessagesRead(
+        READ_RECEIPTS: array of {
+            MSGID: String;
+            USERID: String;
+        }
+    ) returns String;
+
+    action getAllMessageStatus() returns String;
+
+    action getMessagesByChannel(
+        CHANNELID: String
+    ) returns String;
+
+    action getUnreadCountByChannel(
+        USERID: String,
+        CHANNELID: String
+    ) returns String;
 }

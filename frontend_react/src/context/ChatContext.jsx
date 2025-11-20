@@ -1,8 +1,11 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
-import * as db from "../components/chat/mockData";
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+import * as chatService from "../services/chatService";
 
-// --- USUARIO ACTUAL ---
-const CURRENT_USER_ID = "u-001";
+// --- USUARIO ACTUAL (obtenido del localStorage después del login) ---
+const getCurrentUserId = () => {
+  const user = chatService.getCurrentUser();
+  return user?.userid || null;
+};
 
 // --- Helpers ---
 const getUserById = (userId, users) => users.find((u) => u.USERID === userId);
@@ -19,14 +22,84 @@ const ChatContext = createContext();
 export const useChat = () => useContext(ChatContext);
 
 export const ChatProvider = ({ children }) => {
-  // 1. ESTADO: Tablas crudas
-  const [channels, setChannels] = useState(db.ZTCHANNELS);
-  const [channelUsers, setChannelUsers] = useState(db.ZTCHANNELS_USERS);
-  const [messages, setMessages] = useState(db.ZTMESSAGES);
-  const [messageUsers, setMessageUsers] = useState(db.ZTMESSAGES_USERS);
-  const [messageStatus, setMessageStatus] = useState(db.ZTMESSAGES_STATUS);
-  const [users, setUsers] = useState(db.ZTUSERS);
+  // 1. ESTADO: Tablas crudas + loading/error
+  const [channels, setChannels] = useState([]);
+  const [channelUsers, setChannelUsers] = useState([]);
+  const [channelsSummary, setChannelsSummary] = useState([]); // 🚀 NUEVO: resumen optimizado
+  const [messages, setMessages] = useState([]);
+  const [messageUsers, setMessageUsers] = useState([]);
+  const [messageStatus, setMessageStatus] = useState([]);
+  const [users, setUsers] = useState([]);
   const [selectedChannelId, setSelectedChannelId] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // 2. CARGA INICIAL
+  useEffect(() => {
+    const initializeApp = async () => {
+      try {
+        setIsLoading(true);
+
+        // Verificar autenticación (token de .env.local se inyecta automáticamente)
+        const user = chatService.getCurrentUser();
+        if (user) {
+          setCurrentUserId(user.userid);
+        }
+
+        // Cargar datos iniciales en paralelo
+        // 🚀 Usamos getChannelsSummary en lugar de getAllChannels + cargar todos los mensajes
+        const [channelsSummaryData, usersData] = await Promise.all([
+          chatService.getChannelsSummary(),
+          chatService.getAllExternalUsers()
+        ]);
+
+        setChannelsSummary(channelsSummaryData || []);
+        setUsers(usersData || []);
+
+        // Extraer canales básicos del resumen (para compatibilidad)
+        const channelsData = channelsSummaryData.map(cs => ({
+          CHANNELID: cs.CHANNELID,
+          CHANNELNAME: cs.CHANNELNAME,
+          DESCRIPTION: cs.DESCRIPTION,
+          REGUSER: cs.REGUSER,
+          REGDATE: cs.REGDATE,
+          REGTIME: cs.REGTIME,
+          ACTIVED: cs.ACTIVED,
+          DELETED: cs.DELETED
+        }));
+        setChannels(channelsData || []);
+
+        // Cargar miembros y mensajes solo si hay canales
+        if (channelsData?.length > 0) {
+          // Cargar miembros de todos los canales en paralelo
+          const allMembersPromises = channelsData.map(channel =>
+            chatService.getChannelMembers(channel.CHANNELID)
+          );
+          const allMembersResults = await Promise.all(allMembersPromises);
+
+          // Combinar todos los miembros en un solo array
+          const allMembers = allMembersResults.flat();
+          setChannelUsers(allMembers || []);
+
+          // Cargar mensajes del primer canal para la vista de chat
+          const firstChannelId = channelsData[0].CHANNELID;
+          const messagesData = await chatService.getMessagesByChannel(firstChannelId);
+          setMessages(messagesData || []);
+          setSelectedChannelId(firstChannelId);
+        }
+
+        setError(null);
+      } catch (err) {
+        console.error('❌ Error inicializando app:', err);
+        setError(err.message || 'Error al cargar la aplicación');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeApp();
+  }, []);
 
   // 2. MAPA:
   const channelUserMap = useMemo(() => {
@@ -42,45 +115,24 @@ export const ChatProvider = ({ children }) => {
 
   // --- 3. LÓGICA DE "JOIN" ---
 
-  // Selector para la BARRA LATERAL
+  // 🚀 OPTIMIZADO: Selector para la BARRA LATERAL usando resumen del backend
   const channelsForSidebar = useMemo(() => {
-    const myChannelLinks = channelUsers.filter((cu) => cu.USERID === CURRENT_USER_ID);
-    const myChannelIds = new Set(myChannelLinks.map((cu) => cu.CHANNELID));
-    const myChannels = channels.filter((c) => myChannelIds.has(c.CHANNELID));
+    if (!currentUserId) return [];
 
-    return myChannels.map((channel) => {
-      const userSet = channelUserMap.get(channel.CHANNELID);
-      const memberCount = userSet ? userSet.size : 0; // <-- Conteo de miembros
-
-      const messagesForChannel = messages.filter((m) => m.CHANNELID === channel.CHANNELID);
-
-      const lastMessage =
-        messagesForChannel.length > 0
-          ? messagesForChannel.reduce((latest, current) =>
-              getFullDate(latest) > getFullDate(current) ? latest : current
-            )
-          : null;
-
-      const unreadCount = messagesForChannel.filter(
-        (msg) => !messageStatus.some((s) => s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID)
-      ).length;
-
-      // d. Devolver objeto "cocinado"
-      return {
-        id: channel.CHANNELID,
-        channelname: channel.CHANNELNAME,
-        description: channel.DESCRIPTION,
-        memberCount: memberCount, // <-- Usamos la variable de arriba
-        lastMessage: lastMessage?.LONGCONTENT || "Sin mensajes...",
-        timestamp: lastMessage?.REGTIME || "",
-        unreadCount: unreadCount,
-        avatarInitials: channel.CHANNELNAME.substring(0, 2).toUpperCase(),
-
-        isDirect: memberCount === 2,
-        isGroup: memberCount > 2,
-      };
-    });
-  }, [channels, channelUsers, messages, messageStatus, channelUserMap]);
+    // El resumen ya viene filtrado por usuario desde el backend
+    return channelsSummary.map((summary) => ({
+      id: summary.CHANNELID,
+      channelname: summary.CHANNELNAME,
+      description: summary.DESCRIPTION,
+      memberCount: summary.memberCount || 0,
+      lastMessage: summary.lastMessage?.LONGCONTENT || "",
+      timestamp: summary.lastMessage?.REGTIME || "",
+      unreadCount: summary.unreadCount || 0, // ✅ Ya calculado en backend
+      avatarInitials: summary.CHANNELNAME.substring(0, 2).toUpperCase(),
+      isDirect: summary.memberCount === 2,
+      isGroup: summary.memberCount > 2,
+    }));
+  }, [channelsSummary, currentUserId]);
 
   // Selector para la VISTA DE CHAT
   const messagesForSelectedChannel = useMemo(() => {
@@ -125,104 +177,86 @@ export const ChatProvider = ({ children }) => {
       return {
         ...msg, // <-- Incluimos todos los campos originales
         // (Ya no es necesario duplicar MSGID, LONGCONTENT, etc. aquí)
-        senderName: sender?.UserName || "Desconocido",
-        modifierName: modifier?.UserName || msg.MODUSER,
-        isMine: sender?.USERID === CURRENT_USER_ID,
+        senderName: sender?.USERNAME || "Desconocido",
+        modifierName: modifier?.USERNAME || msg.MODUSER,
+        isMine: sender?.USERID === currentUserId,
         replyTo: null,
       };
     });
-  }, [selectedChannelId, messages, users]);
+  }, [selectedChannelId, messages, users, currentUserId]);
 
   const selectChannel = useCallback(
-    (channelId) => {
+    async (channelId) => {
       setSelectedChannelId(channelId);
       if (channelId.startsWith("system_")) return;
 
-      const messagesForThisChannel = messages.filter((m) => m.CHANNELID === channelId);
+      try {
+        // Cargar mensajes del canal seleccionado
+        const messagesData = await chatService.getMessagesByChannel(channelId);
+        setMessages(messagesData || []);
 
-      const unreadMessages = messagesForThisChannel.filter(
-        (msg) => !messageStatus.some((s) => s.MSGID === msg.MSGID && s.USERID === CURRENT_USER_ID)
-      );
+        // Marcar mensajes como leídos en el backend
+        const messagesToMarkRead = messagesData.map(msg => msg.MSGID);
+        if (messagesToMarkRead.length > 0) {
+          await chatService.markMessagesAsRead(messagesToMarkRead);
+        }
 
-      if (unreadMessages.length === 0) return;
-
-      const newReadReceipts = unreadMessages.map((msg) => ({
-        MSGID: msg.MSGID,
-        USERID: CURRENT_USER_ID,
-        STATUSID: "READ",
-      }));
-
-      setMessageStatus((prevStatus) => [...prevStatus, ...newReadReceipts]);
+        // 🚀 Recargar resumen optimizado para actualizar contador en sidebar
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
+      } catch (err) {
+        console.error('❌ Error al seleccionar canal:', err);
+      }
     },
-    [messages, messageStatus, setMessageStatus]
+    [currentUserId]
   );
 
   // Función para ENVIAR MENSAJE
   const sendMessage = useCallback(
-    (text) => {
-      if (!text.trim() || !selectedChannelId) return;
-      const userSet = channelUserMap.get(selectedChannelId);
-      if (!userSet) return;
+    async (text) => {
+      if (!text.trim() || !selectedChannelId || !currentUserId) return;
 
-      const today = new Date();
-      // --- ¡CORRECCIÓN #2! ---
-      // Se usan backticks (`)
-      const formattedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-        today.getDate()
-      ).padStart(2, "0")}`;
+      try {
+        // Enviar mensaje al backend (incluye REGUSER del token JWT)
+        const newMsg = await chatService.createMessage(selectedChannelId, text);
 
-      const newMsg = {
-        MSGID: Date.now(),
-        CHANNELID: selectedChannelId,
-        LONGCONTENT: text,
-        REGUSER: CURRENT_USER_ID,
-        REGTIME: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
-        REGDATE: formattedDate,
-      };
+        // Agregar mensaje al estado local inmediatamente
+        setMessages((prev) => [...prev, newMsg]);
 
-      const newLinks = Array.from(userSet).map((userId) => ({
-        MSGID: newMsg.MSGID,
-        USERID: userId,
-      }));
+        // 🚀 Recargar resumen optimizado para actualizar contadores en sidebar
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
 
-      const senderReadReceipt = {
-        MSGID: newMsg.MSGID,
-        USERID: CURRENT_USER_ID,
-        STATUSID: "READ",
-      };
-
-      setMessages((prev) => [...prev, newMsg]);
-      setMessageUsers((prev) => [...prev, ...newLinks]);
-      setMessageStatus((prev) => [...prev, senderReadReceipt]);
+        return newMsg.MSGID
+      } catch (err) {
+        console.error('❌ Error al enviar mensaje:', err);
+      }
     },
-    [selectedChannelId, channelUserMap, setMessages, setMessageUsers, setMessageStatus]
+    [selectedChannelId, currentUserId]
   );
 
   const recibirMessage = useCallback(
-    (text, chatId) => {
+    (text, chatId, user, msgId) => {
       // Formatear fecha
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
       const formattedDate = `${yyyy}-${mm}-${dd}`;
-
       // 1. Crear el nuevo ZTMESSAGES
       const newMsg = {
-        MSGID: Date.now(),
+        MSGID: msgId,
         CHANNELID: chatId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
         LONGCONTENT: text,
-        REGUSER: "otro usuario", //CURRENT_USER_ID, //esto es temporal hasta tener usuarios dinamicos
+        REGUSER: user,
         REGTIME: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
         REGDATE: formattedDate,
       };
-
       // // 2. Crear los nuevos ZTMESSAGES_USERS (Tu modelo aún lo requiere)
       // const newLinks = Array.from(userSet).map(userId => ({
       //   MSGID: newMsg.MSGID,
       //   USERID: userId,
       // }));
-
       // 3. Actualizar el estado
       setMessages((prev) => [...prev, newMsg]);
       // setMessageUsers(prev => [...prev, ...newLinks]);
@@ -230,36 +264,125 @@ export const ChatProvider = ({ children }) => {
     [selectedChannelId, channelUserMap, setMessages, setMessageUsers]
   );
 
+  // Función para CREAR CANAL
+  const createChannel = useCallback(
+    async (channelName, description, memberIds = []) => {
+      if (!channelName.trim() || !currentUserId) return;
+
+      try {
+        // Crear canal en el backend
+        const newChannel = await chatService.createChannel({
+          channelname: channelName,
+          description: description || '',
+          creatorId: currentUserId
+        });
+
+        console.log('Canal creado exitosamente');
+
+        // Agregar miembros al canal (creador + seleccionados)
+        const allMemberIds = [currentUserId, ...memberIds.filter(id => id !== currentUserId)];
+
+        for (const memberId of allMemberIds) {
+          try {
+            await chatService.addUserToChannel(newChannel.CHANNELID, memberId);
+          } catch (err) {
+            console.error(`Error agregando miembro ${memberId}:`, err);
+          }
+        }
+
+        // Recargar resumen optimizado en lugar de cargar todo
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
+
+        // Extraer canales básicos del resumen
+        const updatedChannels = updatedSummary.map(cs => ({
+          CHANNELID: cs.CHANNELID,
+          CHANNELNAME: cs.CHANNELNAME,
+          DESCRIPTION: cs.DESCRIPTION,
+          REGUSER: cs.REGUSER,
+          REGDATE: cs.REGDATE,
+          REGTIME: cs.REGTIME,
+          ACTIVED: cs.ACTIVED,
+          DELETED: cs.DELETED
+        }));
+        setChannels(updatedChannels || []);
+
+        // Recargar miembros del nuevo canal
+        const updatedMembers = await chatService.getChannelMembers(newChannel.CHANNELID);
+        setChannelUsers((prev) => {
+          const filtered = prev.filter(cu => cu.CHANNELID !== newChannel.CHANNELID);
+          return [...filtered, ...(updatedMembers || [])];
+        });
+
+        // Seleccionar el nuevo canal automáticamente
+        setSelectedChannelId(newChannel.CHANNELID);
+
+        return newChannel;
+      } catch (err) {
+        console.error('❌ Error al crear canal:', err);
+        throw err;
+      }
+    },
+    [currentUserId]
+  );
+
   // Función para ACTUALIZAR MENSAJE
   const updateMessage = useCallback(
-    (msgId, newText) => {
-      if (!newText.trim()) return;
+    async (msgId, newText) => {
+      if (!newText.trim() || !currentUserId) return;
 
-      const today = new Date();
-      // --- ¡CORRECCIÓN #3! ---
-      // Se usan backticks (`)
-      const formattedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-        today.getDate()
-      ).padStart(2, "0")}`;
-      const formattedTime = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+      try {
+        // Llamar al servicio para actualizar en backend
+        const updatedMsg = await chatService.updateMessage(msgId, newText);
 
-      setMessages((prevMessages) =>
-        prevMessages.map((msg) => {
-          if (msg.MSGID !== msgId) {
-            return msg;
-          }
+        // Actualizar estado local con los datos del backend
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) => {
+            if (msg.MSGID !== msgId) {
+              return msg;
+            }
 
-          return {
-            ...msg,
-            LONGCONTENT: newText,
-            MODUSER: CURRENT_USER_ID,
-            MODDATE: formattedDate,
-            MODTIME: formattedTime,
-          };
-        })
-      );
+            return {
+              ...msg,
+              LONGCONTENT: updatedMsg.LONGCONTENT,
+              MODUSER: updatedMsg.MODUSER,
+              MODDATE: updatedMsg.MODDATE,
+              MODTIME: updatedMsg.MODTIME,
+            };
+          })
+        );
+      } catch (err) {
+        console.error('❌ Error al actualizar mensaje:', err);
+      }
     },
-    [setMessages]
+    [currentUserId]
+  );
+
+  // Función para ACTUALIZAR MENSAJE
+  const updateMessageSocket = useCallback(
+    async (msgId, newText, userId) => {
+      if (!newText.trim() || !currentUserId) return;
+
+      try {
+
+        // Actualizar estado local con los datos del backend
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) => {
+            if (msg.MSGID !== msgId) {
+              return msg;
+            }
+            return {
+              ...msg,
+              LONGCONTENT: newText,
+              MODUSER: userId,
+            };
+          })
+        );
+      } catch (err) {
+        console.error('❌ Error al actualizar mensaje:', err);
+      }
+    },
+    [currentUserId]
   );
 
   // 5. VALOR (con el 'value' envuelto en useMemo)
@@ -268,21 +391,54 @@ export const ChatProvider = ({ children }) => {
       channelsForSidebar,
       messagesForSelectedChannel,
       selectedChannelId,
+      currentUserId,
+      users,
+      isLoading,
+      error,
+      createChannel,
       updateMessage,
       selectChannel,
       sendMessage,
       recibirMessage,
+      updateMessageSocket,
     }),
     [
       channelsForSidebar,
       messagesForSelectedChannel,
       selectedChannelId,
+      currentUserId,
+      users,
+      isLoading,
+      error,
+      createChannel,
       selectChannel,
       updateMessage,
       sendMessage,
       recibirMessage,
+      updateMessageSocket,
     ]
   );
+
+  // Mostrar loading o error
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-screen">Cargando...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">Error: {error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-blue-500 text-white rounded"
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 };

@@ -1,11 +1,14 @@
-import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService } from "../services/ztmessages_service.js";
-import { markMessagesReadService, getAllMessageStatusService } from "../services/ztmessages_status_service.js";
+import cds from "@sap/cds";
+import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService, getMessagesByChannelService } from "../services/ztmessages_service.js";
+import { markMessagesReadService, getAllMessageStatusService, getUnreadCountByChannelService } from "../services/ztmessages_status_service.js";
+import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
-export default (srv) => {
-  /**
-   * 🟢 Obtener todos los mensajes
-   */
-  srv.on("getAllMessages", async (req) => {
+export default class MessagesClass extends cds.ApplicationService {
+  init() {
+    /**
+     * 🟢 Obtener todos los mensajes
+     */
+    this.on("getAllMessages", async (req) => {
     try {
       const messages = await getAllMessagesService();
       return messages?.length ? messages : [];
@@ -15,28 +18,28 @@ export default (srv) => {
     }
   });
 
-  /**
-   * 🟢 Crear un nuevo mensaje (USERID por query param)
-   * Ejemplo: POST /api/v1/createMessage?USERID=2
-   */
-  srv.on("createMessage", async (req) => {
+    /**
+     * 🟢 Crear un nuevo mensaje
+     * Extrae USERID del token JWT o de ZTMESSAGE.REGUSER
+     */
+    this.on("createMessage", async (req) => {
     try {
       const { ZTMESSAGE } = req.data;
-
-      // ✅ Intentar leer USERID desde query params de forma segura
-      const userid =
-        req?.query?.USERID ||
-        req?.data?.USERID ||
-        req?._queryOptions?.USERID ||
-        req?.params?.USERID;
 
       if (!ZTMESSAGE) {
         req.error(400, "No se envió el objeto ZTMESSAGE en el body");
         return;
       }
 
+      // ✅ Obtener USERID: primero del token JWT, luego de REGUSER en body
+      let userid = extractUserIdFromToken(req);
+      
+      if (!userid && ZTMESSAGE.REGUSER) {
+        userid = ZTMESSAGE.REGUSER;
+      }
+
       if (!userid) {
-        req.error(400, "Falta el parámetro de query 'USERID'");
+        req.error(401, "No autenticado. Incluye el token JWT en el header Authorization");
         return;
       }
 
@@ -50,10 +53,10 @@ export default (srv) => {
     }
   });
 
-  /**
-   * 🟢 Actualizar mensaje
-   */
-  srv.on("updateMessage", async (req) => {
+    /**
+     * 🟢 Actualizar mensaje
+     */
+    this.on("updateMessage", async (req) => {
     try {
       const { MSGID, LONGCONTENT, USERID } = req.data;
 
@@ -71,7 +74,7 @@ export default (srv) => {
     }
   });
 
-  srv.on("markMessagesRead", async (req) => {
+    this.on("markMessagesRead", async (req) => {
     try {
       const { READ_RECEIPTS } = req.data;
       if (!READ_RECEIPTS || !Array.isArray(READ_RECEIPTS)) {
@@ -86,7 +89,7 @@ export default (srv) => {
     }
   });
 
-  srv.on("getAllMessageStatus", async (req) => {
+    this.on("getAllMessageStatus", async (req) => {
     try {
       // Llamamos al servicio separado
       const statuses = await getAllMessageStatusService();
@@ -96,8 +99,8 @@ export default (srv) => {
     }
   });
 
-  //Delete message
-  srv.on("deleteMessage", async (req) => {
+    //Delete message
+    this.on("deleteMessage", async (req) => {
     try {
       const { msgid } = req._.req.query; // leer query param
       if (!msgid) req.error(400, "Falta el query param msgid");
@@ -109,4 +112,47 @@ export default (srv) => {
       req.error(500, error.message || "Error al eliminar mensaje");
     }
   });
-};
+
+    /**
+     * 🟢 Obtener mensajes de un canal específico
+     */
+    this.on("getMessagesByChannel", async (req) => {
+      try {
+        const { CHANNELID } = req.data;
+        
+        if (!CHANNELID) {
+          req.error(400, "Falta el parámetro CHANNELID");
+          return;
+        }
+        
+        const messages = await getMessagesByChannelService(CHANNELID);
+        return JSON.stringify(messages);
+      } catch (error) {
+        console.error("❌ Error en getMessagesByChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    /**
+     * 🟢 Obtener conteo de mensajes no leídos por canal
+     */
+    this.on("getUnreadCountByChannel", async (req) => {
+      try {
+        const { USERID, CHANNELID } = req.data;
+        
+        if (!USERID || !CHANNELID) {
+          req.error(400, "Faltan parámetros: USERID y CHANNELID son requeridos");
+          return;
+        }
+        
+        const unreadCount = await getUnreadCountByChannelService(USERID, CHANNELID);
+        return JSON.stringify({ unreadCount });
+      } catch (error) {
+        console.error("❌ Error en getUnreadCountByChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    return super.init();
+  }
+}

@@ -46,7 +46,6 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
 
   const handleLeaveChannel = () => {
     if (confirm('¿Seguro que quieres salir de este canal?')) {
-      console.log('Saliendo del canal...');
       onClose();
     }
   };
@@ -55,7 +54,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
     e.stopPropagation(); 
     if (memberId === 'u1') return;
     if (confirm('¿Seguro que quieres eliminar a este miembro?')) {
-      console.log('Eliminando miembro:', memberId);
+      // Remove member logic here
     }
   };
 

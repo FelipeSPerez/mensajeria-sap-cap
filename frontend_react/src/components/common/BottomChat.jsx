@@ -1,11 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Button, Popover, Button as PopoverButton } from '@ui5/webcomponents-react';
 
-// se importan los iconos 
-import "@ui5/webcomponents-icons/dist/overflow.js";
-import "@ui5/webcomponents-icons/dist/group.js";
-import "@ui5/webcomponents-icons/dist/settings.js";
-
 function ButtomChat({ onSettingsClick, onViewMembersClick }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const buttonRef = useRef(null);
