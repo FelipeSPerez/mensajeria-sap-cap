@@ -1,6 +1,6 @@
 import cds from "@sap/cds";
 import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService, getMessagesByChannelService } from "../services/ztmessages_service.js";
-import { markMessagesReadService, getAllMessageStatusService } from "../services/ztmessages_status_service.js";
+import { markMessagesReadService, getAllMessageStatusService, getUnreadCountByChannelService } from "../services/ztmessages_status_service.js";
 import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
 export default class MessagesClass extends cds.ApplicationService {
@@ -129,6 +129,26 @@ export default class MessagesClass extends cds.ApplicationService {
         return JSON.stringify(messages);
       } catch (error) {
         console.error("❌ Error en getMessagesByChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    /**
+     * 🟢 Obtener conteo de mensajes no leídos por canal
+     */
+    this.on("getUnreadCountByChannel", async (req) => {
+      try {
+        const { USERID, CHANNELID } = req.data;
+        
+        if (!USERID || !CHANNELID) {
+          req.error(400, "Faltan parámetros: USERID y CHANNELID son requeridos");
+          return;
+        }
+        
+        const unreadCount = await getUnreadCountByChannelService(USERID, CHANNELID);
+        return JSON.stringify({ unreadCount });
+      } catch (error) {
+        console.error("❌ Error en getUnreadCountByChannel:", error);
         req.error(500, error.message);
       }
     });

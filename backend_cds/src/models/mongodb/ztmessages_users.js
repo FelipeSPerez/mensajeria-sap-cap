@@ -10,6 +10,14 @@ const MessageUserSchema = new mongoose.Schema(
     USERID: {
       type: String,
       required: true,
+    },
+    ACTIVED: {
+      type: Boolean,
+      default: true,
+    },
+    DELETED: {
+      type: Boolean,
+      default: false,
     }
   },
   {

@@ -39,44 +39,43 @@ export const ChatProvider = ({ children }) => {
     const initializeApp = async () => {
       try {
         setIsLoading(true);
-        console.log('🚀 Inicializando aplicación...');
         
         // Verificar autenticación (token de .env.local se inyecta automáticamente)
         const user = chatService.getCurrentUser();
         if (user) {
-          console.log('👤 Usuario en localStorage:', user.userid);
           setCurrentUserId(user.userid);
-        } else {
-          console.log('ℹ️ No hay usuario en localStorage (token de DEV_TOKEN se usará automáticamente)');
         }
 
         // Cargar datos iniciales en paralelo
-        console.log('📊 Cargando datos iniciales...');
-        const [channelsData, usersData] = await Promise.all([
+        const [channelsData, usersData, messageStatusData] = await Promise.all([
           chatService.getAllChannels(),
-          chatService.getAllExternalUsers()
+          chatService.getAllExternalUsers(),
+          chatService.getAllMessageStatus()
         ]);
-
-        console.log('📋 Canales cargados:', channelsData?.length || 0);
-        console.log('👥 Usuarios cargados:', usersData?.length || 0);
         
         setChannels(channelsData || []);
         setUsers(usersData || []);
+        setMessageStatus(messageStatusData || []);
 
-        // Si hay canales, cargar sus miembros y mensajes del primero
+        // Si hay canales, cargar miembros de TODOS los canales y mensajes del primero
         if (channelsData?.length > 0) {
-          const firstChannelId = channelsData[0].CHANNELID;
-          const [membersData, messagesData] = await Promise.all([
-            chatService.getChannelMembers(firstChannelId),
-            chatService.getMessagesByChannel(firstChannelId)
-          ]);
+          // Cargar miembros de todos los canales en paralelo
+          const allMembersPromises = channelsData.map(channel => 
+            chatService.getChannelMembers(channel.CHANNELID)
+          );
+          const allMembersResults = await Promise.all(allMembersPromises);
           
-          setChannelUsers(membersData || []);
+          // Combinar todos los miembros en un solo array
+          const allMembers = allMembersResults.flat();
+          setChannelUsers(allMembers || []);
+          
+          // Cargar mensajes del primer canal
+          const firstChannelId = channelsData[0].CHANNELID;
+          const messagesData = await chatService.getMessagesByChannel(firstChannelId);
           setMessages(messagesData || []);
         }
 
         setError(null);
-        console.log('✅ Aplicación inicializada correctamente');
       } catch (err) {
         console.error('❌ Error inicializando app:', err);
         setError(err.message || 'Error al cargar la aplicación');
@@ -123,8 +122,10 @@ export const ChatProvider = ({ children }) => {
             )
           : null;
 
-      const unreadCount = messagesForChannel.filter(
-        (msg) => !messageStatus.some((s) => s.MSGID === msg.MSGID && s.USERID === currentUserId)
+      // Contar solo mensajes con STATUSID='SENT' (no leídos) para el usuario actual
+      const unreadCount = messageStatus.filter(
+        (s) => s.USERID === currentUserId && s.STATUSID === "SENT" && 
+        messagesForChannel.some((msg) => msg.MSGID === s.MSGID)
       ).length;
 
       // d. Devolver objeto "cocinado"
@@ -133,7 +134,7 @@ export const ChatProvider = ({ children }) => {
         channelname: channel.CHANNELNAME,
         description: channel.DESCRIPTION,
         memberCount: memberCount, // <-- Usamos la variable de arriba
-        lastMessage: lastMessage?.LONGCONTENT || "Sin mensajes...",
+        lastMessage: lastMessage?.LONGCONTENT || "",
         timestamp: lastMessage?.REGTIME || "",
         unreadCount: unreadCount,
         avatarInitials: channel.CHANNELNAME.substring(0, 2).toUpperCase(),
@@ -187,8 +188,8 @@ export const ChatProvider = ({ children }) => {
       return {
         ...msg, // <-- Incluimos todos los campos originales
         // (Ya no es necesario duplicar MSGID, LONGCONTENT, etc. aquí)
-        senderName: sender?.UserName || "Desconocido",
-        modifierName: modifier?.UserName || msg.MODUSER,
+        senderName: sender?.USERNAME || "Desconocido",
+        modifierName: modifier?.USERNAME || msg.MODUSER,
         isMine: sender?.USERID === currentUserId,
         replyTo: null,
       };
@@ -205,22 +206,25 @@ export const ChatProvider = ({ children }) => {
         const messagesData = await chatService.getMessagesByChannel(channelId);
         setMessages(messagesData || []);
 
-        // Marcar mensajes no leídos como leídos
-        const unreadMessages = messagesData.filter(
-          (msg) => !messageStatus.some((s) => s.MSGID === msg.MSGID && s.USERID === currentUserId)
+        // Obtener mensajes que están en SENT (no leídos) para el usuario actual
+        const unreadStatusRecords = messageStatus.filter(
+          (s) => s.USERID === currentUserId && 
+                 s.STATUSID === "SENT" &&
+                 messagesData.some((msg) => msg.MSGID === s.MSGID)
         );
 
-        if (unreadMessages.length > 0) {
-          const messageIds = unreadMessages.map((msg) => msg.MSGID);
+        if (unreadStatusRecords.length > 0) {
+          const messageIds = unreadStatusRecords.map((s) => s.MSGID);
           await chatService.markMessagesAsRead(messageIds);
           
-          const newReadReceipts = unreadMessages.map((msg) => ({
-            MSGID: msg.MSGID,
-            USERID: currentUserId,
-            STATUSID: "READ",
-          }));
-          
-          setMessageStatus((prevStatus) => [...prevStatus, ...newReadReceipts]);
+          // Actualizar el estado local: cambiar SENT a READ
+          setMessageStatus((prevStatus) => 
+            prevStatus.map((s) => 
+              s.USERID === currentUserId && messageIds.includes(s.MSGID)
+                ? { ...s, STATUSID: "READ" }
+                : s
+            )
+          );
         }
       } catch (err) {
         console.error('❌ Error al seleccionar canal:', err);
@@ -296,22 +300,25 @@ export const ChatProvider = ({ children }) => {
         for (const memberId of allMemberIds) {
           try {
             await chatService.addUserToChannel(newChannel.CHANNELID, memberId);
-            
-            // Agregar relación al estado local
-            setChannelUsers((prev) => [
-              ...prev,
-              {
-                CHANNELID: newChannel.CHANNELID,
-                USERID: memberId,
-                REGUSER: currentUserId,
-                REGDATE: new Date().toISOString().split('T')[0],
-                REGTIME: new Date().toTimeString().split(' ')[0]
-              }
-            ]);
+            console.log(`✅ Miembro ${memberId} agregado al canal`);
           } catch (err) {
             console.error(`❌ Error agregando miembro ${memberId}:`, err);
           }
         }
+        
+        // Recargar canales y miembros desde el backend para asegurar sincronización
+        console.log('🔄 Recargando canales desde el backend...');
+        const [updatedChannels, updatedMembers] = await Promise.all([
+          chatService.getAllChannels(),
+          chatService.getChannelMembers(newChannel.CHANNELID)
+        ]);
+        
+        setChannels(updatedChannels || []);
+        setChannelUsers((prev) => {
+          // Remover miembros antiguos de este canal y agregar los nuevos
+          const filtered = prev.filter(cu => cu.CHANNELID !== newChannel.CHANNELID);
+          return [...filtered, ...(updatedMembers || [])];
+        });
         
         // Seleccionar el nuevo canal automáticamente
         setSelectedChannelId(newChannel.CHANNELID);

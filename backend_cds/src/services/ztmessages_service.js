@@ -1,6 +1,7 @@
 import Message from "../models/mongodb/ztmessages.js";
 import MessageUser from "../models/mongodb/ztmessages_users.js";
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
+import ChannelUser from "../models/mongodb/ztchannels_users.js";
 /**
  * 🟢 Obtener todos los mensajes
  */
@@ -36,7 +37,7 @@ export const getMessagesByChannelService = async (channelId) => {
 };
 
 /**
- * 🟢 Crear mensaje y guardar relación en ZTMESSAGES_USERS
+ * 🟢 Crear mensaje y guardar relación en ZTMESSAGES_USERS + ZTMESSAGES_STATUS para todos los miembros del canal
  */
 export const createMessageService = async (data, userID) => {
   try {
@@ -70,25 +71,42 @@ export const createMessageService = async (data, userID) => {
     saved.MSGID = saved._id.toString();
     await saved.save();
 
-    // 🔹 Crear relación en ZTMESSAGES_USERS
-    const relation = new MessageUser({
-      MSGID: saved._id.toString(),
-      USERID: userID,
+    // 🔹 Obtener todos los miembros activos del canal
+    const channelMembers = await ChannelUser.find({
+      CHANNELID,
+      ACTIVED: true,
+      DELETED: false
     });
-    await relation.save();
 
-    const status = new MessageStatus({
-      MSGID: saved._id.toString(),
-      USERID: userID,
-      STATUSID: "READ",
-      REGDATE: formattedDate,
-      REGTIME: formattedTime
+    console.log(`📢 Creando registros para ${channelMembers.length} miembros del canal ${CHANNELID}`);
+
+    // 🔹 Crear registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS para cada miembro
+    const relationPromises = channelMembers.map(member => {
+      return new MessageUser({
+        MSGID: saved._id.toString(),
+        USERID: member.USERID,
+        ACTIVED: true,
+        DELETED: false
+      }).save();
     });
-    await status.save();
 
-    console.log(`✅ Mensaje creado y marcado como leído para: ${userID}`);
+    const statusPromises = channelMembers.map(member => {
+      // Si el usuario es el remitente, marcar como READ; si no, como SENT
+      const statusId = member.USERID === REGUSER ? "READ" : "SENT";
+      
+      return new MessageStatus({
+        MSGID: saved._id.toString(),
+        USERID: member.USERID,
+        REGUSER: REGUSER,
+        STATUSID: statusId,
+        REGDATE: formattedDate,
+        REGTIME: formattedTime
+      }).save();
+    });
 
-    console.log(`✅ Relación creada en ZTMESSAGES_USERS → MSGID: ${saved._id}, USERID: ${userID}`);
+    await Promise.all([...relationPromises, ...statusPromises]);
+
+    console.log(`✅ Mensaje creado con ${channelMembers.length} registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS`);
 
     // 🔹 Devolver el mensaje creado
     return {

@@ -2,8 +2,9 @@ import mongoose from "mongoose";
 
 const MessageStatusSchema = new mongoose.Schema({
   MSGID: { type: String, required: true },
-  USERID: { type: String, required: true }, // Quién lo leyó
-  STATUSID: { type: String, default: "READ" }, // Estado (READ, DELIVERED, etc.)
+  USERID: { type: String, required: true }, // Quién recibe el mensaje
+  REGUSER: { type: String, required: true }, // Quién envió el mensaje
+  STATUSID: { type: String, default: "SENT" }, // Estados: SENT, READ
   
   // Auditoría básica
   REGDATE: String,

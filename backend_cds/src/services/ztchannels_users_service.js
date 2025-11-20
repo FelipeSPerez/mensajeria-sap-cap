@@ -15,8 +15,9 @@ export const getChannelMembersService = async (channelID) => {
       DELETED: false
     });
 
-    // Retornar solo los USERID
+    // Retornar CHANNELID, USERID, REGDATE, REGTIME
     return members.map(m => ({
+      CHANNELID: m.CHANNELID,
       USERID: m.USERID,
       REGDATE: m.REGDATE,
       REGTIME: m.REGTIME

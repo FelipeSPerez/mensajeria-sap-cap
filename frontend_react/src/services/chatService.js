@@ -199,13 +199,16 @@ export const updateExternalUser = async (userid, userData) => {
 export const getAllChannels = async () => {
   try {
     const currentUser = getCurrentUser();
-    console.log('📤 getAllChannels - USERID:', currentUser?.userid);
+    
+    if (!currentUser || !currentUser.userid) {
+      console.error('❌ No hay usuario en localStorage o falta userid');
+      return [];
+    }
     
     const response = await apiClient.post('/api/v1/channels/getAllChannels', {
-      USERID: currentUser?.userid || 'SYSTEM'
+      USERID: currentUser.userid
     });
     
-    console.log('📥 getAllChannels - response.data:', response.data);
     return parseResponse(response.data);
   } catch (error) {
     console.error('❌ Error al obtener canales:', error);
@@ -313,6 +316,16 @@ export const getAllMessages = async () => {
     return parseResponse(response.data);
   } catch (error) {
     console.error('❌ Error al obtener todos los mensajes:', error);
+    throw error;
+  }
+};
+
+export const getAllMessageStatus = async () => {
+  try {
+    const response = await apiClient.post('/api/v1/messages/getAllMessageStatus');
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al obtener estados de mensajes:', error);
     throw error;
   }
 };
