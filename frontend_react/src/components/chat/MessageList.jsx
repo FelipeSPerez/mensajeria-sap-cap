@@ -3,11 +3,12 @@ import { Message } from './Message';
 import { useChat } from '../../context/ChatContext';
 import { MessageDetailsModal } from './MessageDetailsModal';
 import { MessageOptionsMenu } from './MessageOptionsMenu';
+import { getCurrentUser } from '../../services/chatService';
 
-export function MessageList() {
+export function MessageList({socket, selectedChannelId}) {
   // 2. Obtén la función 'updateMessage' del contexto
   const { messagesForSelectedChannel, updateMessage } = useChat();
-  
+
   const listContainerRef = useRef(null);
 
   // 3. Añade estado para controlar qué mensaje se está editando
@@ -27,7 +28,7 @@ export function MessageList() {
       const { scrollHeight, clientHeight } = listContainerRef.current;
       listContainerRef.current.scrollTop = scrollHeight - clientHeight;
     }
-  }, [messagesForSelectedChannel]); 
+  }, [messagesForSelectedChannel]);
 
   const handleOpenMenu = (anchorElement, message) => {
     setMenuState({ isOpen: true, message: message, anchorEl: anchorElement });
@@ -48,10 +49,10 @@ export function MessageList() {
   };
   return (
     <> {/* 4. Envuelve todo en un Fragmento */}
-    
+
       {/* --- EL MODAL (Dialog) --- */}
       {/* Se renderiza aquí pero solo se muestra si 'detailsMsg' tiene datos */}
-      <MessageDetailsModal 
+      <MessageDetailsModal
         message={detailsMsg}
         onClose={() => setDetailsMsg(null)}
       />
@@ -66,24 +67,30 @@ export function MessageList() {
         onSelectDetails={handleSelectDetails}
         onSelectEdit={handleSelectEdit}
       />
-    
+
       {/* Tu lista de mensajes (con una prop nueva) */}
-      <div 
-        ref={listContainerRef} 
+      <div
+        ref={listContainerRef}
         className="flex-1 p-4 space-y-4 overflow-y-auto"
       >
         {messagesForSelectedChannel.map(msg => (
           <Message
             key={msg.MSGID}
             // Pasamos el objeto 'msg' completo para el modal
-            msg={msg} 
-            
+            msg={msg}
+
             // --- 5. LÓGICA DE EDICIÓN (sin cambios) ---
-            isEditing={editingMsgId === msg.MSGID} 
+            isEditing={editingMsgId === msg.MSGID}
             onStartEdit={() => setEditingMsgId(msg.MSGID)}
             onCancelEdit={() => setEditingMsgId(null)}
             onSaveEdit={(newText) => {
-              updateMessage(msg.MSGID, newText); 
+              updateMessage(msg.MSGID, newText);
+              socket.emit("editmessage", {
+                longcontent: newText,
+                messageId: msg.MSGID,
+                chatId: selectedChannelId,
+                userId: getCurrentUser().userid
+              });
               setEditingMsgId(null);
             }}
 

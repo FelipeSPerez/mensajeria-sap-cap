@@ -16,6 +16,7 @@ import ViewMembersModal from './components/chat/ViewMembersModal';
 import { useChat } from './context/ChatContext';
 
 import io from "socket.io-client";
+import { getCurrentUser, updateMessage } from './services/chatService';
 
 const socket = io("http://localhost:3001");
 
@@ -28,7 +29,7 @@ function App() {
 
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
-  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage } = useChat();
+  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
   const isSystemChannel = selectedChannelId && selectedChannelId.startsWith('system_');
@@ -62,21 +63,32 @@ function App() {
   const handleSelectMondongo = () => setActiveDB('mongo');
   const handleSelectCosmos = () => setActiveDB('cosmos');
 
+  const receiveMessage = (message) => {
+    const user = getCurrentUser();
+    if (user.userid != message.userId) {
+      console.log(message.msgId)
+      recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId)
+    }
+  };
+
+  const receiveEditedMessage = (message) => {
+    //console.log(message)
+    //console.log(selectedChannelId)
+    //if (message.chatId == selectedChannelId) {
+      updateMessageSocket(message.messageId, message.longcontent, message.userId)
+    //}
+  };
 
   //sockets
   useEffect(() => {
     socket.on("message", receiveMessage);
+    socket.on("editmessage", receiveEditedMessage)
 
     return () => {
       socket.off("message", receiveMessage);
+      socket.off("editmessage", receiveEditedMessage)
     };
   }, []);
-
-  const receiveMessage = (message) => {
-    //if ((message.chatId = selectedChannelId)) {
-    recibirMessage(message.longcontent, message.chatId)
-    //sendMessage(message.longcontent);
-  };
 
   // 3. Renderiza el esqueleto (MainLayout)
   return (
@@ -91,8 +103,8 @@ function App() {
             selectChannel={selectChannel} // <-- Prop para los items estáticos
             selectedChannelId={selectedChannelId} // <-- Prop para el estilo activo
           >
-            <ChannelList 
-              searchTerm={search} 
+            <ChannelList
+              searchTerm={search}
               onSettingsClickForChannel={handleOpenSettingsForChannel}
               onViewMembersClickForChannel={handleOpenMembersForChannel}
             />
@@ -100,14 +112,14 @@ function App() {
         }
 
         toolbar={
-          <AppToolbar 
+          <AppToolbar
             className=''
             onSelectMondongo={handleSelectMondongo}
             onSelectCosmos={handleSelectCosmos}
             activeDB={activeDB}
           />
         }
-        
+
         header={
           <Header
             channelName={channelData ? channelData.channelname : "Mensajería"}
@@ -118,15 +130,15 @@ function App() {
             isSystemChannel={isSystemChannel} // <-- Pasa el flag de "solo lectura"
           />
         }
-        
+
         messages={
-          selectedChannelId ? <MessageList /> : <SelectChannel />
+          selectedChannelId ? <MessageList socket={socket} selectedChannelId={selectedChannelId} /> : <SelectChannel />
         }
-        
+
         // --- 4. LÓGICA DE "SOLO LECTURA" ---
         input={
           (selectedChannelId && !isSystemChannel) ? (
-            <MessageInput socket={socket} selectedChannelId={selectedChannelId}/> // Muestra el input si hay canal Y NO es de sistema
+            <MessageInput socket={socket} selectedChannelId={selectedChannelId} /> // Muestra el input si hay canal Y NO es de sistema
           ) : (
             null // Oculta el input
           )
@@ -136,14 +148,14 @@ function App() {
       {/* ... (Render de todos tus modales) ... */}
       <CreateChannelModal open={isCreateModalOpen} onClose={handleCloseModal} />
       {selectedChannelId && !isSystemChannel && (
-        <ChannelSettingsModal 
+        <ChannelSettingsModal
           open={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}
           channelId={selectedChannelId}
         />
       )}
       {selectedChannelId && !isSystemChannel && (
-        <ViewMembersModal 
+        <ViewMembersModal
           open={isMembersModalOpen}
           onClose={() => setIsMembersModalOpen(false)}
           channelId={selectedChannelId}

@@ -40,7 +40,7 @@ export const ChatProvider = ({ children }) => {
     const initializeApp = async () => {
       try {
         setIsLoading(true);
-        
+
         // Verificar autenticación (token de .env.local se inyecta automáticamente)
         const user = chatService.getCurrentUser();
         if (user) {
@@ -53,10 +53,10 @@ export const ChatProvider = ({ children }) => {
           chatService.getChannelsSummary(),
           chatService.getAllExternalUsers()
         ]);
-        
+
         setChannelsSummary(channelsSummaryData || []);
         setUsers(usersData || []);
-        
+
         // Extraer canales básicos del resumen (para compatibilidad)
         const channelsData = channelsSummaryData.map(cs => ({
           CHANNELID: cs.CHANNELID,
@@ -73,15 +73,15 @@ export const ChatProvider = ({ children }) => {
         // Cargar miembros y mensajes solo si hay canales
         if (channelsData?.length > 0) {
           // Cargar miembros de todos los canales en paralelo
-          const allMembersPromises = channelsData.map(channel => 
+          const allMembersPromises = channelsData.map(channel =>
             chatService.getChannelMembers(channel.CHANNELID)
           );
           const allMembersResults = await Promise.all(allMembersPromises);
-          
+
           // Combinar todos los miembros en un solo array
           const allMembers = allMembersResults.flat();
           setChannelUsers(allMembers || []);
-          
+
           // Cargar mensajes del primer canal para la vista de chat
           const firstChannelId = channelsData[0].CHANNELID;
           const messagesData = await chatService.getMessagesByChannel(firstChannelId);
@@ -118,7 +118,7 @@ export const ChatProvider = ({ children }) => {
   // 🚀 OPTIMIZADO: Selector para la BARRA LATERAL usando resumen del backend
   const channelsForSidebar = useMemo(() => {
     if (!currentUserId) return [];
-    
+
     // El resumen ya viene filtrado por usuario desde el backend
     return channelsSummary.map((summary) => ({
       id: summary.CHANNELID,
@@ -219,13 +219,15 @@ export const ChatProvider = ({ children }) => {
       try {
         // Enviar mensaje al backend (incluye REGUSER del token JWT)
         const newMsg = await chatService.createMessage(selectedChannelId, text);
-        
+
         // Agregar mensaje al estado local inmediatamente
         setMessages((prev) => [...prev, newMsg]);
 
         // 🚀 Recargar resumen optimizado para actualizar contadores en sidebar
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
+
+        return newMsg.MSGID
       } catch (err) {
         console.error('❌ Error al enviar mensaje:', err);
       }
@@ -233,19 +235,33 @@ export const ChatProvider = ({ children }) => {
     [selectedChannelId, currentUserId]
   );
 
-  // Función para RECIBIR MENSAJE (WebSocket/polling)
   const recibirMessage = useCallback(
-    (newMsg) => {
-      // Actualizar estado con mensaje recibido del servidor
-      setMessages((prev) => {
-        // Evitar duplicados
-        if (prev.some(m => m.MSGID === newMsg.MSGID)) {
-          return prev;
-        }
-        return [...prev, newMsg];
-      });
+    (text, chatId, user, msgId) => {
+      // Formatear fecha
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      const formattedDate = `${yyyy}-${mm}-${dd}`;
+      // 1. Crear el nuevo ZTMESSAGES
+      const newMsg = {
+        MSGID: msgId,
+        CHANNELID: chatId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
+        LONGCONTENT: text,
+        REGUSER: user,
+        REGTIME: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+        REGDATE: formattedDate,
+      };
+      // // 2. Crear los nuevos ZTMESSAGES_USERS (Tu modelo aún lo requiere)
+      // const newLinks = Array.from(userSet).map(userId => ({
+      //   MSGID: newMsg.MSGID,
+      //   USERID: userId,
+      // }));
+      // 3. Actualizar el estado
+      setMessages((prev) => [...prev, newMsg]);
+      // setMessageUsers(prev => [...prev, ...newLinks]);
     },
-    []
+    [selectedChannelId, channelUserMap, setMessages, setMessageUsers]
   );
 
   // Función para CREAR CANAL
@@ -260,12 +276,12 @@ export const ChatProvider = ({ children }) => {
           description: description || '',
           creatorId: currentUserId
         });
-        
+
         console.log('Canal creado exitosamente');
-        
+
         // Agregar miembros al canal (creador + seleccionados)
         const allMemberIds = [currentUserId, ...memberIds.filter(id => id !== currentUserId)];
-        
+
         for (const memberId of allMemberIds) {
           try {
             await chatService.addUserToChannel(newChannel.CHANNELID, memberId);
@@ -273,11 +289,11 @@ export const ChatProvider = ({ children }) => {
             console.error(`Error agregando miembro ${memberId}:`, err);
           }
         }
-        
+
         // Recargar resumen optimizado en lugar de cargar todo
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
-        
+
         // Extraer canales básicos del resumen
         const updatedChannels = updatedSummary.map(cs => ({
           CHANNELID: cs.CHANNELID,
@@ -290,17 +306,17 @@ export const ChatProvider = ({ children }) => {
           DELETED: cs.DELETED
         }));
         setChannels(updatedChannels || []);
-        
+
         // Recargar miembros del nuevo canal
         const updatedMembers = await chatService.getChannelMembers(newChannel.CHANNELID);
         setChannelUsers((prev) => {
           const filtered = prev.filter(cu => cu.CHANNELID !== newChannel.CHANNELID);
           return [...filtered, ...(updatedMembers || [])];
         });
-        
+
         // Seleccionar el nuevo canal automáticamente
         setSelectedChannelId(newChannel.CHANNELID);
-        
+
         return newChannel;
       } catch (err) {
         console.error('❌ Error al crear canal:', err);
@@ -318,7 +334,7 @@ export const ChatProvider = ({ children }) => {
       try {
         // Llamar al servicio para actualizar en backend
         const updatedMsg = await chatService.updateMessage(msgId, newText);
-        
+
         // Actualizar estado local con los datos del backend
         setMessages((prevMessages) =>
           prevMessages.map((msg) => {
@@ -332,6 +348,33 @@ export const ChatProvider = ({ children }) => {
               MODUSER: updatedMsg.MODUSER,
               MODDATE: updatedMsg.MODDATE,
               MODTIME: updatedMsg.MODTIME,
+            };
+          })
+        );
+      } catch (err) {
+        console.error('❌ Error al actualizar mensaje:', err);
+      }
+    },
+    [currentUserId]
+  );
+
+  // Función para ACTUALIZAR MENSAJE
+  const updateMessageSocket = useCallback(
+    async (msgId, newText, userId) => {
+      if (!newText.trim() || !currentUserId) return;
+
+      try {
+
+        // Actualizar estado local con los datos del backend
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) => {
+            if (msg.MSGID !== msgId) {
+              return msg;
+            }
+            return {
+              ...msg,
+              LONGCONTENT: newText,
+              MODUSER: userId,
             };
           })
         );
@@ -357,6 +400,7 @@ export const ChatProvider = ({ children }) => {
       selectChannel,
       sendMessage,
       recibirMessage,
+      updateMessageSocket,
     }),
     [
       channelsForSidebar,
@@ -371,6 +415,7 @@ export const ChatProvider = ({ children }) => {
       updateMessage,
       sendMessage,
       recibirMessage,
+      updateMessageSocket,
     ]
   );
 
@@ -384,8 +429,8 @@ export const ChatProvider = ({ children }) => {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <p className="text-red-500 mb-4">Error: {error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="px-4 py-2 bg-blue-500 text-white rounded"
           >
             Reintentar
