@@ -8,16 +8,12 @@ import { getExternalUserByEmail } from './external_users_service.js';
  */
 export const loginUser = async (email, alias) => {
   try {
-    console.log('🔐 Intentando login:', email);
-
     // Buscar usuario en gadev por email
     const externalUser = await getExternalUserByEmail(email);
 
     if (!externalUser) {
       throw new Error('Usuario no encontrado');
     }
-
-    console.log('👤 Usuario encontrado:', externalUser.USERID);
 
     // Validar que el alias coincida
     if (externalUser.ALIAS !== alias) {
@@ -28,8 +24,6 @@ export const loginUser = async (email, alias) => {
     if (!externalUser.ACTIVED || externalUser.DELETED) {
       throw new Error('Usuario inactivo o eliminado');
     }
-
-    console.log('✅ Login exitoso:', externalUser.USERID);
 
     // Retornar datos del usuario
     return {

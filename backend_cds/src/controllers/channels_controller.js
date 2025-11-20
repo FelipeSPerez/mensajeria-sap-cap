@@ -5,7 +5,8 @@ import {
   getAllChannelsService,
   getChannelByIdService,
   updateChannelService,
-  deleteChannelService
+  deleteChannelService,
+  getChannelsSummaryService
 } from "../services/ztchannels_service.js";
 
 import {
@@ -21,9 +22,6 @@ export default class ChannelsClass extends cds.ApplicationService {
       try {
         // En CDS, los parámetros vienen en req.data para actions
         const userID = req.data?.USERID;
-
-        console.log('📥 getAllChannels - USERID recibido:', userID);
-        console.log('📥 req.data completo:', req.data);
 
         if (!userID) {
           req.error(400, "Falta el parámetro USERID");
@@ -101,6 +99,24 @@ export default class ChannelsClass extends cds.ApplicationService {
         return result;
       } catch (error) {
         console.error(" Error en removeUserFromChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    // 🚀 OPTIMIZADO: Obtener resumen de canales (último mensaje + conteo no leídos)
+    this.on("getChannelsSummary", async (req) => {
+      try {
+        const userID = req.data?.USERID;
+
+        if (!userID) {
+          req.error(400, "Falta el parámetro USERID");
+          return;
+        }
+
+        const summary = await getChannelsSummaryService(userID);
+        return JSON.stringify(summary);
+      } catch (error) {
+        console.error("Error en getChannelsSummary:", error);
         req.error(500, error.message);
       }
     });

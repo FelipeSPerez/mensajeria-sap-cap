@@ -45,4 +45,8 @@ service ChannelsRoutes @(path: '/api/v1/channels') {
     MODUSER: String
   ) returns String;
 
+  action getChannelsSummary(
+    USERID: String
+  ) returns String;
+
 }

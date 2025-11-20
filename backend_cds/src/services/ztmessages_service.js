@@ -78,8 +78,6 @@ export const createMessageService = async (data, userID) => {
       DELETED: false
     });
 
-    console.log(`📢 Creando registros para ${channelMembers.length} miembros del canal ${CHANNELID}`);
-
     // 🔹 Crear registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS para cada miembro
     const relationPromises = channelMembers.map(member => {
       return new MessageUser({
@@ -105,8 +103,6 @@ export const createMessageService = async (data, userID) => {
     });
 
     await Promise.all([...relationPromises, ...statusPromises]);
-
-    console.log(`✅ Mensaje creado con ${channelMembers.length} registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS`);
 
     // 🔹 Devolver el mensaje creado
     return {

@@ -16,14 +16,10 @@ function Login({ onLoginSuccess }) {
     setLoading(true);
 
     try {
-      console.log('🔐 Enviando login...');
-      
       const response = await axios.post(`${API_URL}/api/v1/auth/login`, {
         email,
         alias
       });
-
-      console.log('📥 Respuesta recibida:', response.data);
 
       // CDS devuelve formato OData: { "@odata.context": "...", "value": "..." }
       // Extraer el valor y parsearlo
@@ -40,10 +36,8 @@ function Login({ onLoginSuccess }) {
           : response.data;
       }
 
-      console.log('📦 Datos parseados:', parsedData);
-
       if (parsedData.success && parsedData.user) {
-        console.log('✅ Login exitoso:', parsedData.user.userid);
+        console.log('Login exitoso');
         
         // Guardar usuario en localStorage
         localStorage.setItem('user', JSON.stringify(parsedData.user));

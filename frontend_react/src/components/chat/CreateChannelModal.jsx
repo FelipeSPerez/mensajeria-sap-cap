@@ -26,11 +26,6 @@ const CreateChannelModal = ({ open, onClose }) => {
   const handleCreate = async () => {
     try {
       setLoading(true);
-      console.log('Creando canal:', { 
-        channelName, 
-        description, 
-        members: selectedMembers 
-      });
       
       await createChannel(channelName, description, selectedMembers);
       
@@ -175,8 +170,31 @@ const CreateChannelModal = ({ open, onClose }) => {
               </List>
             </div>
             {selectedMembers.length > 0 && (
-              <div className="mt-2 text-sm text-zinc-400">
-                {selectedMembers.length} miembro(s) seleccionado(s)
+              <div className="mt-3 space-y-2">
+                <div className="text-sm font-medium text-zinc-300">
+                  {selectedMembers.length} miembro(s) seleccionado(s):
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedMembers.map(memberId => {
+                    const member = users.find(u => u.USERID === memberId);
+                    return member ? (
+                      <div
+                        key={memberId}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-600 bg-opacity-20 border border-blue-500 rounded-full text-xs text-blue-300"
+                      >
+                        <Avatar size="XS" initials={member.USERNAME.substring(0, 2).toUpperCase()} />
+                        <span>{member.USERNAME}</span>
+                        <button
+                          onClick={() => setSelectedMembers(prev => prev.filter(id => id !== memberId))}
+                          className="ml-1 hover:text-red-400 transition-colors"
+                          aria-label="Remover"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
               </div>
             )}
           </FlexBox>

@@ -43,16 +43,14 @@ const EditProfileModal = ({ open, onClose }) => {
       setLoading(true);
       setError('');
       
-      console.log('💾 Guardando cambios del perfil...');
-      
       const updatedUser = await updateExternalUser(userid, {
         username,
         alias,
         phone
       });
       
-      console.log('✅ Perfil actualizado exitosamente:', updatedUser);
-      alert('✅ Perfil actualizado exitosamente');
+      console.log('Perfil actualizado exitosamente');
+      alert('Perfil actualizado exitosamente');
       
       onClose();
       

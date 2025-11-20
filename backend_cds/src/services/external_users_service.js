@@ -9,14 +9,9 @@ const EXTERNAL_API_BASE_URL = 'https://gadev-usuarios.onrender.com/api/users/cru
  */
 export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
   try {
-    console.log('🔄 Consultando API externa de usuarios...');
-    console.log('URL:', EXTERNAL_API_BASE_URL);
-    
     // La API usa POST a la action 'crud' con query params (patrón CDS)
     // El body debe tener la estructura { usuario: {} }
     const url = `${EXTERNAL_API_BASE_URL}?ProcessType=getAll&LoggedUser=${loggedUser}&DBServer=MongoDB`;
-    
-    console.log('Full URL:', url);
     
     const response = await axios.post(
       url,
@@ -30,10 +25,6 @@ export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
       }
     );
 
-    console.log('✅ Respuesta recibida. Status:', response.status);
-    console.log('🔍 Tipo de response.data:', typeof response.data);
-    console.log('🔍 Keys de response.data:', Object.keys(response.data || {}));
-
     // La API de gadev con SAP CDS retorna estructura OData:
     // { @odata.context, value: [{ success, data: [{ dataRes: [...usuarios...] }] }] }
     let users = [];
@@ -41,21 +32,12 @@ export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
     // Navegar estructura OData
     if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
       const bitacoraRoot = response.data.value[0];
-      console.log('✓ Encontrado value[0], success:', bitacoraRoot.success);
       
       if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
         const dataPaso = bitacoraRoot.data[0];
-        console.log('✓ Encontrado data[0], tiene dataRes:', Array.isArray(dataPaso.dataRes));
         
         if (Array.isArray(dataPaso.dataRes)) {
           users = dataPaso.dataRes;
-          console.log(`📊 Usuarios encontrados: ${users.length}`);
-          console.log(`📊 Mensaje: ${dataPaso.messageUSR}`);
-          
-          // Debug: mostrar primer usuario
-          if (users.length > 0) {
-            console.log('🔍 Primer usuario USERID:', users[0].USERID);
-          }
         }
       }
     } else {
@@ -68,12 +50,8 @@ export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
       const isActive = detailRow.ACTIVED === true;
       const isNotDeleted = detailRow.DELETED === false;
       
-      console.log(`Usuario ${user.USERID}: ACTIVED=${isActive}, DELETED=${isNotDeleted}`);
-      
       return isActive && isNotDeleted;
     });
-    
-    console.log(`✅ Total usuarios: ${users.length}, Activos: ${activeUsers.length}`);
     
     // Si no hay usuarios activos, retornar todos (para debug)
     if (activeUsers.length === 0 && users.length > 0) {
@@ -84,7 +62,7 @@ export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
     return activeUsers;
     
   } catch (error) {
-    console.error('❌ Error completo:', error.message);
+    console.error('Error completo:', error.message);
     console.error('Response data:', error.response?.data);
     console.error('Response status:', error.response?.status);
     
@@ -165,9 +143,6 @@ export const getExternalUsersByIds = async (userIds, loggedUser = 'SYSTEM') => {
  */
 export const updateExternalUser = async (userId, userData, loggedUser = 'SYSTEM') => {
   try {
-    console.log(`🔄 Actualizando usuario ${userId} en API externa...`);
-    console.log('Datos a actualizar:', userData);
-    
     // ProcessType correcto es "updateOne" según gadev
     const url = `${EXTERNAL_API_BASE_URL}?ProcessType=updateOne&LoggedUser=${loggedUser}&DBServer=MongoDB`;
     
@@ -178,9 +153,6 @@ export const updateExternalUser = async (userId, userData, loggedUser = 'SYSTEM'
         ...userData  // ALIAS, PHONENUMBER, USERNAME, etc.
       }
     };
-    
-    console.log('Request URL:', url);
-    console.log('Request body:', JSON.stringify(requestBody, null, 2));
     
     const response = await axios.post(
       url,
@@ -194,24 +166,19 @@ export const updateExternalUser = async (userId, userData, loggedUser = 'SYSTEM'
       }
     );
     
-    console.log('✅ Respuesta recibida. Status:', response.status);
-    
     // Parsear respuesta OData
     if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
       const result = response.data.value[0];
       
       if (result.success) {
-        console.log(`✅ Usuario ${userId} actualizado exitosamente`);
-        console.log(`📊 Mensaje: ${result.data?.[0]?.messageUSR || 'Sin mensaje'}`);
+        console.log(`Usuario ${userId} actualizado exitosamente`);
         
         // Retornar el usuario actualizado - dataRes es un OBJETO, no un array
         if (result.data?.[0]?.dataRes) {
-          console.log('📦 Usuario actualizado:', result.data[0].dataRes.USERID);
           return result.data[0].dataRes;
         }
         
         // Si no viene el usuario en la respuesta, obtenerlo
-        console.log('⚠️ No se encontró dataRes, obteniendo usuario actualizado...');
         return await getExternalUserById(userId, loggedUser);
       } else {
         throw new Error(result.data?.[0]?.messageUSR || 'Error al actualizar usuario');

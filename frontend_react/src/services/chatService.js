@@ -76,8 +76,6 @@ apiClient.interceptors.response.use(
  */
 export const login = async (email, alias) => {
   try {
-    console.log('🔐 Intentando login:', email);
-    
     const response = await apiClient.post('/api/v1/auth/login', { email, alias });
     
     const data = parseResponse(response.data);
@@ -88,8 +86,6 @@ export const login = async (email, alias) => {
     
     // Guardar usuario en localStorage
     localStorage.setItem('user', JSON.stringify(data.user));
-    
-    console.log('✅ Login exitoso:', data.user.userid);
     
     return data.user;
   } catch (error) {
@@ -103,7 +99,6 @@ export const login = async (email, alias) => {
  */
 export const logout = () => {
   localStorage.removeItem('user');
-  console.log('👋 Logout exitoso');
 };
 
 /**
@@ -158,8 +153,6 @@ export const getExternalUserById = async (userid) => {
 
 export const updateExternalUser = async (userid, userData) => {
   try {
-    console.log('📝 Actualizando usuario:', userid, userData);
-    
     const currentUser = getCurrentUser();
     const response = await apiClient.post('/api/v1/external-users/updateUser', {
       USERID: userid,
@@ -182,7 +175,7 @@ export const updateExternalUser = async (userid, userData) => {
           phone: result.user.PHONENUMBER
         };
         localStorage.setItem('user', JSON.stringify(updatedUser));
-        console.log('✅ Usuario actualizado en localStorage:', updatedUser);
+        console.log('Usuario actualizado exitosamente');
       }
       return result.user;
     }
@@ -214,6 +207,30 @@ export const getAllChannels = async () => {
     console.error('❌ Error al obtener canales:', error);
     console.error('   Response data:', error.response?.data);
     console.error('   Status:', error.response?.status);
+    throw error;
+  }
+};
+
+/**
+ * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
+ * Reemplaza la necesidad de cargar todos los mensajes en el cliente
+ */
+export const getChannelsSummary = async () => {
+  try {
+    const currentUser = getCurrentUser();
+    
+    if (!currentUser || !currentUser.userid) {
+      console.error('❌ No hay usuario en localStorage o falta userid');
+      return [];
+    }
+    
+    const response = await apiClient.post('/api/v1/channels/getChannelsSummary', {
+      USERID: currentUser.userid
+    });
+    
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al obtener resumen de canales:', error);
     throw error;
   }
 };
@@ -306,6 +323,25 @@ export const markMessagesAsRead = async (messageIds) => {
     return parseResponse(response.data);
   } catch (error) {
     console.error('❌ Error al marcar mensajes como leídos:', error);
+    throw error;
+  }
+};
+
+export const updateMessage = async (msgId, newContent) => {
+  try {
+    const currentUser = getCurrentUser();
+    if (!currentUser?.userid) {
+      throw new Error('Usuario no autenticado');
+    }
+
+    const response = await apiClient.post('/api/v1/messages/updateMessage', {
+      MSGID: msgId,
+      LONGCONTENT: newContent,
+      USERID: currentUser.userid
+    });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al actualizar mensaje:', error);
     throw error;
   }
 };

@@ -123,7 +123,7 @@ export default class ExternalUsersClass extends cds.ApplicationService {
         if (PHONENUMBER !== undefined) updateData.PHONENUMBER = PHONENUMBER;
         if (USERNAME !== undefined) updateData.USERNAME = USERNAME;
         
-        console.log(`📝 Actualizando usuario ${USERID}:`, updateData);
+        console.log(`Actualizando usuario ${USERID}`);
         
         const updatedUser = await updateExternalUser(USERID, updateData, loggedUser);
         
@@ -139,7 +139,7 @@ export default class ExternalUsersClass extends cds.ApplicationService {
         };
         
         // También actualizar el localStorage del usuario si es el mismo que está logueado
-        console.log(`✅ Usuario ${USERID} actualizado exitosamente`);
+        console.log(`Usuario ${USERID} actualizado exitosamente`);
         
         return JSON.stringify({ success: true, user: simplifiedUser });
       } catch (error) {
