@@ -74,6 +74,7 @@ function Login({ onLoginSuccess }) {
               placeholder="tu.email@ejemplo.com"
               required
               disabled={loading}
+              className='text-black'
             />
           </div>
 
@@ -87,6 +88,7 @@ function Login({ onLoginSuccess }) {
               placeholder="tu_alias"
               required
               disabled={loading}
+              className='text-black'
             />
           </div>
 

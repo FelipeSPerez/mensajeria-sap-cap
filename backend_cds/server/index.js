@@ -12,7 +12,18 @@ io.on("connection", (socket) => {
   socket.on("message", (item) => {
     socket.broadcast.emit("message", {
       longcontent: item.longcontent,
-      chatId: item.chatId
+      chatId: item.chatId,
+      userId: item.userId,
+      msgId: item.msgId,
+    });
+  });
+
+  socket.on("editmessage", (item) => {
+    socket.broadcast.emit("editmessage", {
+      longcontent: item.longcontent,
+      messageId: item.messageId,
+      chatId: item.chatId,
+      userId: item.userId
     });
   });
 });

@@ -5,6 +5,7 @@ import { useChat } from '../../context/ChatContext';
 import "@ui5/webcomponents-icons/dist/paper-plane.js"; // Alternativa
 import "@ui5/webcomponents-icons/dist/add.js";
 import "@ui5/webcomponents-icons/dist/decline.js";
+import { getCurrentUser } from '../../services/chatService';
 
 export function MessageInput({socket, selectedChannelId}) {
   // Estado local para controlar el texto del input
@@ -18,13 +19,15 @@ export function MessageInput({socket, selectedChannelId}) {
     longcontent: "La reunión será a las 3pm",
   });
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!longcontent.trim()) return; // No enviar si está vacío
 
     // ---> 3. LLAMA A LA FUNCIÓN DEL CONTEXTO
-    sendMessage(longcontent);
+    const msgId = await sendMessage(longcontent);
 
-    socket.emit("message", { longcontent: longcontent, chatId: selectedChannelId });
+    const currentUser = getCurrentUser();
+
+    socket.emit("message", { longcontent: longcontent, chatId: selectedChannelId, userId: currentUser.userid, msgId: msgId });
 
     // ---> 4. LIMPIA EL INPUT
     setLongContent("");
