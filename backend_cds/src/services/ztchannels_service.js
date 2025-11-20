@@ -1,5 +1,7 @@
 import Channel from "../models/mongodb/ztchannels.js";
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
+import Message from "../models/mongodb/ztmessages.js";
+import MessageStatus from "../models/mongodb/ztmessages_status.js";
 
 
  // Obtener todos los canales
@@ -18,7 +20,9 @@ export const getAllChannelsService = async (userID) => {
     // 🔹 Extraer IDs de los canales asociados
     const channelIDs = relations.map(r => r.CHANNELID);
 
-    if (channelIDs.length === 0) return [];
+    if (channelIDs.length === 0) {
+      return [];
+    }
 
     // 🔹 Buscar canales activos a los que pertenece
     const channels = await Channel.find({
@@ -29,7 +33,7 @@ export const getAllChannelsService = async (userID) => {
 
     return channels;
   } catch (error) {
-    console.error("Error en getAllChannelsService:", error);
+    console.error("❌ Error en getAllChannelsService:", error);
     throw new Error(error.message || "Error al obtener los canales del usuario");
   }
 };
@@ -126,3 +130,87 @@ export const deleteChannelService = async (id) => {
     throw error;
   }
 };
+
+/**
+ * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
+ * Evita cargar todos los mensajes en el cliente
+ */
+export const getChannelsSummaryService = async (userID) => {
+  try {
+    
+    if (!userID) throw new Error("Falta el parámetro USERID");
+
+    // 1. Obtener canales del usuario (reutilizamos lógica existente)
+    const relations = await ChannelUser.find({
+      USERID: userID,
+      ACTIVED: true,
+      DELETED: false
+    });
+
+    const channelIDs = relations.map(r => r.CHANNELID);
+    
+    if (channelIDs.length === 0) {
+      return [];
+    }
+
+    const channels = await Channel.find({
+      CHANNELID: { $in: channelIDs },
+      ACTIVED: true,
+      DELETED: false
+    }).lean();
+
+    // 2. Para cada canal, obtener último mensaje y conteo de no leídos en paralelo
+    const summaries = await Promise.all(
+      channels.map(async (channel) => {
+        const channelId = channel.CHANNELID;
+
+        // Último mensaje del canal (ordenado por fecha desc)
+        const lastMessage = await Message.findOne({
+          CHANNELID: channelId,
+          DELETED: false
+        })
+          .sort({ REGDATE: -1, REGTIME: -1 })
+          .limit(1)
+          .lean();
+
+        // Conteo de mensajes no leídos (STATUSID = 'SENT') para este usuario en este canal
+        const messagesInChannel = await Message.find({
+          CHANNELID: channelId,
+          DELETED: false
+        }).select('MSGID').lean();
+
+        const msgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
+
+        const unreadCount = await MessageStatus.countDocuments({
+          MSGID: { $in: msgIds },
+          USERID: userID,
+          STATUSID: "SENT"
+        });
+
+        // Conteo de miembros
+        const memberCount = await ChannelUser.countDocuments({
+          CHANNELID: channelId,
+          ACTIVED: true,
+          DELETED: false
+        });
+
+        return {
+          ...channel,
+          lastMessage: lastMessage ? {
+            LONGCONTENT: lastMessage.LONGCONTENT,
+            REGTIME: lastMessage.REGTIME,
+            REGDATE: lastMessage.REGDATE,
+            REGUSER: lastMessage.REGUSER
+          } : null,
+          unreadCount,
+          memberCount
+        };
+      })
+    );
+    return summaries;
+  } catch (error) {
+    console.error("Error en getChannelsSummaryService:", error);
+    throw new Error(error.message || "Error al obtener resumen de canales");
+  }
+};
+

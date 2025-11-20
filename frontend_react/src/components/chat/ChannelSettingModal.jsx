@@ -57,7 +57,6 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
       private: isPrivate,
     };
     
-    console.log('Guardando:', updatedData);
     onClose(); 
   };
   
@@ -66,7 +65,6 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
   // -----------------------------------------------------------------
   const handleDelete = () => {
     if (confirm('¿Estás seguro de que quieres eliminar este canal? Esta acción no se puede deshacer.')) {
-      console.log('Eliminando canal:', channelId);
       onClose();
     }
   };

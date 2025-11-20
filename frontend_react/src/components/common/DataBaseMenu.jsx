@@ -20,7 +20,7 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos, activeDB }) {
   };
 
   const handleActionSelect = (action) => {
-    if (action === 'mondongo') {
+    if (action === 'mongo') {
       if (onSelectMondongo) onSelectMondongo();
     }
     if (action === 'cosmos') {
@@ -47,12 +47,12 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos, activeDB }) {
       >
         <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           
-          {/* Opción 1: Mondongo */}
+          {/* Opción 1: Mongo */}
           <PopoverButton 
             icon="database" 
-            onClick={() => handleActionSelect("mondongo")}
+            onClick={() => handleActionSelect("mongo")}
             style={{ justifyContent: 'start' }}
-            pressed={activeDB === 'mondongo'} // Muestra cuál está activo
+            pressed={activeDB === 'mongo'} // Muestra cuál está activo
           >
             Base de datos Mondongo
           </PopoverButton>

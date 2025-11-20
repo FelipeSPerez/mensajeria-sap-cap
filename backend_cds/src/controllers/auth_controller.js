@@ -1,19 +1,17 @@
 import cds from "@sap/cds";
-
-import { registerUser, loginUser, getCurrentUser } from "../services/auth_service.js";
+import { loginUser } from "../services/auth_service.js";
 
 export default class AuthClass extends cds.ApplicationService {
   init() {
-    this.on("register", (req) => {
-      return registerUser(req.data.user);
-    });
-
-    this.on("login", (req) => {
-      return loginUser(req.data.user);
-    });
-
-    this.on("me", (req) => {
-      return getCurrentUser(req.user.userId);
+    this.on("login", async (req) => {
+      try {
+        const { email, alias } = req.data;
+        const result = await loginUser(email, alias);
+        return JSON.stringify(result);
+      } catch (error) {
+        console.error('❌ Error en login controller:', error.message);
+        req.error(401, error.message);
+      }
     });
 
     return super.init();

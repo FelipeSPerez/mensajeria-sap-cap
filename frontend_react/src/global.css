@@ -43,6 +43,185 @@ ui5-button::part(button) {
   color: #fafafa !important;
 }
 
+/* --- MODAL/DIALOG --- */
+ui5-dialog::part(root) {
+  background: #1e1e1e !important;
+}
+
+ui5-dialog::part(header) {
+  background: #252525 !important;
+}
+
+ui5-dialog::part(content) {
+  background: #1e1e1e !important;
+  color: #fafafa !important;
+}
+
+ui5-dialog::part(footer) {
+  background: #252525 !important;
+}
+
+/* --- POPOVER --- */
+ui5-popover::part(root) {
+  background: #1e1e1e !important;
+  border: 1px solid #444 !important;
+}
+
+ui5-popover::part(content) {
+  background: #1e1e1e !important;
+  color: #fafafa !important;
+}
+
+/* --- TEXTAREA --- */
+ui5-textarea::part(root) {
+  background: #2a2a2a !important;
+  border: 1px solid #555 !important;
+}
+
+ui5-textarea::part(textarea) {
+  color: #fafafa !important;
+  background: #2a2a2a !important;
+}
+
+/* --- SELECT/COMBOBOX --- */
+ui5-select::part(root),
+ui5-combobox::part(root) {
+  background: #2a2a2a !important;
+  border: 1px solid #555 !important;
+}
+
+ui5-select::part(native-select),
+ui5-combobox::part(input) {
+  color: #fafafa !important;
+  background: #2a2a2a !important;
+}
+
+/* --- CHECKBOX --- */
+ui5-checkbox::part(root) {
+  color: #fafafa !important;
+}
+
+/* --- AVATAR --- */
+ui5-avatar {
+  background: #3a3a3a !important;
+}
+
+/* --- OBJECT STATUS --- */
+ui5-object-status {
+  color: inherit !important;
+}
+
+/* --- FORZAR TEMA OSCURO EN TODOS LOS COMPONENTES UI5 --- */
+
+/* Botones - Forzar fondo y colores oscuros */
+ui5-button {
+  --sapButton_Background: #2a2a2a !important;
+  --sapButton_TextColor: #fafafa !important;
+  --sapButton_BorderColor: #444 !important;
+  --sapButton_Hover_Background: #3a3a3a !important;
+  --sapButton_Active_Background: #1a1a1a !important;
+}
+
+ui5-button::part(button) {
+  background: #2a2a2a !important;
+  color: #fafafa !important;
+  border-color: #444 !important;
+}
+
+ui5-button[design="Emphasized"]::part(button) {
+  background: #0a6ed1 !important;
+  color: #fff !important;
+}
+
+ui5-button[design="Transparent"]::part(button) {
+  background: transparent !important;
+  color: #fafafa !important;
+}
+
+ui5-button[design="Negative"]::part(button) {
+  background: #bb0000 !important;
+  color: #fff !important;
+}
+
+/* Dialog - Shadow DOM completo */
+ui5-dialog {
+  --sapGroup_ContentBackground: #1e1e1e !important;
+  --sapList_Background: #1e1e1e !important;
+}
+
+/* Responsive Popover */
+ui5-responsive-popover::part(root) {
+  background: #1e1e1e !important;
+}
+
+ui5-responsive-popover::part(content) {
+  background: #1e1e1e !important;
+}
+
+/* Menu y Menu Items */
+ui5-menu {
+  --sapList_Background: #1e1e1e !important;
+}
+
+ui5-menu-item {
+  --sapList_Background: #1e1e1e !important;
+  --sapList_TextColor: #fafafa !important;
+  --sapList_Hover_Background: #2a2a2a !important;
+}
+
+/* Lista */
+ui5-list {
+  --sapList_Background: #1e1e1e !important;
+  --sapList_BorderColor: #444 !important;
+}
+
+ui5-li,
+ui5-li-custom {
+  --sapList_Background: #1e1e1e !important;
+  --sapList_TextColor: #fafafa !important;
+  --sapList_Hover_Background: #2a2a2a !important;
+}
+
+/* Panel */
+ui5-panel {
+  --sapGroup_TitleBackground: #252525 !important;
+  --sapGroup_ContentBackground: #1e1e1e !important;
+  --sapGroup_BorderColor: #444 !important;
+}
+
+ui5-panel::part(header) {
+  background: #252525 !important;
+}
+
+ui5-panel::part(content) {
+  background: #1e1e1e !important;
+}
+
+/* Toolbar */
+ui5-toolbar {
+  background: #252525 !important;
+}
+
+ui5-toolbar-button::part(button) {
+  background: transparent !important;
+  color: #fafafa !important;
+}
+
+/* Icon */
+ui5-icon {
+  color: #fafafa !important;
+}
+
+/* Aplicar tema oscuro al body y root para asegurar consistencia */
+body {
+  background: #1a1a1a !important;
+  color: #fafafa !important;
+}
+
+#root {
+  background: #1a1a1a !important;
+  color: #fafafa !important;
+}
 @keyframes fadeIn {
   from {
     opacity: 0;

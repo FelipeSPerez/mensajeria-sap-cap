@@ -1,0 +1,180 @@
+import User from '../models/mongodb/ztusers.js';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+
+export const registerUser = async (userData) => {
+    try {
+        // Validar campos requeridos
+        if (!userData.username || !userData.email || !userData.password) {
+            throw new Error('Los campos username, email y password son requeridos');
+        }
+
+        // 🔹 PASO 1: Validar que el usuario existe en la API externa por ALIAS (username) o EMAIL
+        let externalUser = null;
+        
+        // Buscar por ALIAS (username)
+        try {
+            externalUser = await getExternalUserByAlias(userData.username);
+            console.log('✓ Usuario encontrado por alias:', userData.username);
+        } catch (error) {
+            console.log('Usuario no encontrado por alias, intentando por email...');
+        }
+        
+        // Si no se encontró por ALIAS, intentar por EMAIL
+        if (!externalUser) {
+            try {
+                externalUser = await getExternalUserByEmail(userData.email);
+                console.log('✓ Usuario encontrado por email:', userData.email);
+            } catch (error) {
+                console.log('Usuario no encontrado por email');
+            }
+        }
+        
+        if (!externalUser) {
+            throw new Error('Usuario no encontrado en el sistema corporativo. Verifica que el username (alias) o email sean correctos.');
+        }
+        
+        // Verificar que el usuario externo esté activo
+        if (!externalUser.DETAIL_ROW?.ACTIVED || externalUser.DETAIL_ROW?.DELETED) {
+            throw new Error('Usuario inactivo o eliminado en el sistema corporativo');
+        }
+        
+        // 🔹 PASO 2: Verificar si ya tiene credenciales en ZTUSERS local
+        const existingLocalUser = await User.findOne({
+            $or: [
+                { email: externalUser.EMAIL },
+                { username: externalUser.ALIAS },
+                { userid: externalUser.USERID }
+            ]
+        });
+        
+        if (existingLocalUser) {
+            throw new Error('Este usuario ya está registrado. Usa el login.');
+        }
+
+        // 🔹 PASO 3: Hashear la contraseña
+        const saltRounds = 10;
+        const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
+
+        // 🔹 PASO 4: Crear credenciales locales vinculadas al usuario externo
+        const newUser = new User({
+            userid: externalUser.USERID,            // USERID de la API externa (USR00x)
+            username: externalUser.ALIAS,           // ALIAS de la API externa
+            email: externalUser.EMAIL,
+            password: hashedPassword,
+            type: 'user',
+            status: 'activo',
+            cediid: externalUser.CEDIID || null
+        });
+
+        const savedUser = await newUser.save();
+        
+        // 🔹 PASO 5: Combinar datos externos + credenciales locales
+        const userObject = {
+            _id: savedUser._id,
+            USERID: externalUser.USERID,
+            USERNAME: externalUser.USERNAME,
+            EMAIL: externalUser.EMAIL,
+            PHONENUMBER: externalUser.PHONENUMBER,
+            ALIAS: externalUser.ALIAS,
+            CEDIID: externalUser.CEDIID,
+            status: savedUser.status,
+            type: savedUser.type,
+            // NO incluir password
+        };
+        
+        return userObject;
+    } catch (error) {
+        console.error('❌ Error en registro:', error.message);
+        throw error;
+    }
+};
+
+export const loginUser = async (credentials) => {
+    try {
+        // Validar campos requeridos
+        if (!credentials.username || !credentials.password) {
+            throw new Error('Los campos username y password son requeridos');
+        }
+
+        // 🔹 PASO 1: Buscar credenciales locales por username (alias)
+        const localUser = await User.findOne({ username: credentials.username });
+
+        if (!localUser) {
+            throw new Error('Usuario no registrado. Usa el registro primero.');
+        }
+
+        // 🔹 PASO 2: Verificar contraseña
+        const isMatch = await bcrypt.compare(credentials.password, localUser.password);
+        if (!isMatch) {
+            throw new Error('Contraseña incorrecta');
+        }
+
+        // 🔹 PASO 3: Verificar que el usuario esté activo localmente
+        if (localUser.status !== 'activo') {
+            throw new Error('Usuario inactivo');
+        }
+
+        // 🔹 PASO 4: Obtener datos actualizados de la API externa por ALIAS
+        let externalUser = null;
+        try {
+            externalUser = await getExternalUserByAlias(localUser.username);
+            
+            // Verificar que sigue activo en la API externa
+            if (!externalUser.DETAIL_ROW?.ACTIVED || externalUser.DETAIL_ROW?.DELETED) {
+                throw new Error('Usuario desactivado en el sistema corporativo');
+            }
+        } catch (error) {
+            console.warn('⚠️ No se pudieron obtener datos externos, usando datos locales');
+        }
+
+        // 🔹 PASO 5: Generar token JWT
+        const token = jwt.sign(
+            { 
+                userid: localUser.userid,                          // USERID de gadev (USR00x)
+                userId: externalUser?.USERID || localUser.userid,   // Compatibilidad
+                username: externalUser?.USERNAME || localUser.username,
+                alias: externalUser?.ALIAS || localUser.username,
+                type: localUser.type,
+                email: externalUser?.EMAIL || localUser.email
+            },
+            process.env.JWT_SECRET || 'tu_clave_secreta',
+            { expiresIn: '24h' }
+        );
+
+        // 🔹 PASO 6: Combinar datos externos + locales
+        const userResponse = {
+            USERID: externalUser?.USERID || localUser.userid,
+            USERNAME: externalUser?.USERNAME || localUser.username,
+            EMAIL: externalUser?.EMAIL || localUser.email,
+            PHONENUMBER: externalUser?.PHONENUMBER,
+            ALIAS: externalUser?.ALIAS || localUser.username,
+            CEDIID: externalUser?.CEDIID || localUser.cediid,
+            status: localUser.status,
+            type: localUser.type,
+            _id: localUser._id
+        };
+
+        return { token, user: userResponse };
+    } catch (error) {
+        console.error('❌ Error en login:', error.message);
+        throw error;
+    }
+};
+
+export const getCurrentUser = async (userId) => {
+    try {
+        const user = await User.findById(userId)
+            .select('-password -__v') // Excluir campos sensibles
+            .populate('blocked_users', 'username email'); // Poblar usuarios bloqueados
+
+        if (!user) {
+            throw new Error('Usuario no encontrado');
+        }
+
+        return user;
+    } catch (error) {
+        console.error('Error obteniendo usuario actual:', error.message);
+        throw error;
+    }
+};

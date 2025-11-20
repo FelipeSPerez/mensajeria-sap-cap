@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   Bar,
@@ -11,17 +11,56 @@ import {
   TextArea
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent } from '@ui5/webcomponents-react';
+import { getCurrentUser, updateExternalUser } from '../../services/chatService';
 
 const EditProfileModal = ({ open, onClose }) => {
-  // Estado para el formulario (debería venir del Context)
-  const [username, setUsername] = useState('Tú');
-  const [email, setEmail] = useState('currentUser@empresa.com');
-  const [phone, setPhone] = useState('+1 (555) 123-4567');
-  const [bio, setBio] = useState('Descripción del perfil aquí...');
+  // Estado para el formulario
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [alias, setAlias] = useState('');
+  const [userid, setUserid] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSave = () => {
-    // Lógica para guardar...
-    onClose();
+  // Cargar datos del usuario cuando se abre el modal - SIEMPRE FRESCO
+  useEffect(() => {
+    if (open) {
+      const user = getCurrentUser(); // Leer AQUÍ para obtener datos actualizados
+      if (user) {
+        setUsername(user.username || '');
+        setEmail(user.email || '');
+        setPhone(user.phone || '');
+        setAlias(user.alias || '');
+        setUserid(user.userid || '');
+        setError('');
+      }
+    }
+  }, [open]);
+
+  const handleSave = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      
+      const updatedUser = await updateExternalUser(userid, {
+        username,
+        alias,
+        phone
+      });
+      
+      console.log('Perfil actualizado exitosamente');
+      alert('Perfil actualizado exitosamente');
+      
+      onClose();
+      
+    } catch (err) {
+      console.error('❌ Error al guardar perfil:', err);
+      setError(err.message || 'Error al actualizar el perfil');
+      alert('❌ Error al actualizar el perfil: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -34,11 +73,11 @@ const EditProfileModal = ({ open, onClose }) => {
           design="Footer"
           endContent={
             <>
-              <Button design="Transparent" onClick={onClose}>
+              <Button design="Transparent" onClick={onClose} disabled={loading}>
                 Cancelar
               </Button>
-              <Button icon="save" design="Emphasized" onClick={handleSave}>
-                Guardar Cambios
+              <Button icon="save" design="Emphasized" onClick={handleSave} disabled={loading}>
+                {loading ? 'Guardando...' : 'Guardar Cambios'}
               </Button>
             </>
           }
@@ -48,45 +87,55 @@ const EditProfileModal = ({ open, onClose }) => {
       {/* Usamos Tailwind para el padding y anchos */}
       <div className="p-6 space-y-5" style={{ width: '450px' }}>
 
-        {/* Sección de Avatar con ícono de cámara */}
-        <FlexBox direction={FlexBoxDirection.Column} justifyContent={FlexBoxJustifyContent.Center} className="items-center space-y-2">
-          {/* Contenedor relativo para superponer el botón */}
-          <div className="relative">
-            <Avatar size="XL" shape="Circle" icon="person-placeholder" />
-            <Button 
-              icon="camera" 
-              design="Default" 
-              className="absolute bottom-1 right-1"
-              style={{ borderRadius: '50%' }}
-            />
+        {error && (
+          <div className="p-3 bg-red-900/20 border border-red-500 rounded text-red-200">
+            {error}
           </div>
-          <Text className="text-zinc-400">Haz clic en el ícono de cámara para cambiar tu avatar</Text>
+        )}
+
+        {/* Sección de Avatar */}
+        <FlexBox direction={FlexBoxDirection.Column} justifyContent={FlexBoxJustifyContent.Center} className="items-center space-y-2">
+          <Avatar size="XL" shape="Circle" icon="person-placeholder" />
+          <Text className="text-zinc-400 text-sm">ID: {userid}</Text>
         </FlexBox>
 
         {/* Formulario */}
         <FlexBox direction={FlexBoxDirection.Column} className="space-y-4">
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Nombre de usuario</Label>
-            <Input value={username} onInput={(e) => setUsername(e.target.value)} />
+            <Input 
+              value={username} 
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
+            />
+          </FlexBox>
+
+          <FlexBox direction={FlexBoxDirection.Column}>
+            <Label>Alias</Label>
+            <Input 
+              value={alias} 
+              disabled
+              readonly
+            />
           </FlexBox>
 
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Email</Label>
-            <Input type="Email" value={email} onInput={(e) => setEmail(e.target.value)} />
+            <Input 
+              type="Email" 
+              value={email} 
+              disabled
+              readonly
+            />
           </FlexBox>
 
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Teléfono</Label>
-            <Input type="Tel" value={phone} onInput={(e) => setPhone(e.target.value)} />
-          </FlexBox>
-
-          <FlexBox direction={FlexBoxDirection.Column}>
-            <Label>Biografía</Label>
-            <TextArea
-              value={bio}
-              onInput={(e) => setBio(e.target.value)}
-              placeholder="Descripción del perfil aquí..."
-              style={{ width: '100%', minHeight: '80px' }}
+            <Input 
+              type="Tel" 
+              value={phone} 
+              onChange={(e) => setPhone(e.target.value)}
+              disabled={loading}
             />
           </FlexBox>
         </FlexBox>

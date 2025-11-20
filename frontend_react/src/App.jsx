@@ -58,8 +58,8 @@ function App() {
   const handleOpenMembersForChannel = (channelId) => { selectChannel(channelId); setIsMembersModalOpen(true); };
 
   // ... (Handlers de la DB, si los tienes) ...
-  const [activeDB, setActiveDB] = useState('mondongo');
-  const handleSelectMondongo = () => setActiveDB('mondongo');
+  const [activeDB, setActiveDB] = useState('mongo');
+  const handleSelectMondongo = () => setActiveDB('mongo');
   const handleSelectCosmos = () => setActiveDB('cosmos');
 
 
@@ -74,7 +74,6 @@ function App() {
 
   const receiveMessage = (message) => {
     //if ((message.chatId = selectedChannelId)) {
-    console.log(message.longcontent);
     recibirMessage(message.longcontent, message.chatId)
     //sendMessage(message.longcontent);
   };
