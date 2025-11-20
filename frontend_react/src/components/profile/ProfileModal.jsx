@@ -1,5 +1,5 @@
 // src/components/profile/ProfileModal.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   Bar,
@@ -11,29 +11,58 @@ import {
   Icon
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
+import { getCurrentUser, logout } from '../../services/chatService';
 
 // Importa el segundo modal
 import EditProfileModal from './EditProfileModal';
 
 const ProfileModal = ({ open, onClose }) => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  const user = {
-    name: 'Tú',
-    email: 'currentUser@empresa.com',
-    phone: '+1 (555) 123-4567',
-    id: 'currentUser',
-    memberSince: '14 de enero de 2024'
-  };
+  const [user, setUser] = useState(null);
+  
+  // Cargar usuario cada vez que se abre el modal
+  useEffect(() => {
+    if (open) {
+      const currentUser = getCurrentUser() || {
+        userid: 'N/A',
+        username: 'Usuario',
+        email: 'usuario@example.com',
+        phone: 'N/A',
+        alias: 'N/A'
+      };
+      setUser(currentUser);
+    }
+  }, [open]);
 
   const handleEditClick = () => {
     onClose(); 
     setIsEditModalOpen(true); 
   };
+  
+  const handleEditModalClose = () => {
+    setIsEditModalOpen(false);
+    // Recargar datos del usuario después de editar
+    const updatedUser = getCurrentUser();
+    if (updatedUser) {
+      setUser(updatedUser);
+    }
+  };
 
   const handleClose = () => {
     onClose();
   };
+  
+  const handleLogout = () => {
+    if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+      logout();
+      window.location.reload(); // Recargar para volver al login
+    }
+  };
+
+  // No renderizar hasta que tengamos el usuario
+  if (!user) {
+    return null;
+  }
 
   return (
     <>
@@ -46,6 +75,9 @@ const ProfileModal = ({ open, onClose }) => {
             design="Footer"
             endContent={
               <FlexBox className="gap-2">
+                <Button design="Negative" onClick={handleLogout}>
+                  Cerrar Sesión
+                </Button>
                 <Button design="Transparent" onClick={handleClose}>
                   Cerrar
                 </Button>
@@ -67,7 +99,7 @@ const ProfileModal = ({ open, onClose }) => {
             className="space-y-3"
           >
             <Avatar size="XL" shape="Circle" icon="person-placeholder" />
-            <Title level="H3">{user.name}</Title>
+            <Title level="H3">{user.username || user.alias || 'Usuario'}</Title>
             <FlexBox className="gap-2">
               <ObjectStatus state="Positive">Activo</ObjectStatus>
               <ObjectStatus state="Indication01">Disponible</ObjectStatus>
@@ -77,8 +109,12 @@ const ProfileModal = ({ open, onClose }) => {
           {/* Sección de Información */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
-              <Icon name="id-card" style={{ color: '#60a5fa', minWidth: '20px' }} />
-              <Text>ID de Usuario: <span className="font-bold text-white ml-1">{user.id}</span></Text>
+              <Icon name="badge" style={{ color: '#60a5fa', minWidth: '20px' }} />
+              <Text>ID de Usuario: <span className="font-bold text-white ml-1">{user.userid}</span></Text>
+            </div>
+            <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
+              <Icon name="user-edit" style={{ color: '#60a5fa', minWidth: '20px' }} />
+              <Text>Alias: <span className="font-bold text-white ml-1">{user.alias}</span></Text>
             </div>
             <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
               <Icon name="email" style={{ color: '#60a5fa', minWidth: '20px' }} />
@@ -86,11 +122,7 @@ const ProfileModal = ({ open, onClose }) => {
             </div>
             <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
               <Icon name="phone" style={{ color: '#60a5fa', minWidth: '20px' }} />
-              <Text>Teléfono: <span className="font-bold text-white ml-1">{user.phone}</span></Text>
-            </div>
-            <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
-              <Icon name="calendar" style={{ color: '#60a5fa', minWidth: '20px' }} />
-              <Text>Miembro desde: <span className="font-bold text-white ml-1">{user.memberSince}</span></Text>
+              <Text>Teléfono: <span className="font-bold text-white ml-1">{user.phone || 'N/A'}</span></Text>
             </div>
           </div>
 
@@ -103,10 +135,6 @@ const ProfileModal = ({ open, onClose }) => {
               Ponemos "En línea" DENTRO del ObjectStatus.
             */}
             <ObjectStatus state="Positive">En línea</ObjectStatus>
-            
-            <Text className="text-zinc-400 text-sm mt-2">
-              Última actividad: Hace 2 minutos
-            </Text>
           </FlexBox>
 
         </div>
@@ -114,7 +142,7 @@ const ProfileModal = ({ open, onClose }) => {
       
       <EditProfileModal 
         open={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
+        onClose={handleEditModalClose}
       />
     </>
   );

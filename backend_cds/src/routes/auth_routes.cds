@@ -1,10 +1,9 @@
-using {zt} from '../models/ztmodels';
-
 @impl: 'src/controllers/auth_controller.js'
 
-service AuthRoutes @(path: '/api/auth') {
-    entity user as projection on zt.Users;
-    action   register(user : user) returns {};
-    action   login(user : user)    returns {};
-    function me()                  returns {};
+service AuthRoutes @(path: '/api/v1/auth') {
+    
+    action login(
+        email: String,
+        alias: String
+    ) returns String;
 }

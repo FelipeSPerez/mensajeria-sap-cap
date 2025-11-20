@@ -12,32 +12,42 @@ import {
   ListItemStandard 
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxAlignItems } from '@ui5/webcomponents-react';
-
-const mockMembers = [
-  { id: '1', name: 'Ana García', initials: 'AG' },
-  { id: '2', name: 'Carlos López', initials: 'CL' },
-  { id: '3', name: 'María Rodríguez', initials: 'MR' },
-  { id: '4', name: 'Javier Fernández', initials: 'JF' },
-];
+import { useChat } from '../../context/ChatContext';
 
 const CreateChannelModal = ({ open, onClose }) => {
+  const { users, currentUserId, createChannel } = useChat();
+  
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleCreate = () => {
-    console.log('Creando canal:', { 
-      channelName, 
-      description, 
-      members: selectedMembers 
-    });
-    
-    setChannelName('');
-    setDescription('');
-    setSelectedMembers([]);
-    setSearchTerm('');
-    onClose();
+  const handleCreate = async () => {
+    try {
+      setLoading(true);
+      console.log('Creando canal:', { 
+        channelName, 
+        description, 
+        members: selectedMembers 
+      });
+      
+      await createChannel(channelName, description, selectedMembers);
+      
+      // Limpiar formulario
+      setChannelName('');
+      setDescription('');
+      setSelectedMembers([]);
+      setSearchTerm('');
+      
+      alert('✅ Canal creado exitosamente');
+      onClose();
+    } catch (err) {
+      console.error('❌ Error al crear canal:', err);
+      alert('❌ Error al crear canal: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancel = () => {
@@ -60,9 +70,18 @@ const CreateChannelModal = ({ open, onClose }) => {
     }
   };
 
-  const filteredMembers = mockMembers.filter(member =>
-    member.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filtrar usuarios reales por USERNAME (excluir usuario actual)
+  const filteredMembers = users
+    .filter(user => user.USERID !== currentUserId)
+    .filter(user =>
+      user.USERNAME.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .map(user => ({
+      id: user.USERID,
+      name: user.USERNAME,
+      alias: user.ALIAS,
+      initials: user.USERNAME.substring(0, 2).toUpperCase()
+    }));
 
   return (
     <Dialog
@@ -80,9 +99,9 @@ const CreateChannelModal = ({ open, onClose }) => {
               <Button 
                 design="Emphasized" 
                 onClick={handleCreate}
-                disabled={!channelName.trim()}
+                disabled={!channelName.trim() || loading}
               >
-                Crear canal
+                {loading ? 'Creando...' : 'Crear canal'}
               </Button>
             </>
           }
@@ -144,6 +163,7 @@ const CreateChannelModal = ({ open, onClose }) => {
                       data-id={member.id}
                       image={<Avatar size="S" initials={member.initials} />}
                       description={member.name}
+                      additionalText={`@${member.alias}`}
                       selected={selectedMembers.includes(member.id)}
                     />
                   ))

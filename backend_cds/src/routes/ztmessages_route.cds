@@ -21,4 +21,17 @@ service MessagesRoutes @(path: '/api/v1/messages') {
     ) returns String;
     
     action deleteMessage() returns String;
+
+    action markMessagesRead(
+        READ_RECEIPTS: array of {
+            MSGID: String;
+            USERID: String;
+        }
+    ) returns String;
+
+    action getAllMessageStatus() returns String;
+
+    action getMessagesByChannel(
+        CHANNELID: String
+    ) returns String;
 }

@@ -2,11 +2,30 @@ import cds from "@sap/cds";
 
 import {
   addUserToChannelService,
-  removeUserFromChannelService
+  removeUserFromChannelService,
+  getChannelMembersService
 } from "../services/ztchannels_users_service.js";
 
 export default class ChannelsUsersClass extends cds.ApplicationService {
   init() {
+    /** 🟢 Obtener miembros de un canal */
+    this.on("getChannelMembers", async (req) => {
+      try {
+        const { CHANNELID } = req.data;
+        
+        if (!CHANNELID) {
+          req.error(400, "Falta el parámetro CHANNELID");
+          return;
+        }
+        
+        const members = await getChannelMembersService(CHANNELID);
+        return JSON.stringify(members);
+      } catch (error) {
+        console.error("❌ Error en getChannelMembers:", error);
+        req.error(500, error.message);
+      }
+    });
+
     /** 🟢 Agregar usuario a canal */
     this.on("addUserToChannel", async (req) => {
       try {

@@ -16,7 +16,7 @@ export default async (o) => {
 
     // 🚀 Ruta REST directa (puede servir como healthcheck o proxy)
     app.get("/api/v1", (req, res) => {
-      res.json({ message: "✅ CDS + Mongo API en ejecución correctamente" });
+      res.json({ message: "API REST en ejecución correctamente" });
     });
 
     // Monta CDS

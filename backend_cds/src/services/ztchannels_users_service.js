@@ -1,8 +1,35 @@
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
 
+/**
+ * 🟢 Obtener miembros de un canal
+ */
+export const getChannelMembersService = async (channelID) => {
+  try {
+    if (!channelID) {
+      throw new Error("Falta el parámetro CHANNELID");
+    }
 
- //Agregar usuario a canal
- 
+    const members = await ChannelUser.find({
+      CHANNELID: channelID,
+      ACTIVED: true,
+      DELETED: false
+    });
+
+    // Retornar solo los USERID
+    return members.map(m => ({
+      USERID: m.USERID,
+      REGDATE: m.REGDATE,
+      REGTIME: m.REGTIME
+    }));
+  } catch (error) {
+    console.error("❌ Error en getChannelMembersService:", error);
+    throw new Error(error.message);
+  }
+};
+
+/**
+ * Agregar usuario a canal
+ */
 export const addUserToChannelService = async (channelID, userID, regUser) => {
   try {
     if (!channelID || !userID || !regUser) {

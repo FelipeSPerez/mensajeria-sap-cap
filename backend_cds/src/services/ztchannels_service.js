@@ -6,6 +6,8 @@ import ChannelUser from "../models/mongodb/ztchannels_users.js";
 
 export const getAllChannelsService = async (userID) => {
   try {
+    console.log('🔍 getAllChannelsService - buscando canales para:', userID);
+    
     if (!userID) throw new Error("Falta el parámetro USERID");
 
     // 🔹 Buscar las relaciones del usuario
@@ -15,10 +17,15 @@ export const getAllChannelsService = async (userID) => {
       DELETED: false
     });
 
+    console.log(`📋 Relaciones encontradas: ${relations.length}`);
+
     // 🔹 Extraer IDs de los canales asociados
     const channelIDs = relations.map(r => r.CHANNELID);
 
-    if (channelIDs.length === 0) return [];
+    if (channelIDs.length === 0) {
+      console.log('⚠️ Usuario no pertenece a ningún canal');
+      return [];
+    }
 
     // 🔹 Buscar canales activos a los que pertenece
     const channels = await Channel.find({
@@ -27,9 +34,10 @@ export const getAllChannelsService = async (userID) => {
       DELETED: false
     });
 
+    console.log(`✅ Canales encontrados: ${channels.length}`);
     return channels;
   } catch (error) {
-    console.error("Error en getAllChannelsService:", error);
+    console.error("❌ Error en getAllChannelsService:", error);
     throw new Error(error.message || "Error al obtener los canales del usuario");
   }
 };

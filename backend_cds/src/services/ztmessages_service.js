@@ -15,6 +15,27 @@ export const getAllMessagesService = async () => {
 };
 
 /**
+ * 🟢 Obtener mensajes de un canal específico
+ */
+export const getMessagesByChannelService = async (channelId) => {
+  try {
+    if (!channelId) {
+      throw new Error("Falta el parámetro CHANNELID");
+    }
+
+    const messages = await Message.find({ 
+      CHANNELID: channelId,
+      DELETED: false 
+    }).sort({ REGDATE: 1, REGTIME: 1 }); // Ordenar cronológicamente
+
+    return messages;
+  } catch (error) {
+    console.error(`Error en servicio (getMessagesByChannel): ${error.message}`);
+    throw new Error("Error al obtener mensajes del canal");
+  }
+};
+
+/**
  * 🟢 Crear mensaje y guardar relación en ZTMESSAGES_USERS
  */
 export const createMessageService = async (data, userID) => {

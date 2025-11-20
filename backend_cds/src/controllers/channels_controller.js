@@ -19,10 +19,11 @@ export default class ChannelsClass extends cds.ApplicationService {
     //Obtener todos los canales
     this.on("getAllChannels", async (req) => {
       try {
-        const userID =
-          req?.query?.USERID ||
-          req?.data?.USERID ||
-          req?._queryOptions?.USERID;
+        // En CDS, los parámetros vienen en req.data para actions
+        const userID = req.data?.USERID;
+
+        console.log('📥 getAllChannels - USERID recibido:', userID);
+        console.log('📥 req.data completo:', req.data);
 
         if (!userID) {
           req.error(400, "Falta el parámetro USERID");
@@ -30,9 +31,9 @@ export default class ChannelsClass extends cds.ApplicationService {
         }
 
         const channels = await getAllChannelsService(userID);
-        return channels;
+        return JSON.stringify(channels);
       } catch (error) {
-        console.error(" Error en controlador getAllChannels:", error);
+        console.error("❌ Error en controlador getAllChannels:", error);
         req.error(500, error.message);
       }
     });
