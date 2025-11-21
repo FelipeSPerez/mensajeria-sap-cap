@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useChat } from "../../context/ChatContext";
+import * as chatService from "../../services/chatService";
 import "@ui5/webcomponents/dist/Button.js";
 import "@ui5/webcomponents/dist/Icon.js";
 import "@ui5/webcomponents/dist/TabContainer.js";
@@ -14,17 +16,29 @@ const NotificationBell = () => {
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
 
-  const notifications = {
-    all: [
-      { id: 1, title: "Actualización completada", message: "El sistema se actualizó correctamente.", time: "hace 2 min", type: "system" },
-      { id: 2, title: "Nuevo mensaje", message: "Juan te ha enviado un mensaje.", time: "hace 10 min", type: "message" },
-      { id: 3, title: "Reinicio programado", message: "El servidor se reiniciará mañana.", time: "hace 1 hora", type: "system" },
-      { id: 4, title: "Aviso de mantenimiento", message: "Se realizará mantenimiento el domingo.", time: "hace 2 horas", type: "system" },
-    ],
-  };
+  // Conectar con ChatContext para obtener resumen de canales
+  const { channelsForSidebar, selectChannel } = useChat();
 
-  const systemNotifications = notifications.all.filter((n) => n.type === "system");
-  const messageNotifications = notifications.all.filter((n) => n.type === "message");
+  // Generar lista de notificaciones a partir del resumen de canales
+  const notifications = useMemo(() => {
+    const all = (channelsForSidebar || []).map((c) => ({
+      id: c.id,
+      title: c.channelname,
+      message: c.lastMessage || "",
+      time: c.timestamp || "",
+      unreadCount: c.unreadCount || 0,
+      type: c.id && c.id.startsWith("system_") ? "system" : "message",
+      channelId: c.id,
+    }));
+
+    return {
+      all,
+      system: all.filter((n) => n.type === "system"),
+      message: all.filter((n) => n.type === "message"),
+    };
+  }, [channelsForSidebar]);
+
+  const unreadTotal = useMemo(() => notifications.all.reduce((s, n) => s + (n.unreadCount || 0), 0), [notifications]);
 
   // 🔹 Configurar el listener del botón
   useEffect(() => {
@@ -115,14 +129,14 @@ const NotificationBell = () => {
       {open &&
         createPortal(
           <div
-            ref={panelRef}
+              ref={panelRef}
             style={{
               position: "fixed",
               top: `${position.top}px`,
               right: `${position.right}px`,
               width: "420px",
-              backgroundColor: "white",
-              border: "1px solid #e5e7eb",
+                    backgroundColor: "white",
+                    border: "1px solid #e5e7eb",
               borderRadius: "12px",
               boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
               zIndex: 9999,
@@ -140,7 +154,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="all" text="Todas">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {[...notifications.all].reverse().map((n) => ( // ← Reversión aquí
+                    {[...notifications.all].reverse().map((n) => (
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -148,6 +162,21 @@ const NotificationBell = () => {
                         style={{
                           padding: "14px 16px",
                           borderBottom: "1px solid #f3f4f6",
+                        }}
+                        onClick={async () => {
+                          // Al hacer click en la notificación, seleccionamos el canal
+                          if (n.channelId) {
+                            setOpen(false);
+                            await selectChannel(n.channelId);
+                            // Intentar marcar mensajes como leídos en backend
+                            try {
+                              const msgs = await chatService.getMessagesByChannel(n.channelId);
+                              const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
+                              if (ids.length > 0) await chatService.markMessagesAsRead(ids);
+                            } catch (err) {
+                              console.error('Error marcando mensajes leídos:', err);
+                            }
+                          }
                         }}
                       >
                         {n.title}
@@ -160,7 +189,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="system" text="Sistema">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {[...systemNotifications].reverse().map((n) => ( // ← Reversión aquí
+                    {[...notifications.system].reverse().map((n) => (
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -180,7 +209,7 @@ const NotificationBell = () => {
               <ui5-tab data-key="message" text="Mensajes">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
                   <ui5-list>
-                    {[...messageNotifications].reverse().map((n) => ( // ← Reversión aquí
+                    {[...notifications.message].reverse().map((n) => (
                       <ui5-li
                         key={n.id}
                         description={n.time}
@@ -188,6 +217,19 @@ const NotificationBell = () => {
                         style={{
                           padding: "14px 16px",
                           borderBottom: "1px solid #f3f4f6",
+                        }}
+                        onClick={async () => {
+                          if (n.channelId) {
+                            setOpen(false);
+                            await selectChannel(n.channelId);
+                            try {
+                              const msgs = await chatService.getMessagesByChannel(n.channelId);
+                              const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
+                              if (ids.length > 0) await chatService.markMessagesAsRead(ids);
+                            } catch (err) {
+                              console.error('Error marcando mensajes leídos:', err);
+                            }
+                          }
                         }}
                       >
                         {n.title}
