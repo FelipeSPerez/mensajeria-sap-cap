@@ -38,7 +38,7 @@ const NotificationBell = () => {
     };
   }, [channelsForSidebar]);
 
-  const unreadTotal = useMemo(() => notifications.all.reduce((s, n) => s + (n.unreadCount || 0), 0), [notifications]);
+//  const unreadTotal = useMemo(() => notifications.all.reduce((s, n) => s + (n.unreadCount || 0), 0), [notifications]);
 
   // 🔹 Configurar el listener del botón
   useEffect(() => {
