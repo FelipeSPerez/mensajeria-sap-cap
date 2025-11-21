@@ -1,7 +1,8 @@
 import React from "react";
-import { Bar, FlexBox, FlexBoxDirection } from "@ui5/webcomponents-react"; // ✅ import correcto
+import { Bar, FlexBox, FlexBoxDirection } from "@ui5/webcomponents-react"; //  import correcto
 import DatabaseMenu from "../common/DataBaseMenu";
-import NotificationBell from "../common/NotificationPanel"; // ✅ usa el nuevo componente funcional
+import NotificationBell from "../common/NotificationPanel"; //  usa el nuevo componente funcional
+import { PermissionBtn } from "../common/PermissionButton";
 
 const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
   return (
@@ -11,6 +12,7 @@ const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
       endContent={
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <FlexBox direction={FlexBoxDirection.Row}>
+            <PermissionBtn/>
             <NotificationBell/>
           </FlexBox>
 

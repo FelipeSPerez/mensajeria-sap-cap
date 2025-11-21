@@ -1,6 +1,6 @@
 // src/App.jsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 // (El resto de tus imports)
 import MainLayout from './components/layout/MainLayout';
 import Sidebar from './components/layout/Sidebar';
@@ -14,13 +14,17 @@ import CreateChannelModal from './components/chat/CreateChannelModal';
 import ChannelSettingsModal from './components/chat/ChannelSettingModal';
 import ViewMembersModal from './components/chat/ViewMembersModal';
 import { useChat } from './context/ChatContext';
+import NotificationPop from "./components/common/NotificationPop";
 
 import io from "socket.io-client";
 import { getCurrentUser, updateMessage } from './services/chatService';
 
+
+
 const socket = io("http://localhost:3001");
 
 function App() {
+  const [notification, setNotification] = useState(null);
   // --- ESTADOS ---
   const [search, setSearch] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -67,7 +71,9 @@ function App() {
     const user = getCurrentUser();
     if (user.userid != message.userId) {
       console.log(message.msgId)
-      recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId)
+      recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId);
+      NotificationPop("Nuevo mensaje recibido:",
+      message.longcontent);
     }
   };
 

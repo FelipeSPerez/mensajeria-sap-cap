@@ -31,7 +31,7 @@ export default class ChannelsClass extends cds.ApplicationService {
         const channels = await getAllChannelsService(userID);
         return JSON.stringify(channels);
       } catch (error) {
-        console.error("❌ Error en controlador getAllChannels:", error);
+        console.error(" Error en controlador getAllChannels:", error);
         req.error(500, error.message);
       }
     });
