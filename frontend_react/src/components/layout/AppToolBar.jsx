@@ -12,8 +12,10 @@ const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
       endContent={
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <FlexBox direction={FlexBoxDirection.Row}>
-            <PermissionBtn/>
-            <NotificationBell/>
+            {Notification.permission !== "granted" && (
+              <PermissionBtn />
+            )}
+            <NotificationBell />
           </FlexBox>
 
           <DatabaseMenu
