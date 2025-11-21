@@ -40,7 +40,7 @@ export const ChatProvider = ({ children }) => {
     const initializeApp = async () => {
       try {
         setIsLoading(true);
-        
+
         // Verificar autenticación (token de .env.local se inyecta automáticamente)
         const user = chatService.getCurrentUser();
         if (user) {
@@ -53,10 +53,10 @@ export const ChatProvider = ({ children }) => {
           chatService.getChannelsSummary(),
           chatService.getAllExternalUsers()
         ]);
-        
+
         setChannelsSummary(channelsSummaryData || []);
         setUsers(usersData || []);
-        
+
         // Extraer canales básicos del resumen (para compatibilidad)
         const channelsData = channelsSummaryData.map(cs => ({
           CHANNELID: cs.CHANNELID,
@@ -73,15 +73,15 @@ export const ChatProvider = ({ children }) => {
         // Cargar miembros y mensajes solo si hay canales
         if (channelsData?.length > 0) {
           // Cargar miembros de todos los canales en paralelo
-          const allMembersPromises = channelsData.map(channel => 
+          const allMembersPromises = channelsData.map(channel =>
             chatService.getChannelMembers(channel.CHANNELID)
           );
           const allMembersResults = await Promise.all(allMembersPromises);
-          
+
           // Combinar todos los miembros en un solo array
           const allMembers = allMembersResults.flat();
           setChannelUsers(allMembers || []);
-          
+
           // Cargar mensajes del primer canal para la vista de chat
           const firstChannelId = channelsData[0].CHANNELID;
           const messagesData = await chatService.getMessagesByChannel(firstChannelId);
@@ -118,7 +118,7 @@ export const ChatProvider = ({ children }) => {
   // 🚀 OPTIMIZADO: Selector para la BARRA LATERAL usando resumen del backend
   const channelsForSidebar = useMemo(() => {
     if (!currentUserId) return [];
-    
+
     // El resumen ya viene filtrado por usuario desde el backend
     return channelsSummary.map((summary) => ({
       id: summary.CHANNELID,
@@ -219,7 +219,7 @@ export const ChatProvider = ({ children }) => {
       try {
         // Enviar mensaje al backend (incluye REGUSER del token JWT)
         const newMsg = await chatService.createMessage(selectedChannelId, text);
-        
+
         // Agregar mensaje al estado local inmediatamente
         setMessages((prev) => [...prev, newMsg]);
 
@@ -260,12 +260,12 @@ export const ChatProvider = ({ children }) => {
           description: description || '',
           creatorId: currentUserId
         });
-        
+
         console.log('Canal creado exitosamente');
-        
+
         // Agregar miembros al canal (creador + seleccionados)
         const allMemberIds = [currentUserId, ...memberIds.filter(id => id !== currentUserId)];
-        
+
         for (const memberId of allMemberIds) {
           try {
             await chatService.addUserToChannel(newChannel.CHANNELID, memberId);
@@ -273,11 +273,11 @@ export const ChatProvider = ({ children }) => {
             console.error(`Error agregando miembro ${memberId}:`, err);
           }
         }
-        
+
         // Recargar resumen optimizado en lugar de cargar todo
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
-        
+
         // Extraer canales básicos del resumen
         const updatedChannels = updatedSummary.map(cs => ({
           CHANNELID: cs.CHANNELID,
@@ -290,17 +290,17 @@ export const ChatProvider = ({ children }) => {
           DELETED: cs.DELETED
         }));
         setChannels(updatedChannels || []);
-        
+
         // Recargar miembros del nuevo canal
         const updatedMembers = await chatService.getChannelMembers(newChannel.CHANNELID);
         setChannelUsers((prev) => {
           const filtered = prev.filter(cu => cu.CHANNELID !== newChannel.CHANNELID);
           return [...filtered, ...(updatedMembers || [])];
         });
-        
+
         // Seleccionar el nuevo canal automáticamente
         setSelectedChannelId(newChannel.CHANNELID);
-        
+
         return newChannel;
       } catch (err) {
         console.error('❌ Error al crear canal:', err);
@@ -318,7 +318,7 @@ export const ChatProvider = ({ children }) => {
       try {
         // Llamar al servicio para actualizar en backend
         const updatedMsg = await chatService.updateMessage(msgId, newText);
-        
+
         // Actualizar estado local con los datos del backend
         setMessages((prevMessages) =>
           prevMessages.map((msg) => {
@@ -342,6 +342,27 @@ export const ChatProvider = ({ children }) => {
     [currentUserId]
   );
 
+  const deleteMessage = useCallback(
+  async (msgId) => {
+    if (!msgId) return;
+
+    try {
+      // Llamar al backend
+      const result = await chatService.deleteMessage(msgId);
+
+      // Actualizar estado local filtrando el mensaje eliminado
+      setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
+
+      return result;
+
+    } catch (err) {
+      console.error("❌ Error al eliminar mensaje:", err);
+    }
+  },
+  []
+);
+
+
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(
     () => ({
@@ -357,6 +378,7 @@ export const ChatProvider = ({ children }) => {
       selectChannel,
       sendMessage,
       recibirMessage,
+      deleteMessage
     }),
     [
       channelsForSidebar,
@@ -371,6 +393,7 @@ export const ChatProvider = ({ children }) => {
       updateMessage,
       sendMessage,
       recibirMessage,
+      deleteMessage
     ]
   );
 
@@ -384,8 +407,8 @@ export const ChatProvider = ({ children }) => {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <p className="text-red-500 mb-4">Error: {error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="px-4 py-2 bg-blue-500 text-white rounded"
           >
             Reintentar

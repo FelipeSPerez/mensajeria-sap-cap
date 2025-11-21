@@ -9,6 +9,9 @@ import {
 // (Asegúrate de que Assets.js esté en main.jsx)
 import '@ui5/webcomponents-icons/dist/show.js';
 import '@ui5/webcomponents-icons/dist/edit.js';
+import '@ui5/webcomponents-icons/dist/delete.js';
+import '@ui5/webcomponents-icons/dist/delete.js';
+
 
 /*
  * Este componente es AHORA el Popover, basado en tu ButtonChannel.jsx
@@ -20,8 +23,9 @@ export function MessageOptionsMenu({
   onClose,
   onSelectDetails,
   onSelectEdit,
+  onSelectDelete
 }) {
-  
+
   // 3. Esta función ahora llama a la prop correspondiente
   const handleActionSelect = (action) => {
     if (action === 'details') {
@@ -30,11 +34,15 @@ export function MessageOptionsMenu({
     if (action === 'edit') {
       onSelectEdit();
     }
+    if (action === 'delete') {
+      onSelectDelete();
+    }
+    
     onClose(); // Cierra el menú después de cualquier clic
   };
 
   return (
-    <Popover 
+    <Popover
       open={isOpen}
       opener={anchorElement} // 4. Recibe el 'opener' del padre (MessageList)
       onClose={onClose}
@@ -42,26 +50,40 @@ export function MessageOptionsMenu({
     >
       {/* 5. Usamos tu mismo layout de 'div' y 'PopoverButton' */}
       <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-        
+
         {/* Opción 1: Ver Detalles (Siempre visible) */}
-        <PopoverButton 
-          icon="show" 
+        <PopoverButton
+          icon="show"
           onClick={() => handleActionSelect("details")}
           style={{ justifyContent: 'start' }}
         >
           Ver Detalles
         </PopoverButton>
-        
+
         {/* Opción 2: Editar (Solo si es mío) */}
         {isMine && (
-          <PopoverButton 
-            icon="edit" 
+          <PopoverButton
+            icon="edit"
             onClick={() => handleActionSelect("edit")}
             style={{ justifyContent: 'start' }}
           >
             Editar Mensaje
           </PopoverButton>
         )}
+
+        {/* Opción 3: Borrar (Solo si es mío) */}
+        {isMine && (
+          <PopoverButton
+            icon="delete"
+            design="Negative"
+            onClick={() => handleActionSelect("delete")}
+            style={{ justifyContent: 'start' }}
+          >
+            Borrar Mensaje
+          </PopoverButton>
+        )}
+
+
       </div>
     </Popover>
   );

@@ -3,6 +3,7 @@ import axios from 'axios';
 // URL base del backend
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3020';
 
+
 // Token de desarrollo (generado con: node scripts/get-token.js)
 const DEV_TOKEN = import.meta.env.VITE_DEV_TOKEN;
 
@@ -192,73 +193,77 @@ export const updateExternalUser = async (userid, userData) => {
 export const getAllChannels = async () => {
   try {
     const currentUser = getCurrentUser();
-    
-    if (!currentUser || !currentUser.userid) {
-      console.error('❌ No hay usuario en localStorage o falta userid');
+
+    if (!currentUser?.userid) {
+      console.error('❌ No hay usuario o falta userid');
       return [];
     }
-    
-    const response = await apiClient.post('/api/v1/channels/getAllChannels', {
-      USERID: currentUser.userid
-    });
-    
+
+    const response = await apiClient.post(
+      `/api/v1/channels/getAllChannels`,
+      { USERID: currentUser.userid }
+    );
+
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener canales:', error);
-    console.error('   Response data:', error.response?.data);
-    console.error('   Status:', error.response?.status);
+    console.error('❌ Error getAllChannels:', error);
     throw error;
   }
 };
 
-/**
- * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
- * Reemplaza la necesidad de cargar todos los mensajes en el cliente
- */
 export const getChannelsSummary = async () => {
   try {
     const currentUser = getCurrentUser();
-    
-    if (!currentUser || !currentUser.userid) {
-      console.error('❌ No hay usuario en localStorage o falta userid');
+
+    if (!currentUser?.userid) {
+      console.error('❌ No hay usuario o falta userid');
       return [];
     }
-    
-    const response = await apiClient.post('/api/v1/channels/getChannelsSummary', {
-      USERID: currentUser.userid
-    });
-    
+
+    const response = await apiClient.post(
+      `/api/v1/channels/getChannelsSummary`,
+      { USERID: currentUser.userid }
+    );
+
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener resumen de canales:', error);
+    console.error('❌ Error getChannelsSummary:', error);
     throw error;
   }
 };
 
 export const createChannel = async (channelData) => {
   try {
-    const response = await apiClient.post('/api/v1/channels/createChannel', {
-      ZTCHANNEL: {
-        CHANNELNAME: channelData.channelname,
-        DESCRIPTION: channelData.description || '',
-        REGUSER: channelData.creatorId
+    const response = await apiClient.post(
+      `/api/v1/channels/createChannel`,
+      {
+        ZTCHANNEL: {
+          CHANNELNAME: channelData.channelname,
+          DESCRIPTION: channelData.description || '',
+          REGUSER: channelData.creatorId
+        }
       }
-    });
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al crear canal:', error);
+    console.error('❌ Error crear canal:', error);
     throw error;
   }
 };
 
 export const getChannelMembers = async (channelId) => {
   try {
-    const response = await apiClient.post('/api/v1/channel-members/getChannelMembers', {
-      CHANNELID: channelId
-    });
+    const response = await apiClient.post(
+      `/api/v1/channel-members/getChannelMembers`,
+      { CHANNELID: channelId }
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener miembros del canal:', error);
+    console.error('❌ Error miembros canal:', error);
     throw error;
   }
 };
@@ -266,14 +271,19 @@ export const getChannelMembers = async (channelId) => {
 export const addUserToChannel = async (channelId, userId) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/channel-members/addUserToChannel', {
-      CHANNELID: channelId,
-      USERID: userId,
-      REGUSER: currentUser?.userid || 'SYSTEM'
-    });
+
+    const response = await apiClient.post(
+      `/api/v1/channel-members/addUserToChannel`,
+      {
+        CHANNELID: channelId,
+        USERID: userId,
+        REGUSER: currentUser?.userid || 'SYSTEM'
+      }
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al agregar usuario al canal:', error);
+    console.error('❌ Error addUserToChannel:', error);
     throw error;
   }
 };
@@ -282,12 +292,14 @@ export const addUserToChannel = async (channelId, userId) => {
 
 export const getMessagesByChannel = async (channelId) => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getMessagesByChannel', {
-      CHANNELID: channelId
-    });
+    const response = await apiClient.post(
+      `/api/v1/messages/getMessagesByChannel`,
+      { CHANNELID: channelId }
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener mensajes del canal:', error);
+    console.error('❌ Error mensajes canal:', error);
     throw error;
   }
 };
@@ -295,16 +307,21 @@ export const getMessagesByChannel = async (channelId) => {
 export const createMessage = async (channelId, content) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/messages/createMessage', {
-      ZTMESSAGE: {
-        CHANNELID: channelId,
-        LONGCONTENT: content,
-        REGUSER: currentUser?.userid || 'SYSTEM'
+
+    const response = await apiClient.post(
+      `/api/v1/messages/createMessage`,
+      {
+        ZTMESSAGE: {
+          CHANNELID: channelId,
+          LONGCONTENT: content,
+          REGUSER: currentUser?.userid || 'SYSTEM'
+        }
       }
-    });
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al crear mensaje:', error);
+    console.error('❌ Error crear mensaje:', error);
     throw error;
   }
 };
@@ -312,17 +329,21 @@ export const createMessage = async (channelId, content) => {
 export const markMessagesAsRead = async (messageIds) => {
   try {
     const currentUser = getCurrentUser();
+
     const readReceipts = messageIds.map(msgId => ({
       MSGID: msgId,
       USERID: currentUser?.userid
     }));
-    
-    const response = await apiClient.post('/api/v1/messages/markMessagesRead', {
-      READ_RECEIPTS: readReceipts
-    });
+
+    const response = await apiClient.post(
+      `/api/v1/messages/markMessagesRead`,
+      { READ_RECEIPTS: readReceipts }
+    );
+
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al marcar mensajes como leídos:', error);
+    console.error('❌ Error markMessagesAsRead:', error);
     throw error;
   }
 };
@@ -330,41 +351,67 @@ export const markMessagesAsRead = async (messageIds) => {
 export const updateMessage = async (msgId, newContent) => {
   try {
     const currentUser = getCurrentUser();
-    if (!currentUser?.userid) {
-      throw new Error('Usuario no autenticado');
-    }
 
-    const response = await apiClient.post('/api/v1/messages/updateMessage', {
-      MSGID: msgId,
-      LONGCONTENT: newContent,
-      USERID: currentUser.userid
-    });
+    if (!currentUser?.userid) throw new Error('Usuario no autenticado');
+
+    const response = await apiClient.post(
+      `/api/v1/messages/updateMessage`,
+      {
+        MSGID: msgId,
+        LONGCONTENT: newContent,
+        USERID: currentUser.userid
+      }
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al actualizar mensaje:', error);
+    console.error('❌ Error updateMessage:', error);
     throw error;
   }
 };
 
 export const getAllMessages = async () => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getAllMessages');
+    const response = await apiClient.post(
+      `/api/v1/messages/getAllMessages`
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener todos los mensajes:', error);
+    console.error('❌ Error obtener mensajes:', error);
     throw error;
   }
 };
 
 export const getAllMessageStatus = async () => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getAllMessageStatus');
+    const response = await apiClient.post(
+      `/api/v1/messages/getAllMessageStatus`
+    );
     return parseResponse(response.data);
+
   } catch (error) {
-    console.error('❌ Error al obtener estados de mensajes:', error);
+    console.error('❌ Error estados mensajes:', error);
     throw error;
   }
 };
+
+export const deleteMessage = async (msgId) => {
+  try {
+    const response = await apiClient.post(
+      `/api/v1/messages/deleteMessage`,
+      {},   // body vacío
+      { params: { msgid: msgId } } // ← AQUÍ van los query params
+    );
+
+    return parseResponse(response.data);
+
+  } catch (error) {
+    console.error('❌ Error deleteMessage:', error.response?.data || error);
+    throw error;
+  }
+};
+
 
 // ==================== COMPATIBILIDAD ====================
 // Mantener compatibilidad con código existente
@@ -379,5 +426,6 @@ export const messagesAPI = {
   getAll: getAllMessages,
   getByChannel: getMessagesByChannel,
   create: createMessage,
-  markAsRead: markMessagesAsRead
+  markAsRead: markMessagesAsRead,
+  delete: deleteMessage
 };
