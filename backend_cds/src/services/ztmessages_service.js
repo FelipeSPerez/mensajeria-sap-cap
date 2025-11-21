@@ -158,16 +158,39 @@ export const updateMessageService = async (msgId, newContent, userId) => {
 
 export const deleteMessageService = async (msgid) => {
   try {
-    // Eliminar de ZTMESSAGES
-    const deleted = await Message.findByIdAndDelete(msgid);
-    if (!deleted) throw new Error("Mensaje no encontrado");
+    const message = await Message.findOne({ MSGID: msgid });
 
-    // Eliminar relación en ZTMESSAGES_USERS
-    await MessageUser.deleteMany({ MSGID: msgid });
+    if (!message) {
+      throw new Error("Mensaje no encontrado");
+    }
 
-    return `Mensaje ${msgid} eliminado correctamente`;
+    // Fecha/hora actual
+    const now = new Date();
+    const formattedDate = now.toISOString().split("T")[0];
+    const formattedTime = now.toTimeString().slice(0, 5);
+
+    // Actualizar contenido del mensaje
+    message.LONGCONTENT = "Este mensaje fue eliminado";
+    message.DELETED = false;  // modificar luego porque si pongo true no aparece en la consulta principal
+    message.MODDATE = formattedDate;
+    message.MODTIME = formattedTime;
+
+    await message.save();
+
+    // Actualizar relaciones también (borrado lógico)
+    await MessageUser.updateMany(
+      { MSGID: msgid },
+      { $set: { DELETED: true } }
+    );
+
+    return {
+      success: true,
+      msgid,
+      message: "Mensaje marcado como eliminado"
+    };
+
   } catch (error) {
-    console.error("❌ Error en servicio deleteMessage:", error);
+    console.error("❌ Error en deleteMessageService:", error);
     throw new Error(error.message);
   }
 };
