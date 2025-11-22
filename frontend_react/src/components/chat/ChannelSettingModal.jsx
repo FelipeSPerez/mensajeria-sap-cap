@@ -9,63 +9,82 @@ import {
   Input,
   TextArea,
   Switch,
-  List,
   Icon,
   Text
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
+import { useChat } from '../../context/ChatContext'; // 1. Importar el contexto
 
 const ChannelSettingsModal = ({ open, onClose, channelId }) => {
-  // --- Estados para los datos del formulario ---
+  // 2. Traer los datos reales y las funciones del contexto
+  const { channelsForSidebar, updateChannelDetails, deleteChannel } = useChat();
+
+  // --- Estados del formulario ---
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [hasNotifications, setHasNotifications] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
   const [memberCount, setMemberCount] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   // -----------------------------------------------------------------
-  // 🔌 AQUÍ SE USA LA API (CARGAR DATOS)
+  // 🔌 CARGAR DATOS REALES
   // -----------------------------------------------------------------
   useEffect(() => {
     if (open && channelId) {
-      // (Usamos datos mock por ahora)
-      const mockSettings = {
-        name: 'Desarrollo General',
-        description: 'Canal principal para discusiones del equipo de desarrollo',
-        notifications: true,
-        private: false,
-        members: 4,
-      };
+      // Buscamos el canal en la lista que ya tiene el ChatContext
+      // (Así obtenemos el nombre real, descripción real y conteo de miembros real)
+      const currentChannel = channelsForSidebar.find(c => c.id === channelId);
 
-      // 2. POBLAR EL ESTADO:
-      setChannelName(mockSettings.name);
-      setDescription(mockSettings.description);
-      setHasNotifications(mockSettings.notifications);
-      setIsPrivate(mockSettings.private);
-      setMemberCount(mockSettings.members);
+      if (currentChannel) {
+        setChannelName(currentChannel.channelname || '');
+        setDescription(currentChannel.description || '');
+        setMemberCount(currentChannel.memberCount || 0); // <-- Dato real de usuarios
+      }
     }
-  }, [open, channelId]);
+  }, [open, channelId, channelsForSidebar]);
 
   // -----------------------------------------------------------------
-  // 🔌 AQUÍ SE USA LA API (GUARDAR DATOS)
+  // 🔌 GUARDAR (UPDATE)
   // -----------------------------------------------------------------
-  const handleSave = () => {
-    const updatedData = {
-      name: channelName,
-      description: description,
-      notifications: hasNotifications,
-      private: isPrivate,
-    };
-    
-    onClose(); 
+  const handleSave = async () => {
+    if (!channelName.trim()) {
+      alert("El nombre del canal es obligatorio.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // Llamamos a la función real del contexto
+      await updateChannelDetails(channelId, channelName, description);
+      // (Notificaciones y Privado se guardan aquí si tu backend lo soportara)
+      
+      console.log('Canal actualizado exitosamente');
+      onClose(); 
+    } catch (error) {
+      console.error('Error al actualizar el canal:', error);
+      alert("Error al actualizar el canal.");
+    } finally {
+      setLoading(false);
+    }
   };
   
   // -----------------------------------------------------------------
-  // 🔌 AQUÍ SE USA LA API (ELIMINAR)
+  // 🔌 ELIMINAR (DELETE)
   // -----------------------------------------------------------------
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (confirm('¿Estás seguro de que quieres eliminar este canal? Esta acción no se puede deshacer.')) {
-      onClose();
+      try {
+        setLoading(true);
+        // Llamamos a la función real del contexto
+        await deleteChannel(channelId);
+        console.log('Canal eliminado');
+        onClose();
+      } catch (error) {
+        alert("Error al eliminar el canal.");
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -77,6 +96,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
         <FlexBox alignItems="Center" className="gap-2">
           <Icon name="settings" />
           <Title>Configuración del canal</Title>
+          {/* Aquí se muestra el conteo real */}
           <Label>({memberCount} miembros)</Label>
         </FlexBox>
       }
@@ -85,18 +105,17 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
           design="Footer"
           endContent={
             <>
-              <Button design="Transparent" onClick={onClose}>
+              <Button design="Transparent" onClick={onClose} disabled={loading}>
                 Cancelar
               </Button>
-              <Button design="Emphasized" onClick={handleSave}>
-                Guardar cambios
+              <Button design="Emphasized" onClick={handleSave} disabled={loading}>
+                {loading ? 'Guardando...' : 'Guardar cambios'}
               </Button>
             </>
           }
         />
       }
     >
-      {/* Contenido del Modal (con Tailwind para espaciado) */}
       <div className="p-6 space-y-6" style={{ width: '500px' }}>
 
         {/* --- Sección de Formulario --- */}
@@ -108,6 +127,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
               onInput={(e) => setChannelName(e.target.value)}
               maxLength={50}
               showClearIcon
+              disabled={loading}
             />
             <span className="text-xs text-zinc-400 self-end">
               {channelName.length}/50 caracteres
@@ -121,66 +141,30 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
               onInput={(e) => setDescription(e.target.value)}
               maxLength={200}
               style={{ width: '100%', minHeight: '80px' }}
+              disabled={loading}
             />
             <span className="text-xs text-zinc-400 self-end">
               {description.length}/200 caracteres
             </span>
           </FlexBox>
         </FlexBox>
-
-        {/* --- Sección de Configuraciones --- */}
-        <FlexBox direction={FlexBoxDirection.Column} className="space-y-4">
-          <Title level="H5" icon="bell">Configuraciones</Title>
-          
-          {/* Configuración de Notificaciones */}
-          <FlexBox 
-            alignItems={FlexBoxAlignItems.Center} 
-            justifyContent={FlexBoxJustifyContent.SpaceBetween}
-            className="p-3 hover:bg-zinc-800 rounded-lg"
-          >
-            <FlexBox direction={FlexBoxDirection.Column}>
-              <Text style={{ fontWeight: 'bold', marginBottom: '4px' }}>Notificaciones</Text>
-              <Text className="text-zinc-400 text-sm">
-                Recibir notificaciones de este canal
-              </Text>
-            </FlexBox>
-            <Switch 
-              checked={hasNotifications} 
-              onChange={() => setHasNotifications(p => !p)} 
-            />
-          </FlexBox>
-
-          {/* Configuración de Canal Privado */}
-          <FlexBox 
-            alignItems={FlexBoxAlignItems.Center} 
-            justifyContent={FlexBoxJustifyContent.SpaceBetween}
-            className="p-3 hover:bg-zinc-800 rounded-lg"
-          >
-            <FlexBox direction={FlexBoxDirection.Column}>
-              <Text style={{ fontWeight: 'bold', marginBottom: '4px' }}>Canal privado</Text>
-              <Text className="text-zinc-400 text-sm">
-                Solo miembros invitados pueden unirse
-              </Text>
-            </FlexBox>
-            <Switch 
-              checked={isPrivate} 
-              onChange={() => setIsPrivate(p => !p)} 
-            />
-          </FlexBox>
-        </FlexBox>
         
-        {/* --- Sección de Zona de Peligro (Tailwind) --- */}
+        {/* --- Sección de Zona de Peligro --- */}
         <FlexBox direction={FlexBoxDirection.Column} className="space-y-2">
           <Title level="H5" icon="delete">Zona de peligro</Title>
           
-          {/* Caja roja de Tailwind */}
           <div className="flex items-center justify-between p-4 rounded-md bg-red-900/20 border border-red-500">
             <FlexBox direction={FlexBoxDirection.Column}>
               <Title level="H6" className="text-red-400">Eliminar canal</Title>
               <Text className="text-zinc-300">Esta acción no se puede deshacer</Text>
             </FlexBox>
-            <Button icon="delete" design="Negative" onClick={handleDelete}>
-              Eliminar
+            <Button 
+              icon="delete" 
+              design="Negative" 
+              onClick={handleDelete} // <-- Conectado a la función real
+              disabled={loading}
+            >
+              {loading ? 'Eliminando...' : 'Eliminar'}
             </Button>
           </div>
         </FlexBox>

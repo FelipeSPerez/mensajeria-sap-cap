@@ -384,6 +384,74 @@ export const ChatProvider = ({ children }) => {
     },
     [currentUserId]
   );
+  // --- FUNCIONES INTEGRADAS PARA MODALES ---
+// 1. Salir del Canal (Requerido por ViewMembersModal)
+  const leaveChannel = useCallback(async (channelId) => {
+    if (!currentUserId || !channelId) return;
+    try {
+      // Asegúrate que chatService tenga 'removeUserFromChannel' implementado
+      await chatService.removeUserFromChannel(channelId, currentUserId);
+      
+      // Recargar lista para que desaparezca del sidebar
+      const updatedSummary = await chatService.getChannelsSummary();
+      setChannelsSummary(updatedSummary || []);
+      
+      if (selectedChannelId === channelId) {
+        setSelectedChannelId(null);
+        setMessages([]);
+      }
+    } catch (err) {
+      console.error("Error en leaveChannel:", err);
+      throw err;
+    }
+  }, [currentUserId, selectedChannelId]);
+
+  // 2. Agregar Miembro (Requerido por ViewMembersModal)
+  const addMember = useCallback(async (channelId, userId) => {
+    try {
+      await chatService.addUserToChannel(channelId, userId);
+      // No necesitamos hacer nada más, el modal se encargará de recargar la lista visual
+    } catch (err) {
+      console.error("Error en addMember:", err);
+      throw err;
+    }
+  }, []);
+
+  // 3. Editar Canal (Requerido por ChannelSettingsModal)
+  // En tu rama anterior se llamaba updateChannelDetails, aquí lo renombramos a editChannel
+const updateChannelDetails = useCallback(async (channelId, name, description) => {
+    if (!channelId || !name.trim()) return;
+
+    try {
+      // 1. Llamar al servicio
+      await chatService.updateChannel(channelId, { name, description });
+
+      return true;
+    } catch (err) {
+      console.error('❌ Error en updateChannelDetails:', err);
+      throw err;
+    }
+  }, []);
+
+  // 4. Eliminar Canal (Requerido por ChannelSettingsModal)
+  // En tu rama anterior se llamaba deleteChannel, aquí lo renombramos a removeChannel
+const deleteChannel = useCallback(async (channelId) => {
+    if (!channelId) return;
+
+    try {
+      // 1. Llamar al servicio
+      await chatService.deleteChannel(channelId);
+      
+      // 3. Deseleccionar si estaba activo
+      if (selectedChannelId === channelId) {
+        setSelectedChannelId(null);
+      }
+      return true;
+    } catch (err) {
+      console.error('❌ Error en deleteChannel:', err);
+      throw err;
+    }
+  }, [selectedChannelId]);
 
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(
@@ -396,6 +464,10 @@ export const ChatProvider = ({ children }) => {
       isLoading,
       error,
       createChannel,
+      leaveChannel,  
+      updateChannelDetails,    
+      deleteChannel,
+      addMember, 
       updateMessage,
       selectChannel,
       sendMessage,
@@ -412,6 +484,10 @@ export const ChatProvider = ({ children }) => {
       error,
       createChannel,
       selectChannel,
+      leaveChannel, 
+      updateChannelDetails, 
+      deleteChannel, 
+      addMember,
       updateMessage,
       sendMessage,
       recibirMessage,
