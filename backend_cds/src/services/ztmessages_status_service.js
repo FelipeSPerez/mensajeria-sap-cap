@@ -5,6 +5,7 @@ import Message from "../models/mongodb/ztmessages.js";
 /**
  * 🟢 Marcar mensajes como leídos (Bulk)
  * ✨ NUEVO: Crea un nuevo registro con estado READ en lugar de actualizar el existente
+ * ✅ Verifica que no exista ya un registro READ antes de crear uno nuevo
  */
 export const markMessagesReadService = async (readReceipts) => {
   try {
@@ -30,8 +31,31 @@ export const markMessagesReadService = async (readReceipts) => {
       msgIdToRegUser[id] = msg.REGUSER;
     });
 
-    // 🔹 Crear nuevos registros con estado READ
-    const newStatusRecords = readReceipts.map((receipt) => {
+    // 🔹 Verificar qué mensajes ya tienen un registro READ para evitar duplicados
+    const existingReadStatuses = await MessageStatus.find({
+      $or: readReceipts.map(r => ({
+        MSGID: r.MSGID,
+        USERID: r.USERID,
+        STATUSID: "READ"
+      }))
+    }).lean();
+
+    // Crear un Set con las combinaciones que ya existen
+    const existingReadKeys = new Set(
+      existingReadStatuses.map(s => `${s.MSGID}-${s.USERID}`)
+    );
+
+    // 🔹 Filtrar solo los mensajes que NO tienen registro READ
+    const receiptsToProcess = readReceipts.filter(receipt => 
+      !existingReadKeys.has(`${receipt.MSGID}-${receipt.USERID}`)
+    );
+
+    if (receiptsToProcess.length === 0) {
+      return { success: true, count: 0, message: "Todos los mensajes ya estaban marcados como leídos" };
+    }
+
+    // 🔹 Crear nuevos registros con estado READ solo para los que no existen
+    const newStatusRecords = receiptsToProcess.map((receipt) => {
       const regUser = msgIdToRegUser[receipt.MSGID];
       
       return new MessageStatus({
@@ -47,7 +71,7 @@ export const markMessagesReadService = async (readReceipts) => {
     // 🔹 Guardar todos los nuevos registros en paralelo
     await Promise.all(newStatusRecords.map(record => record.save()));
 
-    return { success: true, count: readReceipts.length };
+    return { success: true, count: receiptsToProcess.length };
 
   } catch (error) {
     console.error("❌ Error en markMessagesReadService:", error);
