@@ -4,7 +4,6 @@ import Message from "../models/mongodb/ztmessages.js";
 
 /**
  * 🟢 Marcar mensajes como leídos (Bulk)
- * ✨ NUEVO: Crea un nuevo registro con estado READ en lugar de actualizar el existente
  */
 export const markMessagesReadService = async (readReceipts) => {
   try {
@@ -14,39 +13,21 @@ export const markMessagesReadService = async (readReceipts) => {
     const formattedDate = now.toISOString().split("T")[0];
     const formattedTime = now.toTimeString().slice(0, 5);
 
-    // 🔹 Para cada mensaje, obtener el REGUSER original
-    const messageIds = readReceipts.map(r => r.MSGID);
-    const messages = await Message.find({ 
-      $or: [
-        { MSGID: { $in: messageIds } },
-        { _id: { $in: messageIds } }
-      ]
-    }).lean();
+    const operations = readReceipts.map((receipt) => ({
+      updateOne: {
+        filter: { MSGID: receipt.MSGID, USERID: receipt.USERID },
+        update: {
+          $set: {
+            STATUSID: "READ",
+            REGDATE: formattedDate,
+            REGTIME: formattedTime
+          }
+        },
+        upsert: false // Cambiado a false porque los registros ya deben existir desde createMessage
+      }
+    }));
 
-    // Crear un mapa MSGID -> REGUSER para facilitar el acceso
-    const msgIdToRegUser = {};
-    messages.forEach(msg => {
-      const id = msg.MSGID || msg._id.toString();
-      msgIdToRegUser[id] = msg.REGUSER;
-    });
-
-    // 🔹 Crear nuevos registros con estado READ
-    const newStatusRecords = readReceipts.map((receipt) => {
-      const regUser = msgIdToRegUser[receipt.MSGID];
-      
-      return new MessageStatus({
-        MSGID: receipt.MSGID,
-        USERID: receipt.USERID,
-        REGUSER: regUser || 'SYSTEM', // Fallback por seguridad
-        STATUSID: "READ",
-        REGDATE: formattedDate,
-        REGTIME: formattedTime
-      });
-    });
-
-    // 🔹 Guardar todos los nuevos registros en paralelo
-    await Promise.all(newStatusRecords.map(record => record.save()));
-
+    await MessageStatus.bulkWrite(operations);
     return { success: true, count: readReceipts.length };
 
   } catch (error) {
@@ -74,7 +55,6 @@ export const getAllMessageStatusService = async () => {
 
 /**
  * 🟢 Contar mensajes no leídos por canal para un usuario específico
- * ✨ ACTUALIZADO: Verifica que NO exista un registro READ para el mensaje
  */
 export const getUnreadCountByChannelService = async (userId, channelId) => {
   try {
@@ -90,15 +70,12 @@ export const getUnreadCountByChannelService = async (userId, channelId) => {
 
     const messageIds = channelMessages.map(m => m.MSGID || m._id.toString());
 
-    // 🔹 Obtener todos los mensajes que tienen estado READ para este usuario
-    const readMessages = await MessageStatus.find({
+    // Contar cuántos de esos mensajes tienen status SENT (no leídos) para este usuario
+    const unreadCount = await MessageStatus.countDocuments({
       MSGID: { $in: messageIds },
       USERID: userId,
-      STATUSID: "READ"
-    }).distinct('MSGID'); // Obtener solo los IDs únicos
-
-    // 🔹 Contar mensajes que NO están en la lista de leídos
-    const unreadCount = messageIds.filter(msgId => !readMessages.includes(msgId)).length;
+      STATUSID: "SENT" // Solo los no leídos
+    });
 
     return unreadCount;
   } catch (error) {

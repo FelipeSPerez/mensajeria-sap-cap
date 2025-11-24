@@ -173,8 +173,7 @@ export const getChannelsSummaryService = async (userID) => {
           .limit(1)
           .lean();
 
-        // Conteo de mensajes no leídos para este usuario en este canal
-        // ✨ ACTUALIZADO: Verificamos que NO exista un registro READ
+        // Conteo de mensajes no leídos (STATUSID = 'SENT') para este usuario en este canal
         const messagesInChannel = await Message.find({
           CHANNELID: channelId,
           DELETED: false
@@ -182,15 +181,11 @@ export const getChannelsSummaryService = async (userID) => {
 
         const msgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
 
-        // Obtener mensajes que SÍ tienen estado READ
-        const readMessages = await MessageStatus.find({
+        const unreadCount = await MessageStatus.countDocuments({
           MSGID: { $in: msgIds },
           USERID: userID,
-          STATUSID: "READ"
-        }).distinct('MSGID');
-
-        // Contar mensajes que NO están en la lista de leídos
-        const unreadCount = msgIds.filter(msgId => !readMessages.includes(msgId)).length;
+          STATUSID: "SENT"
+        });
 
         // Conteo de miembros
         const memberCount = await ChannelUser.countDocuments({
