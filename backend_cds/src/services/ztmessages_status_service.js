@@ -98,7 +98,6 @@ export const getAllMessageStatusService = async () => {
 
 /**
  * 🟢 Contar mensajes no leídos por canal para un usuario específico
- * ✨ ACTUALIZADO: Verifica que NO exista un registro READ para el mensaje
  */
 export const getUnreadCountByChannelService = async (userId, channelId) => {
   try {
@@ -114,15 +113,12 @@ export const getUnreadCountByChannelService = async (userId, channelId) => {
 
     const messageIds = channelMessages.map(m => m.MSGID || m._id.toString());
 
-    // 🔹 Obtener todos los mensajes que tienen estado READ para este usuario
-    const readMessages = await MessageStatus.find({
+    // Contar cuántos de esos mensajes tienen status SENT (no leídos) para este usuario
+    const unreadCount = await MessageStatus.countDocuments({
       MSGID: { $in: messageIds },
       USERID: userId,
-      STATUSID: "READ"
-    }).distinct('MSGID'); // Obtener solo los IDs únicos
-
-    // 🔹 Contar mensajes que NO están en la lista de leídos
-    const unreadCount = messageIds.filter(msgId => !readMessages.includes(msgId)).length;
+      STATUSID: "SENT" // Solo los no leídos
+    });
 
     return unreadCount;
   } catch (error) {
