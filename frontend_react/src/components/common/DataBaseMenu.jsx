@@ -1,72 +1,97 @@
 // src/components/common/DatabaseMenu.jsx
 
-import React, { useState, useRef } from 'react';
-import { Button, Popover, Button as PopoverButton } from '@ui5/webcomponents-react';
+import React, { useState, useRef, useEffect } from "react";
+import { Button, Popover, Button as PopoverButton } from "@ui5/webcomponents-react";
 
-// Importa los iconos necesarios
+// Importa íconos UI5
 import "@ui5/webcomponents-icons/dist/menu.js";
-import "@ui5/webcomponents-icons/dist/database.js"; 
+import "@ui5/webcomponents-icons/dist/database.js";
 
-function DatabaseMenu({ onSelectMondongo, onSelectCosmos, activeDB }) {
+function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const buttonRef = useRef(null); // Para "anclar" el popover
+  const [activeDB, setActiveDB] = useState("mongo"); // default
+  const buttonRef = useRef(null);
+
+  // ------------------------------------------------
+  // 🔥 Cargar selección guardada en localStorage
+  // ------------------------------------------------
+  useEffect(() => {
+    const savedDB = localStorage.getItem("activeDB") || "mongo";
+    setActiveDB(savedDB);
+  }, []);
 
   const handleMenuClick = () => {
     setIsPopoverOpen(true);
   };
-  
+
   const handleClose = () => {
     setIsPopoverOpen(false);
   };
 
-  const handleActionSelect = (action) => {
-    if (action === 'mongo') {
-      if (onSelectMondongo) onSelectMondongo();
+  // ------------------------------------------------
+  // 🔥 Guardar selección y notificar al padre
+  // ------------------------------------------------
+  const handleActionSelect = (dbSelected) => {
+    // guardar en localStorage
+    localStorage.setItem("activeDB", dbSelected);
+    setActiveDB(dbSelected);
+
+    // ejecutar callbacks
+    if (dbSelected === "mongo" && onSelectMondongo) {
+      onSelectMondongo("mongo");
     }
-    if (action === 'cosmos') {
-      if (onSelectCosmos) onSelectCosmos();
+    if (dbSelected === "cosmos" && onSelectCosmos) {
+      onSelectCosmos("cosmos");
     }
-    setIsPopoverOpen(false); // Cierra el popover
+
+    setIsPopoverOpen(false);
   };
 
   return (
     <div>
-      <Button 
-        ref={buttonRef} // Asigna el ref al botón
-        design="Transparent" 
-        icon="menu" 
+      {/* Botón hamburguesa */}
+      <Button
+        ref={buttonRef}
+        design="Transparent"
+        icon="menu"
         onClick={handleMenuClick}
         tooltip="Seleccionar Base de Datos"
       />
-      
-      <Popover 
+
+      {/* Popover UI5 */}
+      <Popover
         open={isPopoverOpen}
-        opener={buttonRef.current} // Usa el ref
+        opener={buttonRef.current}
         onClose={handleClose}
         placementType="Bottom"
       >
-        <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          
-          {/* Opción 1: Mongo */}
-          <PopoverButton 
-            icon="database" 
+        <div
+          style={{
+            padding: "0.5rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.25rem",
+          }}
+        >
+          {/* MongoDB */}
+          <PopoverButton
+            icon="database"
             onClick={() => handleActionSelect("mongo")}
-            style={{ justifyContent: 'start' }}
-            pressed={activeDB === 'mongo'} // Muestra cuál está activo
+            style={{ justifyContent: "start" }}
+            pressed={activeDB === "mongo"}
           >
             Base de datos Mondongo
           </PopoverButton>
-          
-          {/* Opción 2: Azure Cosmos */}
-          <PopoverButton 
-            icon="database" 
+
+          {/* Azure Cosmos */}
+          <PopoverButton
+            icon="database"
             onClick={() => handleActionSelect("cosmos")}
-            style={{ justifyContent: 'start' }}
-            pressed={activeDB === 'cosmos'} // Muestra cuál está activo
+            style={{ justifyContent: "start" }}
+            pressed={activeDB === "cosmos"}
           >
             Base de datos Azure Cosmos
           </PopoverButton>
-
         </div>
       </Popover>
     </div>
