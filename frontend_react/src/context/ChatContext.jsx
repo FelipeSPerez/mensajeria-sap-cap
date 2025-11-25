@@ -453,6 +453,27 @@ const deleteChannel = useCallback(async (channelId) => {
     }
   }, [selectedChannelId]);
 
+  const deleteMessage = useCallback(
+  async (msgId) => {
+    if (!msgId) return;
+
+    try {
+      // Llamar al backend
+      const result = await chatService.deleteMessage(msgId);
+
+      // Actualizar estado local filtrando el mensaje eliminado
+      setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
+
+      return result;
+
+    } catch (err) {
+      console.error("❌ Error al eliminar mensaje:", err);
+    }
+  },
+  []
+);
+
+
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(
     () => ({
@@ -473,6 +494,7 @@ const deleteChannel = useCallback(async (channelId) => {
       sendMessage,
       recibirMessage,
       updateMessageSocket,
+      deleteMessage
     }),
     [
       channelsForSidebar,
@@ -492,6 +514,7 @@ const deleteChannel = useCallback(async (channelId) => {
       sendMessage,
       recibirMessage,
       updateMessageSocket,
+      deleteMessage
     ]
   );
 

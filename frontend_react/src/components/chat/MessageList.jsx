@@ -7,7 +7,7 @@ import { getCurrentUser } from '../../services/chatService';
 
 export function MessageList({socket, selectedChannelId}) {
   // 2. Obtén la función 'updateMessage' del contexto
-  const { messagesForSelectedChannel, updateMessage } = useChat();
+  const { messagesForSelectedChannel, updateMessage, deleteMessage } = useChat();
 
   const listContainerRef = useRef(null);
 
@@ -47,6 +47,15 @@ export function MessageList({socket, selectedChannelId}) {
   const handleSelectEdit = () => {
     setEditingMsgId(menuState.message.MSGID);
   };
+
+  const handleSelectDelete = () => {
+    const id = menuState.message.MSGID;
+
+    if (confirm("¿Seguro que quieres eliminar este mensaje?")) {
+      deleteMessage(id);
+    }
+  };
+
   return (
     <> {/* 4. Envuelve todo en un Fragmento */}
 
@@ -66,6 +75,7 @@ export function MessageList({socket, selectedChannelId}) {
         onClose={handleCloseMenu}
         onSelectDetails={handleSelectDetails}
         onSelectEdit={handleSelectEdit}
+        onSelectDelete={handleSelectDelete}
       />
 
       {/* Tu lista de mensajes (con una prop nueva) */}
