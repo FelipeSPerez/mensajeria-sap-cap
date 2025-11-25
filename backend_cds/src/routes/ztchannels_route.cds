@@ -30,7 +30,8 @@ service ChannelsRoutes @(path: '/api/v1/channels') {
   ) returns String;
 
   action deleteChannel(
-    CHANNELID: String
+    CHANNELID: String,
+    USERID: String
   ) returns String;
 
     action addUserToChannel(

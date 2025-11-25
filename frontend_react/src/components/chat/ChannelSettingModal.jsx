@@ -1,4 +1,3 @@
-// src/components/chat/ChannelSettingsModal.jsx
 import React, { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -13,11 +12,10 @@ import {
   Text
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
-import { useChat } from '../../context/ChatContext'; // 1. Importar el contexto
+import { useChat } from '../../context/ChatContext';
 
 const ChannelSettingsModal = ({ open, onClose, channelId }) => {
-  // 2. Traer los datos reales y las funciones del contexto
-  const { channelsForSidebar, updateChannelDetails, deleteChannel } = useChat();
+  const { channelsForSidebar, editChannel, removeChannel } = useChat();
 
   // --- Estados del formulario ---
   const [channelName, setChannelName] = useState('');
@@ -27,26 +25,20 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
   const [memberCount, setMemberCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  // -----------------------------------------------------------------
-  // 🔌 CARGAR DATOS REALES
-  // -----------------------------------------------------------------
+  // 🔌 CARGAR DATOS
   useEffect(() => {
     if (open && channelId) {
-      // Buscamos el canal en la lista que ya tiene el ChatContext
-      // (Así obtenemos el nombre real, descripción real y conteo de miembros real)
       const currentChannel = channelsForSidebar.find(c => c.id === channelId);
 
       if (currentChannel) {
         setChannelName(currentChannel.channelname || '');
         setDescription(currentChannel.description || '');
-        setMemberCount(currentChannel.memberCount || 0); // <-- Dato real de usuarios
+        setMemberCount(currentChannel.memberCount || 0);
       }
     }
   }, [open, channelId, channelsForSidebar]);
 
-  // -----------------------------------------------------------------
-  // 🔌 GUARDAR (UPDATE)
-  // -----------------------------------------------------------------
+  // 🔌 GUARDAR
   const handleSave = async () => {
     if (!channelName.trim()) {
       alert("El nombre del canal es obligatorio.");
@@ -55,33 +47,36 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
 
     try {
       setLoading(true);
-      // Llamamos a la función real del contexto
-      await updateChannelDetails(channelId, channelName, description);
-      // (Notificaciones y Privado se guardan aquí si tu backend lo soportara)
-      
-      console.log('Canal actualizado exitosamente');
+      await editChannel(channelId, { name: channelName, description });
+      alert('Canal actualizado correctamente');
       onClose(); 
     } catch (error) {
-      console.error('Error al actualizar el canal:', error);
-      alert("Error al actualizar el canal.");
+      console.error('Error al actualizar:', error);
+      alert("Error al actualizar el canal: " + error.message);
     } finally {
       setLoading(false);
     }
   };
   
-  // -----------------------------------------------------------------
-  // 🔌 ELIMINAR (DELETE)
-  // -----------------------------------------------------------------
+  // 🔌 ELIMINAR (MEJORADO CON VALIDACIÓN DE ERROR)
   const handleDelete = async () => {
-    if (confirm('¿Estás seguro de que quieres eliminar este canal? Esta acción no se puede deshacer.')) {
+    if (confirm('⚠️ ¿Estás seguro de que quieres eliminar este canal? Esta acción eliminará el canal para todos y no se puede deshacer.')) {
       try {
         setLoading(true);
-        // Llamamos a la función real del contexto
-        await deleteChannel(channelId);
-        console.log('Canal eliminado');
+        await removeChannel(channelId);
+        
+        // Si sale bien, cerramos
         onClose();
       } catch (error) {
-        alert("Error al eliminar el canal.");
+        console.error('Error al eliminar:', error);
+        
+        // --- AQUÍ ESTÁ LA CLAVE PARA MOSTRAR TU MENSAJE ---
+        // Intentamos extraer el mensaje específico que manda el Backend
+        const backendMsg = error.response?.data?.error?.message || // Estructura común OData/CAP
+                           error.response?.data?.error ||          // Estructura simple
+                           error.message;                          // Fallback genérico
+
+        alert("❌ No se pudo eliminar el canal:\n" + backendMsg);
       } finally {
         setLoading(false);
       }
@@ -96,7 +91,6 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
         <FlexBox alignItems="Center" className="gap-2">
           <Icon name="settings" />
           <Title>Configuración del canal</Title>
-          {/* Aquí se muestra el conteo real */}
           <Label>({memberCount} miembros)</Label>
         </FlexBox>
       }
@@ -118,7 +112,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
     >
       <div className="p-6 space-y-6" style={{ width: '500px' }}>
 
-        {/* --- Sección de Formulario --- */}
+        {/* Formulario */}
         <FlexBox direction={FlexBoxDirection.Column} className="space-y-4">
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label required>Nombre del canal</Label>
@@ -149,7 +143,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
           </FlexBox>
         </FlexBox>
         
-        {/* --- Sección de Zona de Peligro --- */}
+        {/* Zona de Peligro */}
         <FlexBox direction={FlexBoxDirection.Column} className="space-y-2">
           <Title level="H5" icon="delete">Zona de peligro</Title>
           
@@ -161,7 +155,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
             <Button 
               icon="delete" 
               design="Negative" 
-              onClick={handleDelete} // <-- Conectado a la función real
+              onClick={handleDelete}
               disabled={loading}
             >
               {loading ? 'Eliminando...' : 'Eliminar'}
