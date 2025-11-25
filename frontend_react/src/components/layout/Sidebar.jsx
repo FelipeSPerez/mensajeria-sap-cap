@@ -79,33 +79,13 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChan
           <hr className="border-zinc-700" />
           <span className="mt-3 block text-xs font-semibold text-zinc-400 uppercase tracking-wide">
             Sistema
+            
           </span>
+
         </div>
         
         <div className="p-2 space-y-1">
-          {/* Item 1: Sistema (Clickable) */}
-          <div 
-            className={getStaticItemClass('system_notifications')}
-            onClick={() => selectChannel('system_notifications')}
-          >
-            <Avatar initials="S" size="S" className="bg-purple-600" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm text-white truncate">Sistema</p>
-              <p className="text-xs text-gray-400 truncate">Actualización completada.</p>
-            </div>
-          </div>
-          
-          {/* Item 2: Errores (Clickable) */}
-          <div 
-            className={getStaticItemClass('system_errors')}
-            onClick={() => selectChannel('system_errors')}
-          >
-            <Avatar initials="E" size="S" className="bg-red-700" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm text-white truncate">Errores</p>
-              <p className="text-xs text-gray-400 truncate">Fallo en el inicio de sesión.</p>
-            </div>
-          </div>
+
         </div>
         {/* --- FIN DE LA NUEVA SECCIÓN --- */}
 

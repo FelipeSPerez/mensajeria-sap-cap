@@ -88,18 +88,35 @@ export const createMessageService = async (data, userID) => {
       }).save();
     });
 
-    const statusPromises = channelMembers.map(member => {
-      // Si el usuario es el remitente, marcar como READ; si no, como SENT
-      const statusId = member.USERID === REGUSER ? "READ" : "SENT";
+    // 🔹 Crear registros de estado en ZTMESSAGES_STATUS
+    const statusPromises = [];
+    
+    channelMembers.forEach(member => {
+      // Todos los miembros reciben un registro SENT
+      statusPromises.push(
+        new MessageStatus({
+          MSGID: saved._id.toString(),
+          USERID: member.USERID,
+          REGUSER: REGUSER,
+          STATUSID: "SENT",
+          REGDATE: formattedDate,
+          REGTIME: formattedTime
+        }).save()
+      );
       
-      return new MessageStatus({
-        MSGID: saved._id.toString(),
-        USERID: member.USERID,
-        REGUSER: REGUSER,
-        STATUSID: statusId,
-        REGDATE: formattedDate,
-        REGTIME: formattedTime
-      }).save();
+      // Si el usuario es el remitente, también crear un registro READ
+      if (member.USERID === REGUSER) {
+        statusPromises.push(
+          new MessageStatus({
+            MSGID: saved._id.toString(),
+            USERID: member.USERID,
+            REGUSER: REGUSER,
+            STATUSID: "READ",
+            REGDATE: formattedDate,
+            REGTIME: formattedTime
+          }).save()
+        );
+      }
     });
 
     await Promise.all([...relationPromises, ...statusPromises]);

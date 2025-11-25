@@ -277,6 +277,54 @@ export const addUserToChannel = async (channelId, userId) => {
     throw error;
   }
 };
+// Salir de un canal (Eliminar mi usuario)
+export const removeUserFromChannel = async (channelId, userId) => {
+  try {
+    const currentUser = getCurrentUser();
+    const response = await apiClient.post('/api/v1/channel-members/removeUserFromChannel', {
+      CHANNELID: channelId,
+      USERID: userId,
+      MODUSER: currentUser?.userid || 'SYSTEM'
+    });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al salir del canal:', error);
+    throw error;
+  }
+};
+
+// Editar nombre/descripción del canal
+export const updateChannel = async (channelId, channelData) => {
+  try {
+    const currentUser = getCurrentUser();
+    const response = await apiClient.post('/api/v1/channels/updateChannel', {
+      CHANNELID: channelId,
+      ZTCHANNEL: {
+        CHANNELNAME: channelData.name,
+        DESCRIPTION: channelData.description
+      },
+      USERID: currentUser?.userid
+    });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al actualizar canal:', error);
+    throw error;
+  }
+};
+
+// Eliminar canal (Borrado lógico)
+export const deleteChannel = async (channelId) => {
+  try {
+    const response = await apiClient.post('/api/v1/channels/deleteChannel', {
+      CHANNELID: channelId
+    });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error('❌ Error al eliminar canal:', error);
+    throw error;
+  }
+};
+
 
 // ==================== MENSAJES ====================
 
