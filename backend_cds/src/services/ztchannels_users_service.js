@@ -1,5 +1,5 @@
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
-
+import Channel from "../models/mongodb/ztchannels.js";
 /**
  * 🟢 Obtener miembros de un canal
  */
@@ -84,6 +84,24 @@ export const removeUserFromChannelService = async (channelID, userID, modUser) =
       throw new Error("Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
     }
 
+    // 🔒 VALIDACIÓN DE PERMISOS 🔒
+    
+    // 1. Buscar el canal para saber quién es el dueño (REGUSER)
+    const channel = await Channel.findOne({ CHANNELID: channelID });
+    if (!channel) throw new Error("Canal no encontrado");
+
+    // 2. Definir reglas:
+    // - Caso A: El usuario se sale él mismo (modUser === userID) -> PERMITIDO
+    // - Caso B: El dueño del canal expulsa a alguien (modUser === channel.REGUSER) -> PERMITIDO
+    const isSelfLeaving = modUser === userID;
+    const isAdminKicking = modUser === channel.REGUSER;
+
+    if (!isSelfLeaving && !isAdminKicking) {
+        // Si intenta borrar a otro y NO es el dueño, error.
+        throw new Error("⛔ No tienes permisos para eliminar a este usuario.");
+    }
+
+    // --- Proceder con la eliminación (Lógica existente) ---
     const relation = await ChannelUser.findOne({ CHANNELID: channelID, USERID: userID });
 
     if (!relation) {
@@ -91,14 +109,11 @@ export const removeUserFromChannelService = async (channelID, userID, modUser) =
     }
 
     const now = new Date();
-    const MODDATE = now.toISOString().split("T")[0];
-    const MODTIME = now.toTimeString().slice(0, 5);
-
     relation.ACTIVED = false;
     relation.DELETED = true;
     relation.MODUSER = modUser;
-    relation.MODDATE = MODDATE;
-    relation.MODTIME = MODTIME;
+    relation.MODDATE = now.toISOString().split("T")[0];
+    relation.MODTIME = now.toTimeString().slice(0, 5);
     await relation.save();
 
     return { message: "Usuario eliminado del canal correctamente" };

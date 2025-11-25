@@ -115,13 +115,27 @@ export const updateChannelService = async (id, data, userId) => {
 
  // Eliminar canal 
  
-export const deleteChannelService = async (id) => {
+export const deleteChannelService = async (id, userId) => { // <-- Recibe userId
   try {
     const channel = await Channel.findOne({ CHANNELID: id });
     if (!channel) throw new Error("Canal no encontrado");
 
+    // 🔒 VALIDACIÓN DE SEGURIDAD 🔒
+    // Si el usuario actual NO es el creador (REGUSER), lanzar error
+    if (channel.REGUSER !== userId) {
+        throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
+    }
+
+    // Si pasa la validación, borrado lógico
     channel.DELETED = true;
     channel.ACTIVED = false;
+    
+    // Auditoría
+    channel.MODUSER = userId;
+    const now = new Date();
+    channel.MODDATE = now.toISOString().split("T")[0];
+    channel.MODTIME = now.toTimeString().slice(0, 5);
+    
     await channel.save();
 
     return { message: `Canal ${id} eliminado correctamente` };

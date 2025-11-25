@@ -13,24 +13,31 @@ import {
   List,
   ListItemStandard 
 } from '@ui5/webcomponents-react';
-import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
+import { FlexBox, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
 import * as chatService from '../../services/chatService';
 
 const ViewMembersModal = ({ open, onClose, channelId }) => {
-  const { users, currentUserId, channelsForSidebar } = useChat();
+  // 1. Obtener datos y funciones del contexto
+  const { users, currentUserId, channelsForSidebar, leaveChannel, addMember } = useChat();
   
-  // Estados
+  // 2. Identificar al Creador (Admin)
+  const currentChannel = channelsForSidebar.find(c => c.id === channelId);
+  
+  // Aseguramos que existan antes de usarlos
+  const creatorId = currentChannel?.creatorId;
+  const isCreator = currentUserId === creatorId; 
+  const channelName = currentChannel ? currentChannel.channelname : 'Cargando...';
+
+  // --- ESTADOS ---
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('miembros');
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(false);
   
-  // Estado para la selección múltiple de candidatos
-  const [selectedCandidates, setSelectedCandidates] = useState([]);
-
-  const currentChannel = channelsForSidebar.find(c => c.id === channelId);
-  const channelName = currentChannel ? currentChannel.channelname : 'Cargando...';
+  // Estados de Selección (AQUÍ ESTABA EL ERROR, DEBEN ESTAR AMBOS)
+  const [selectedToKick, setSelectedToKick] = useState([]); 
+  const [selectedToAdd, setSelectedToAdd] = useState([]);   // <--- ESTE FALTABA
 
   // --- Cargar Miembros ---
   const loadMembers = async () => {
@@ -66,7 +73,8 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
     if (open) {
       setSearchTerm('');
       setActiveTab('miembros');
-      setSelectedCandidates([]); // Limpiar selección al abrir
+      setSelectedToKick([]);
+      setSelectedToAdd([]);
       loadMembers();
     }
   }, [open, channelId, users]);
@@ -86,77 +94,98 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
 
   // --- HANDLERS ---
 
-  // 1. Manejar clic en candidatos (Toggle selección)
-  const handleCandidateClick = (e) => {
+  // 1. Selección para Eliminar (Solo Admin)
+  const handleMemberClick = (e) => {
+    if (!isCreator) return;
     const clickedItem = e.detail.item;
-    const userId = clickedItem.dataset.id;
-    
-    if (selectedCandidates.includes(userId)) {
-      setSelectedCandidates(prev => prev.filter(id => id !== userId));
+    const userId = clickedItem.dataset.id; 
+    if (userId === currentUserId) return;
+
+    if (selectedToKick.includes(userId)) {
+      setSelectedToKick(prev => prev.filter(id => id !== userId));
     } else {
-      setSelectedCandidates(prev => [...prev, userId]);
+      setSelectedToKick(prev => [...prev, userId]);
     }
   };
 
-  // 2. Agregar TODOS los seleccionados
-  const handleAddSelected = async () => {
-    if (selectedCandidates.length === 0) return;
-    setLoading(true);
+  // 2. Selección para Agregar
+  const handleCandidateClick = (e) => {
+    const clickedItem = e.detail.item;
+    const userId = clickedItem.dataset.id; 
+    
+    if (selectedToAdd.includes(userId)) {
+      setSelectedToAdd(prev => prev.filter(id => id !== userId));
+    } else {
+      setSelectedToAdd(prev => [...prev, userId]);
+    }
+  };
 
+  // 3. Acción: Eliminar Miembros
+  const handleKickSelected = async () => {
+    if (selectedToKick.length === 0) return;
+
+    if (confirm(`⚠️ ¿Estás seguro de eliminar a estos ${selectedToKick.length} usuarios?`)) {
+      setLoading(true);
+      try {
+        const promises = selectedToKick.map(userId => 
+            chatService.removeUserFromChannel(channelId, userId)
+        );
+        await Promise.all(promises);
+        
+        alert("Usuarios eliminados correctamente.");
+        setSelectedToKick([]); 
+        await loadMembers();   
+      } catch (error) {
+        console.error("Error eliminando:", error);
+        alert("Error al eliminar usuarios.");
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  // 4. Acción: Agregar Candidatos
+  const handleAddSelected = async () => {
+    if (selectedToAdd.length === 0) return;
+    setLoading(true);
     try {
-      // Ejecutar todas las peticiones en paralelo
-      const promises = selectedCandidates.map(userId => 
-        chatService.addUserToChannel(channelId, userId)
+      const promises = selectedToAdd.map(userId => 
+        addMember(channelId, userId)
       );
-      
       await Promise.all(promises);
       
-      alert(`✅ Se agregaron ${selectedCandidates.length} usuarios correctamente.`);
-      
-      // Limpiar y recargar
-      setSelectedCandidates([]);
-      setActiveTab('miembros'); // Volver a la lista de miembros
+      alert(`✅ Se agregaron ${selectedToAdd.length} usuarios.`);
+      setSelectedToAdd([]);
+      setActiveTab('miembros');
       await loadMembers();
-      
     } catch (error) {
-      console.error("Error agregando múltiples:", error);
-      alert("Hubo un error al agregar algunos usuarios.");
+      console.error("Error agregando:", error);
+      alert("Error al agregar usuarios.");
     } finally {
       setLoading(false);
     }
   };
 
-  // 3. Salir del Canal (Funcionalidad Real)
+  // 5. Acción: Salir (Uno mismo)
   const handleLeaveChannel = async () => {
-    if (confirm(`¿Estás seguro de que quieres salir del canal "${channelName}"?`)) {
+    if (confirm(`¿Salir del canal "${channelName}"?`)) {
        try {
          setLoading(true);
-         // Llamada al servicio real
-         await chatService.removeUserFromChannel(channelId, currentUserId);
-         alert("Has salido del canal.");
+         await leaveChannel(channelId);
          onClose();
-         window.location.reload(); // O usar el contexto para refrescar la lista de canales
        } catch (error) {
-         console.error("Error al salir del canal:", error);
-         alert("Error al intentar salir del canal.");
+         alert("Error al salir.");
        } finally {
          setLoading(false);
        }
     }
   };
-  
-  const handleRemoveMember = async (e, memberId) => {
-    // e.stopPropagation(); 
-    if (memberId === currentUserId) return;
-    
-    if (confirm('¿Seguro que quieres eliminar a este miembro?')) {
-        try {
-            await chatService.removeUserFromChannel(channelId, memberId);
-            await loadMembers(); // Recargar lista
-        } catch (error) {
-            console.error("Error eliminando miembro:", error);
-        }
-    }
+
+  // Helper visual
+  const getStatusText = (memberId, alias) => {
+    if (memberId === creatorId) return "👑 Administrador";
+    if (memberId === currentUserId) return "(Tú)";
+    return `@${alias}`;
   };
 
   return (
@@ -174,44 +203,47 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
             </FlexBox>
           }
           endContent={
-            <Button
-              icon="decline"
-              design="Transparent"
-              onClick={onClose}
-              tooltip="Cerrar"
-            />
+            <Button icon="decline" design="Transparent" onClick={onClose} tooltip="Cerrar" />
           }
         />
       }
       footer={
         <Bar
           design="Footer"
+          startContent={
+            // Botón Eliminar (Solo Admin + Tab Miembros + Selección)
+            (activeTab === 'miembros' && isCreator && selectedToKick.length > 0) ? (
+                <Button 
+                    icon="delete" 
+                    design="Negative" 
+                    onClick={handleKickSelected}
+                    disabled={loading}
+                >
+                    {`Eliminar seleccionados (${selectedToKick.length})`}
+                </Button>
+            ) : null
+          }
           endContent={
-            // --- FOOTER DINÁMICO ---
             <div className="flex w-full justify-end">
               {activeTab === 'miembros' ? (
-                // Botón SALIR (Rojo) - Solo visible en pestaña Miembros
                 <Button 
                   icon="log" 
-                  design="Negative" 
-                  className="w-full"
+                  design="Attention"
                   onClick={handleLeaveChannel}
                   disabled={loading}
                 >
-                  {loading ? 'Procesando...' : 'Salir del canal'}
+                  Salir del canal
                 </Button>
               ) : (
-                // Botón AGREGAR (Azul) - Solo visible en pestaña Agregar
                 <Button 
                   icon="add" 
                   design="Emphasized" 
-                  className="w-full"
                   onClick={handleAddSelected}
-                  disabled={selectedCandidates.length === 0 || loading}
+                  disabled={selectedToAdd.length === 0 || loading}
                 >
                   {loading 
                     ? 'Agregando...' 
-                    : `Agregar usuarios seleccionados (${selectedCandidates.length})`
+                    : `Agregar seleccionados (${selectedToAdd.length})`
                   }
                 </Button>
               )}
@@ -221,10 +253,6 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
       }
     >
       <div className="p-6 space-y-4" style={{ width: '450px' }}>
-        <p className="text-zinc-300 text-sm">
-          Gestiona los miembros del canal.
-        </p>
-        
         <Input
           icon="search"
           placeholder="Buscar usuarios..."
@@ -235,14 +263,14 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
         
         <SegmentedButton className="w-full">
           <SegmentedButtonItem 
-            pressed={activeTab === 'miembros'} 
+            pressed={activeTab === 'miembros'}
             onClick={() => setActiveTab('miembros')}
           >
             Miembros ({members.length})
           </SegmentedButtonItem>
           <SegmentedButtonItem 
             icon="add-employee" 
-            pressed={activeTab === 'agregar'} 
+            pressed={activeTab === 'agregar'}
             onClick={() => setActiveTab('agregar')}
           >
             Agregar
@@ -250,29 +278,23 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
         </SegmentedButton>
 
         <div className="h-64 overflow-y-auto">
-          
-          {/* TAB 1: VER MIEMBROS (Lista Normal) */}
+          {/* LISTA DE MIEMBROS */}
           {activeTab === 'miembros' && (
-            <List mode="None">
+            <List 
+                mode={isCreator ? "MultiSelect" : "None"}
+                onItemClick={handleMemberClick}
+            >
               {filteredMembers.length > 0 ? (
                 filteredMembers.map((member) => (
                   <ListItemStandard
                     key={member.USERID}
+                    data-id={member.USERID}
                     image={<Avatar size="S" initials={member.initials || '??'} />}
                     description={member.USERNAME}
-                    additionalText={member.USERID === currentUserId ? '(Tú)' : `@${member.ALIAS}`}
-                  >
-                    {member.USERID !== currentUserId && (
-                      <Button
-                        slot="endContent"
-                        icon="delete"
-                        design="Transparent"
-                        style={{ color: '#ef4444' }}
-                        onClick={(e) => handleRemoveMember(e, member.USERID)}
-                        tooltip="Eliminar miembro"
-                      />
-                    )}
-                  </ListItemStandard>
+                    additionalText={getStatusText(member.USERID, member.ALIAS)}
+                    selected={isCreator && selectedToKick.includes(member.USERID)}
+                    type={member.USERID === currentUserId ? "Inactive" : "Active"}
+                  />
                 ))
               ) : (
                 <ListItemStandard description="No se encontraron miembros." />
@@ -280,17 +302,17 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
             </List>
           )}
 
-          {/* TAB 2: AGREGAR MIEMBROS (Lista MultiSelect) */}
+          {/* LISTA PARA AGREGAR */}
           {activeTab === 'agregar' && (
             <List 
               mode="MultiSelect" 
-              onItemClick={handleCandidateClick} // Manejamos la selección aquí
+              onItemClick={handleCandidateClick}
             >
               {candidates.length > 0 ? (
                 candidates.map((user) => (
                   <ListItemStandard
                     key={user.USERID}
-                    data-id={user.USERID} // Importante para saber cuál se seleccionó
+                    data-id={user.USERID}
                     image={
                       <Avatar 
                         size="S" 
@@ -300,15 +322,14 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
                     }
                     description={user.USERNAME}
                     additionalText={`@${user.ALIAS}`}
-                    selected={selectedCandidates.includes(user.USERID)} // Estado del checkbox
+                    selected={selectedToAdd.includes(user.USERID)}
                   />
                 ))
               ) : (
-                <ListItemStandard description="No hay más usuarios disponibles para agregar." />
+                <ListItemStandard description="No hay más usuarios disponibles." />
               )}
             </List>
           )}
-
         </div>
       </div>
     </Dialog>

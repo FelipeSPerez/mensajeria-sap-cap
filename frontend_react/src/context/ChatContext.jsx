@@ -124,6 +124,9 @@ export const ChatProvider = ({ children }) => {
       id: summary.CHANNELID,
       channelname: summary.CHANNELNAME,
       description: summary.DESCRIPTION,
+
+      creatorId: summary.REGUSER, // <--- (El ID del creador)
+
       memberCount: summary.memberCount || 0,
       lastMessage: summary.lastMessage?.LONGCONTENT || "",
       timestamp: summary.lastMessage?.REGTIME || "",

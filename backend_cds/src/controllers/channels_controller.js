@@ -72,8 +72,15 @@ export default class ChannelsClass extends cds.ApplicationService {
     //Eliminar canal 
     this.on("deleteChannel", async (req) => {
       try {
-        const { CHANNELID } = req.data;
-        const result = await deleteChannelService(CHANNELID);
+        const { CHANNELID, USERID } = req.data;
+
+        if (!USERID) {
+          req.error(400, "Falta el parámetro USERID para validar permisos");
+          return;
+        }
+
+        // Pasamos ambos datos al servicio
+        const result = await deleteChannelService(CHANNELID, USERID);
         return result;
       } catch (error) {
         req.error(500, error.message);
