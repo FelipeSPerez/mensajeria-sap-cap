@@ -1,55 +1,35 @@
-// src/components/common/DatabaseMenu.jsx
-
 import React, { useState, useRef, useEffect } from "react";
 import { Button, Popover, Button as PopoverButton } from "@ui5/webcomponents-react";
 
-// Importa íconos UI5
+// Import icons
 import "@ui5/webcomponents-icons/dist/menu.js";
 import "@ui5/webcomponents-icons/dist/database.js";
-
-function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
+import "@ui5/webcomponents-icons/dist/table-view.js";
+function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [activeDB, setActiveDB] = useState("mongo"); // default
+  const [activeDB, setActiveDB] = useState("mongo");
   const buttonRef = useRef(null);
 
-  // ------------------------------------------------
-  // 🔥 Cargar selección guardada en localStorage
-  // ------------------------------------------------
   useEffect(() => {
     const savedDB = localStorage.getItem("activeDB") || "mongo";
     setActiveDB(savedDB);
   }, []);
 
-  const handleMenuClick = () => {
-    setIsPopoverOpen(true);
-  };
+  const handleMenuClick = () => setIsPopoverOpen(true);
+  const handleClose = () => setIsPopoverOpen(false);
 
-  const handleClose = () => {
-    setIsPopoverOpen(false);
-  };
-
-  // ------------------------------------------------
-  // 🔥 Guardar selección y notificar al padre
-  // ------------------------------------------------
   const handleActionSelect = (dbSelected) => {
-    // guardar en localStorage
     localStorage.setItem("activeDB", dbSelected);
     setActiveDB(dbSelected);
 
-    // ejecutar callbacks
-    if (dbSelected === "mongo" && onSelectMondongo) {
-      onSelectMondongo("mongo");
-    }
-    if (dbSelected === "cosmos" && onSelectCosmos) {
-      onSelectCosmos("cosmos");
-    }
+    if (dbSelected === "mongo" && onSelectMondongo) onSelectMondongo("mongo");
+    if (dbSelected === "cosmos" && onSelectCosmos) onSelectCosmos("cosmos");
 
     setIsPopoverOpen(false);
   };
 
   return (
     <div>
-      {/* Botón hamburguesa */}
       <Button
         ref={buttonRef}
         design="Transparent"
@@ -58,7 +38,6 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
         tooltip="Seleccionar Base de Datos"
       />
 
-      {/* Popover UI5 */}
       <Popover
         open={isPopoverOpen}
         opener={buttonRef.current}
@@ -83,7 +62,7 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
             Base de datos Mondongo
           </PopoverButton>
 
-          {/* Azure Cosmos */}
+          {/* Cosmos */}
           <PopoverButton
             icon="database"
             onClick={() => handleActionSelect("cosmos")}
@@ -91,6 +70,15 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
             pressed={activeDB === "cosmos"}
           >
             Base de datos Azure Cosmos
+          </PopoverButton>
+
+          {/* NUEVA OPCIÓN: Mensajes de Usuarios */}
+          <PopoverButton
+            icon="table-view"
+            onClick={() => onOpenUserMessages()}
+            style={{ justifyContent: "start" }}
+          >
+            Mensajes de Usuarios
           </PopoverButton>
         </div>
       </Popover>

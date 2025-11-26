@@ -15,7 +15,7 @@ import ChannelSettingsModal from "./components/chat/ChannelSettingModal";
 import ViewMembersModal from "./components/chat/ViewMembersModal";
 import { useChat } from "./context/ChatContext";
 import NotificationPop from "./components/common/NotificationPop";
-
+import UserMessagesModal from "./components/chat/UserMessagesModal";
 import { getCurrentUser, updateMessage } from "./services/chatService";
 import { useSocket } from "./context/SocketContext";
 
@@ -27,6 +27,8 @@ function App() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
+  const [isUserMessagesOpen, setIsUserMessagesOpen] = useState(false);
+
 
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
@@ -71,6 +73,7 @@ function App() {
   const [activeDB, setActiveDB] = useState("mongo");
   const handleSelectMondongo = () => setActiveDB("mongo");
   const handleSelectCosmos = () => setActiveDB("cosmos");
+  const handleOpenUserMessages = () => setIsUserMessagesOpen(true);
 
   //sockets
   useEffect(() => {
@@ -127,6 +130,7 @@ function App() {
             className=""
             onSelectMondongo={handleSelectMondongo}
             onSelectCosmos={handleSelectCosmos}
+            onOpenUserMessages={handleOpenUserMessages}
             activeDB={activeDB}
           />
         }
@@ -165,6 +169,11 @@ function App() {
           channelId={selectedChannelId}
         />
       )}
+      <UserMessagesModal
+        open={isUserMessagesOpen}
+        onClose={() => setIsUserMessagesOpen(false)}
+      />
+
     </div>
   );
 }
