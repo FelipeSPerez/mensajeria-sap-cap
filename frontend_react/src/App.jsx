@@ -1,32 +1,29 @@
 // src/App.jsx
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 // (El resto de tus imports)
-import MainLayout from './components/layout/MainLayout';
-import Sidebar from './components/layout/Sidebar';
-import Header from './components/layout/Header';
-import AppToolbar from './components/layout/AppToolBar';
-import { ChannelList } from './components/chat/ChannelList';
-import { MessageList } from './components/chat/MessageList';
-import { MessageInput } from './components/chat/MessageInput';
-import { SelectChannel } from './components/chat/SelectChannel';
-import CreateChannelModal from './components/chat/CreateChannelModal';
-import ChannelSettingsModal from './components/chat/ChannelSettingModal';
-import ViewMembersModal from './components/chat/ViewMembersModal';
-import { useChat } from './context/ChatContext';
+import MainLayout from "./components/layout/MainLayout";
+import Sidebar from "./components/layout/Sidebar";
+import Header from "./components/layout/Header";
+import AppToolbar from "./components/layout/AppToolBar";
+import { ChannelList } from "./components/chat/ChannelList";
+import { MessageList } from "./components/chat/MessageList";
+import { MessageInput } from "./components/chat/MessageInput";
+import { SelectChannel } from "./components/chat/SelectChannel";
+import CreateChannelModal from "./components/chat/CreateChannelModal";
+import ChannelSettingsModal from "./components/chat/ChannelSettingModal";
+import ViewMembersModal from "./components/chat/ViewMembersModal";
+import { useChat } from "./context/ChatContext";
 import NotificationPop from "./components/common/NotificationPop";
 
-import io from "socket.io-client";
-import { getCurrentUser, updateMessage } from './services/chatService';
-
-
-
-const socket = io("http://localhost:3001");
+import { getCurrentUser, updateMessage } from "./services/chatService";
+import { useSocket } from "./context/SocketContext";
 
 function App() {
+  const { socket } = useSocket();
   const [notification, setNotification] = useState(null);
   // --- ESTADOS ---
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
@@ -36,65 +33,74 @@ function App() {
   const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
-  const isSystemChannel = selectedChannelId && selectedChannelId.startsWith('system_');
+  const isSystemChannel = selectedChannelId && selectedChannelId.startsWith("system_");
   let channelData;
 
   if (isSystemChannel) {
     // Mock data para el Header de canales de sistema
-    if (selectedChannelId === 'system_notifications') {
-      channelData = { channelname: 'Sistema', description: 'Notificaciones del sistema', memberCount: 0 };
-    } else if (selectedChannelId === 'system_errors') {
-      channelData = { channelname: 'Errores', description: 'Errores y fallos', memberCount: 0 };
+    if (selectedChannelId === "system_notifications") {
+      channelData = { channelname: "Sistema", description: "Notificaciones del sistema", memberCount: 0 };
+    } else if (selectedChannelId === "system_errors") {
+      channelData = { channelname: "Errores", description: "Errores y fallos", memberCount: 0 };
     }
   } else {
     // Lógica normal para canales de chat
-    channelData = channelsForSidebar.find(
-      channel => channel.id === selectedChannelId
-    );
+    channelData = channelsForSidebar.find((channel) => channel.id === selectedChannelId);
   }
 
   // --- HANDLERS (Controladores de eventos) ---
   const handleAddClick = () => setIsCreateModalOpen(true);
   const handleCloseModal = () => setIsCreateModalOpen(false);
   const handleSearchChange = (e) => setSearch(e.target.value);
-  const handleOpenSettings = () => { if (selectedChannelId) setIsSettingsOpen(true); };
-  const handleOpenMembers = () => { if (selectedChannelId) setIsMembersModalOpen(true); };
-  const handleOpenSettingsForChannel = (channelId) => { selectChannel(channelId); setIsSettingsOpen(true); };
-  const handleOpenMembersForChannel = (channelId) => { selectChannel(channelId); setIsMembersModalOpen(true); };
+  const handleOpenSettings = () => {
+    if (selectedChannelId) setIsSettingsOpen(true);
+  };
+  const handleOpenMembers = () => {
+    if (selectedChannelId) setIsMembersModalOpen(true);
+  };
+  const handleOpenSettingsForChannel = (channelId) => {
+    selectChannel(channelId);
+    setIsSettingsOpen(true);
+  };
+  const handleOpenMembersForChannel = (channelId) => {
+    selectChannel(channelId);
+    setIsMembersModalOpen(true);
+  };
 
   // ... (Handlers de la DB, si los tienes) ...
-  const [activeDB, setActiveDB] = useState('mongo');
-  const handleSelectMondongo = () => setActiveDB('mongo');
-  const handleSelectCosmos = () => setActiveDB('cosmos');
-
-  const receiveMessage = (message) => {
-    const user = getCurrentUser();
-    if (user.userid != message.userId) {
-      console.log(message.msgId)
-      recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId);
-      NotificationPop("Nuevo mensaje recibido:",
-      message.longcontent);
-    }
-  };
-
-  const receiveEditedMessage = (message) => {
-    //console.log(message)
-    //console.log(selectedChannelId)
-    //if (message.chatId == selectedChannelId) {
-      updateMessageSocket(message.messageId, message.longcontent, message.userId)
-    //}
-  };
+  const [activeDB, setActiveDB] = useState("mongo");
+  const handleSelectMondongo = () => setActiveDB("mongo");
+  const handleSelectCosmos = () => setActiveDB("cosmos");
 
   //sockets
   useEffect(() => {
-    socket.on("message", receiveMessage);
-    socket.on("editmessage", receiveEditedMessage)
-
-    return () => {
-      socket.off("message", receiveMessage);
-      socket.off("editmessage", receiveEditedMessage)
+    const receiveMessage = (message) => {
+      const user = getCurrentUser();
+      if (user.userid != message.userId) {
+        console.log(message.msgId);
+        recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId);
+        NotificationPop("Nuevo mensaje recibido:", message.longcontent);
+      }
     };
-  }, []);
+
+    const receiveEditedMessage = (message) => {
+      //console.log(message)
+      //console.log(selectedChannelId)
+      //if (message.chatId == selectedChannelId) {
+      updateMessageSocket(message.messageId, message.longcontent, message.userId);
+      //}
+    };
+
+    if (socket) {
+      socket.on("message", receiveMessage);
+      socket.on("editmessage", receiveEditedMessage);
+
+      return () => {
+        socket.off("message", receiveMessage);
+        socket.off("editmessage", receiveEditedMessage);
+      };
+    }
+  }, [socket, recibirMessage, updateMessageSocket]);
 
   // 3. Renderiza el esqueleto (MainLayout)
   return (
@@ -116,16 +122,14 @@ function App() {
             />
           </Sidebar>
         }
-
         toolbar={
           <AppToolbar
-            className=''
+            className=""
             onSelectMondongo={handleSelectMondongo}
             onSelectCosmos={handleSelectCosmos}
             activeDB={activeDB}
           />
         }
-
         header={
           <Header
             channelName={channelData ? channelData.channelname : "Mensajería"}
@@ -136,18 +140,12 @@ function App() {
             isSystemChannel={isSystemChannel} // <-- Pasa el flag de "solo lectura"
           />
         }
-
-        messages={
-          selectedChannelId ? <MessageList socket={socket} selectedChannelId={selectedChannelId} /> : <SelectChannel />
-        }
-
+        messages={selectedChannelId ? <MessageList selectedChannelId={selectedChannelId} /> : <SelectChannel />}
         // --- 4. LÓGICA DE "SOLO LECTURA" ---
         input={
-          (selectedChannelId && !isSystemChannel) ? (
-            <MessageInput socket={socket} selectedChannelId={selectedChannelId} /> // Muestra el input si hay canal Y NO es de sistema
-          ) : (
-            null // Oculta el input
-          )
+          selectedChannelId && !isSystemChannel ? (
+            <MessageInput selectedChannelId={selectedChannelId} /> // Muestra el input si hay canal Y NO es de sistema
+          ) : null // Oculta el input
         }
       />
 

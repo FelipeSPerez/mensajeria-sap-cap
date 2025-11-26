@@ -27,8 +27,7 @@
   "scripts": {
     "build": "cds build",
     "dev": "cds watch",
-    "start": "cds-serve",
-    "socket": "nodemon server/index.js"
+    "start": "cds-serve"
   },
   "cds": {
     "folders": {

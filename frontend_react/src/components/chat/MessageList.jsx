@@ -1,11 +1,13 @@
-import React, { useRef, useEffect, useState } from 'react'; // 1. Importa useState
-import { Message } from './Message';
-import { useChat } from '../../context/ChatContext';
-import { MessageDetailsModal } from './MessageDetailsModal';
-import { MessageOptionsMenu } from './MessageOptionsMenu';
-import { getCurrentUser } from '../../services/chatService';
+import React, { useRef, useEffect, useState } from "react"; // 1. Importa useState
+import { Message } from "./Message";
+import { useChat } from "../../context/ChatContext";
+import { MessageDetailsModal } from "./MessageDetailsModal";
+import { MessageOptionsMenu } from "./MessageOptionsMenu";
+import { getCurrentUser } from "../../services/chatService";
+import { useSocket } from "../../context/SocketContext";
 
-export function MessageList({socket, selectedChannelId}) {
+export function MessageList({ selectedChannelId }) {
+  const { socket } = useSocket();
   // 2. Obtén la función 'updateMessage' del contexto
   const { messagesForSelectedChannel, updateMessage, deleteMessage } = useChat();
 
@@ -16,7 +18,7 @@ export function MessageList({socket, selectedChannelId}) {
 
   const [menuState, setMenuState] = useState({
     isOpen: false,
-    message: null,   // El 'msg' seleccionado
+    message: null, // El 'msg' seleccionado
     anchorEl: null, // El botón de 3 puntos
   });
 
@@ -35,7 +37,7 @@ export function MessageList({socket, selectedChannelId}) {
   };
 
   const handleCloseMenu = () => {
-    setMenuState(prevState => ({
+    setMenuState((prevState) => ({
       ...prevState,
       isOpen: false,
     }));
@@ -57,15 +59,12 @@ export function MessageList({socket, selectedChannelId}) {
   };
 
   return (
-    <> {/* 4. Envuelve todo en un Fragmento */}
-
+    <>
+      {" "}
+      {/* 4. Envuelve todo en un Fragmento */}
       {/* --- EL MODAL (Dialog) --- */}
       {/* Se renderiza aquí pero solo se muestra si 'detailsMsg' tiene datos */}
-      <MessageDetailsModal
-        message={detailsMsg}
-        onClose={() => setDetailsMsg(null)}
-      />
-
+      <MessageDetailsModal message={detailsMsg} onClose={() => setDetailsMsg(null)} />
       {/* --- EL MENÚ (Popover) --- */}
       {/* Se renderiza aquí pero solo se muestra si 'menuState.isOpen' es true */}
       <MessageOptionsMenu
@@ -77,18 +76,13 @@ export function MessageList({socket, selectedChannelId}) {
         onSelectEdit={handleSelectEdit}
         onSelectDelete={handleSelectDelete}
       />
-
       {/* Tu lista de mensajes (con una prop nueva) */}
-      <div
-        ref={listContainerRef}
-        className="flex-1 p-4 space-y-4 overflow-y-auto"
-      >
-        {messagesForSelectedChannel.map(msg => (
+      <div ref={listContainerRef} className="flex-1 p-4 space-y-4 overflow-y-auto">
+        {messagesForSelectedChannel.map((msg) => (
           <Message
             key={msg.MSGID}
             // Pasamos el objeto 'msg' completo para el modal
             msg={msg}
-
             // --- 5. LÓGICA DE EDICIÓN (sin cambios) ---
             isEditing={editingMsgId === msg.MSGID}
             onStartEdit={() => setEditingMsgId(msg.MSGID)}
@@ -99,11 +93,10 @@ export function MessageList({socket, selectedChannelId}) {
                 longcontent: newText,
                 messageId: msg.MSGID,
                 chatId: selectedChannelId,
-                userId: getCurrentUser().userid
+                userId: getCurrentUser().userid,
               });
               setEditingMsgId(null);
             }}
-
             // --- 6. NUEVA PROP para el menú ---
             onOpenMenu={handleOpenMenu}
           />
