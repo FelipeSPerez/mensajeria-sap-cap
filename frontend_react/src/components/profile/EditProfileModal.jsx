@@ -20,6 +20,7 @@ const EditProfileModal = ({ open, onClose }) => {
   const [phone, setPhone] = useState('');
   const [alias, setAlias] = useState('');
   const [userid, setUserid] = useState('');
+  const [profilePicUrl, setProfilePicUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,6 +34,7 @@ const EditProfileModal = ({ open, onClose }) => {
         setPhone(user.phone || '');
         setAlias(user.alias || '');
         setUserid(user.userid || '');
+        setProfilePicUrl(user.profilePicUrl || '');
         setError('');
       }
     }
@@ -95,7 +97,15 @@ const EditProfileModal = ({ open, onClose }) => {
 
         {/* Sección de Avatar */}
         <FlexBox direction={FlexBoxDirection.Column} justifyContent={FlexBoxJustifyContent.Center} className="items-center space-y-2">
-          <Avatar size="XL" shape="Circle" icon="person-placeholder" />
+          <Avatar 
+            size="XL" 
+            shape="Circle" 
+            icon={profilePicUrl ? undefined : "person-placeholder"}
+          >
+            {profilePicUrl && (
+              <img src={profilePicUrl} alt="Profile" />
+            )}
+          </Avatar>
           <Text className="text-zinc-400 text-sm">ID: {userid}</Text>
         </FlexBox>
 

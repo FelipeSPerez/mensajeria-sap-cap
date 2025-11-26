@@ -1,6 +1,6 @@
 // src/components/layout/Sidebar.jsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Bar,
   Button,
@@ -12,13 +12,31 @@ import {
 import { FlexBox } from '@ui5/webcomponents-react';
 
 import CreateChannelModal from '../chat/CreateChannelModal';
-import ProfileModal from '../profile/ProfileModal'; 
+import ProfileModal from '../profile/ProfileModal';
+import { getCurrentUser, enrichCurrentUserData } from '../../services/chatService';
 
 // 2. Acepta 'selectChannel' y 'selectedChannelId' de App.jsx
 const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChannel, selectedChannelId }) => {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // Cargar datos enriquecidos del usuario al montar el componente
+  useEffect(() => {
+    const loadUserData = async () => {
+      const user = getCurrentUser();
+      setCurrentUser(user);
+      
+      // Enriquecer datos si no tiene profilePicUrl
+      if (user && !user.profilePicUrl) {
+        const enrichedUser = await enrichCurrentUserData();
+        setCurrentUser(enrichedUser);
+      }
+    };
+    
+    loadUserData();
+  }, []);
 
   // Helper para el estilo de los items estáticos
   const getStaticItemClass = (id) => {
@@ -30,7 +48,7 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChan
   return (
     <div className="flex h-full flex-col bg-zinc-800">
       
-      {/* --- BARRA DE PERFIL (Sin cambios) --- */}
+      {/* --- BARRA DE PERFIL (ACTUALIZADA CON IMAGEN) --- */}
       <Bar
         design="Header"
         startContent={
@@ -40,11 +58,17 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChan
             style={{ padding: '0.4rem 0' }} 
           >
             <Avatar 
-              icon="person-placeholder" 
+              icon={currentUser?.profilePicUrl ? undefined : "person-placeholder"}
               size="S" 
-              style={{ marginLeft: '0.5rem' }} 
-            />
-            <Title level="H5" style={{ marginLeft: '0.5rem' }}>Tú</Title>
+              style={{ marginLeft: '0.5rem' }}
+            >
+              {currentUser?.profilePicUrl && (
+                <img src={currentUser.profilePicUrl} alt="Profile" />
+              )}
+            </Avatar>
+            <Title level="H5" style={{ marginLeft: '0.5rem' }}>
+              {currentUser?.username || 'Tú'}
+            </Title>
           </FlexBox>
         }
         endContent={
