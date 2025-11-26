@@ -8,10 +8,11 @@ import {
   Avatar,
   Text,
   ObjectStatus,
-  Icon
+  Icon,
+  Label
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
-import { getCurrentUser, logout } from '../../services/chatService';
+import { getCurrentUser, logout, enrichCurrentUserData } from '../../services/chatService';
 
 // Importa el segundo modal
 import EditProfileModal from './EditProfileModal';
@@ -23,14 +24,24 @@ const ProfileModal = ({ open, onClose }) => {
   // Cargar usuario cada vez que se abre el modal
   useEffect(() => {
     if (open) {
-      const currentUser = getCurrentUser() || {
-        userid: 'N/A',
-        username: 'Usuario',
-        email: 'usuario@example.com',
-        phone: 'N/A',
-        alias: 'N/A'
+      const loadUserData = async () => {
+        let currentUser = getCurrentUser() || {
+          userid: 'N/A',
+          username: 'Usuario',
+          email: 'usuario@example.com',
+          phone: 'N/A',
+          alias: 'N/A'
+        };
+        
+        // Enriquecer datos si no tiene los campos adicionales
+        if (currentUser && (!currentUser.profilePicUrl || !currentUser.roleid || !currentUser.birthdate)) {
+          currentUser = await enrichCurrentUserData();
+        }
+        
+        setUser(currentUser);
       };
-      setUser(currentUser);
+      
+      loadUserData();
     }
   }, [open]);
 
@@ -59,10 +70,35 @@ const ProfileModal = ({ open, onClose }) => {
     }
   };
 
+  // Función para extraer rol y módulo del ROLEID
+  const parseRoleId = (roleid) => {
+    if (!roleid) return { rol: 'N/A', modulo: 'N/A' };
+    
+    const parts = roleid.split('.');
+    return {
+      rol: parts[0] || 'N/A',
+      modulo: parts[1] || 'N/A'
+    };
+  };
+
+  // Función para formatear fecha de cumpleaños
+  const formatBirthdate = (birthdate) => {
+    if (!birthdate) return 'N/A';
+    
+    const date = new Date(birthdate);
+    return date.toLocaleDateString('es-ES', { 
+      day: '2-digit', 
+      month: 'long', 
+      year: 'numeric' 
+    });
+  };
+
   // No renderizar hasta que tengamos el usuario
   if (!user) {
     return null;
   }
+
+  const { rol, modulo } = parseRoleId(user.roleid);
 
   return (
     <>
@@ -98,7 +134,15 @@ const ProfileModal = ({ open, onClose }) => {
             alignItems={FlexBoxAlignItems.Center}
             className="space-y-3"
           >
-            <Avatar size="XL" shape="Circle" icon="person-placeholder" />
+            <Avatar 
+              size="XL" 
+              shape="Circle" 
+              icon={user.profilePicUrl ? undefined : "person-placeholder"}
+            >
+              {user.profilePicUrl && (
+                <img src={user.profilePicUrl} alt="Profile" />
+              )}
+            </Avatar>
             <Title level="H3">{user.username || user.alias || 'Usuario'}</Title>
             <FlexBox className="gap-2">
               <ObjectStatus state="Positive">Activo</ObjectStatus>
@@ -123,6 +167,18 @@ const ProfileModal = ({ open, onClose }) => {
             <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
               <Icon name="phone" style={{ color: '#60a5fa', minWidth: '20px' }} />
               <Text>Teléfono: <span className="font-bold text-white ml-1">{user.phone || 'N/A'}</span></Text>
+            </div>
+            <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
+              <Icon name="calendar" style={{ color: '#60a5fa', minWidth: '20px' }} />
+              <Text>Cumpleaños: <span className="font-bold text-white ml-1">{formatBirthdate(user.birthdate)}</span></Text>
+            </div>
+            <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
+              <Icon name="role" style={{ color: '#60a5fa', minWidth: '20px' }} />
+              <Text>Rol: <span className="font-bold text-white ml-1">{rol}</span></Text>
+            </div>
+            <div className="flex items-center gap-3 p-3 hover:bg-zinc-800 rounded-lg">
+              <Icon name="grid" style={{ color: '#60a5fa', minWidth: '20px' }} />
+              <Text>Módulo: <span className="font-bold text-white ml-1">{modulo}</span></Text>
             </div>
           </div>
 
