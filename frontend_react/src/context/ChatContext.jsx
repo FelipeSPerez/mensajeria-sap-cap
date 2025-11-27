@@ -51,14 +51,14 @@ export const ChatProvider = ({ children }) => {
         // 🚀 Usamos getChannelsSummary en lugar de getAllChannels + cargar todos los mensajes
         const [channelsSummaryData, usersData] = await Promise.all([
           chatService.getChannelsSummary(),
-          chatService.getAllExternalUsers()
+          chatService.getAllExternalUsers(),
         ]);
 
         setChannelsSummary(channelsSummaryData || []);
         setUsers(usersData || []);
 
         // Extraer canales básicos del resumen (para compatibilidad)
-        const channelsData = channelsSummaryData.map(cs => ({
+        const channelsData = channelsSummaryData.map((cs) => ({
           CHANNELID: cs.CHANNELID,
           CHANNELNAME: cs.CHANNELNAME,
           DESCRIPTION: cs.DESCRIPTION,
@@ -66,16 +66,14 @@ export const ChatProvider = ({ children }) => {
           REGDATE: cs.REGDATE,
           REGTIME: cs.REGTIME,
           ACTIVED: cs.ACTIVED,
-          DELETED: cs.DELETED
+          DELETED: cs.DELETED,
         }));
         setChannels(channelsData || []);
 
         // Cargar miembros y mensajes solo si hay canales
         if (channelsData?.length > 0) {
           // Cargar miembros de todos los canales en paralelo
-          const allMembersPromises = channelsData.map(channel =>
-            chatService.getChannelMembers(channel.CHANNELID)
-          );
+          const allMembersPromises = channelsData.map((channel) => chatService.getChannelMembers(channel.CHANNELID));
           const allMembersResults = await Promise.all(allMembersPromises);
 
           // Combinar todos los miembros en un solo array
@@ -91,8 +89,8 @@ export const ChatProvider = ({ children }) => {
 
         setError(null);
       } catch (err) {
-        console.error('❌ Error inicializando app:', err);
-        setError(err.message || 'Error al cargar la aplicación');
+        console.error("❌ Error inicializando app:", err);
+        setError(err.message || "Error al cargar la aplicación");
       } finally {
         setIsLoading(false);
       }
@@ -191,6 +189,24 @@ export const ChatProvider = ({ children }) => {
   const selectChannel = useCallback(
     async (channelId) => {
       setSelectedChannelId(channelId);
+
+      if (channelId === "SISTEMA") {
+        try {
+          const resultado = await chatService.getMensajesSistema();
+          setMessages(resultado.notificaciones || []);
+
+          await chatService.markMensajesSistemaRead();
+
+          setChannelsSummary((prev) => [
+            ...prev,
+            { lastMessage: resultado.ultimoMensaje, unreadCount: resultado.sinLeer },
+          ]);
+        } catch (error) {
+          console.error("❌ Error al seleccionar canal:", error.toString());
+        }
+        return;
+      }
+
       if (channelId.startsWith("system_")) return;
 
       try {
@@ -199,7 +215,7 @@ export const ChatProvider = ({ children }) => {
         setMessages(messagesData || []);
 
         // Marcar mensajes como leídos en el backend
-        const messagesToMarkRead = messagesData.map(msg => msg.MSGID);
+        const messagesToMarkRead = messagesData.map((msg) => msg.MSGID);
         if (messagesToMarkRead.length > 0) {
           await chatService.markMessagesAsRead(messagesToMarkRead);
         }
@@ -208,7 +224,7 @@ export const ChatProvider = ({ children }) => {
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
       } catch (err) {
-        console.error('❌ Error al seleccionar canal:', err);
+        console.error("❌ Error al seleccionar canal:", err);
       }
     },
     [currentUserId]
@@ -230,9 +246,9 @@ export const ChatProvider = ({ children }) => {
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
 
-        return newMsg
+        return newMsg;
       } catch (err) {
-        console.error('❌ Error al enviar mensaje:', err);
+        console.error("❌ Error al enviar mensaje:", err);
       }
     },
     [selectedChannelId, currentUserId]
@@ -269,14 +285,14 @@ export const ChatProvider = ({ children }) => {
         // Crear canal en el backend
         const newChannel = await chatService.createChannel({
           channelname: channelName,
-          description: description || '',
-          creatorId: currentUserId
+          description: description || "",
+          creatorId: currentUserId,
         });
 
-        console.log('Canal creado exitosamente');
+        console.log("Canal creado exitosamente");
 
         // Agregar miembros al canal (creador + seleccionados)
-        const allMemberIds = [currentUserId, ...memberIds.filter(id => id !== currentUserId)];
+        const allMemberIds = [currentUserId, ...memberIds.filter((id) => id !== currentUserId)];
 
         for (const memberId of allMemberIds) {
           try {
@@ -291,7 +307,7 @@ export const ChatProvider = ({ children }) => {
         setChannelsSummary(updatedSummary || []);
 
         // Extraer canales básicos del resumen
-        const updatedChannels = updatedSummary.map(cs => ({
+        const updatedChannels = updatedSummary.map((cs) => ({
           CHANNELID: cs.CHANNELID,
           CHANNELNAME: cs.CHANNELNAME,
           DESCRIPTION: cs.DESCRIPTION,
@@ -299,14 +315,14 @@ export const ChatProvider = ({ children }) => {
           REGDATE: cs.REGDATE,
           REGTIME: cs.REGTIME,
           ACTIVED: cs.ACTIVED,
-          DELETED: cs.DELETED
+          DELETED: cs.DELETED,
         }));
         setChannels(updatedChannels || []);
 
         // Recargar miembros del nuevo canal
         const updatedMembers = await chatService.getChannelMembers(newChannel.CHANNELID);
         setChannelUsers((prev) => {
-          const filtered = prev.filter(cu => cu.CHANNELID !== newChannel.CHANNELID);
+          const filtered = prev.filter((cu) => cu.CHANNELID !== newChannel.CHANNELID);
           return [...filtered, ...(updatedMembers || [])];
         });
 
@@ -315,7 +331,7 @@ export const ChatProvider = ({ children }) => {
 
         return newChannel;
       } catch (err) {
-        console.error('❌ Error al crear canal:', err);
+        console.error("❌ Error al crear canal:", err);
         throw err;
       }
     },
@@ -348,7 +364,7 @@ export const ChatProvider = ({ children }) => {
           })
         );
       } catch (err) {
-        console.error('❌ Error al actualizar mensaje:', err);
+        console.error("❌ Error al actualizar mensaje:", err);
       }
     },
     [currentUserId]
@@ -360,7 +376,6 @@ export const ChatProvider = ({ children }) => {
       if (!newText.trim() || !currentUserId) return;
 
       try {
-
         // Actualizar estado local con los datos del backend
         setMessages((prevMessages) =>
           prevMessages.map((msg) => {
@@ -375,32 +390,35 @@ export const ChatProvider = ({ children }) => {
           })
         );
       } catch (err) {
-        console.error('❌ Error al actualizar mensaje:', err);
+        console.error("❌ Error al actualizar mensaje:", err);
       }
     },
     [currentUserId]
   );
   // --- FUNCIONES INTEGRADAS PARA MODALES ---
   // 1. Salir del Canal (Requerido por ViewMembersModal)
-  const leaveChannel = useCallback(async (channelId) => {
-    if (!currentUserId || !channelId) return;
-    try {
-      // Asegúrate que chatService tenga 'removeUserFromChannel' implementado
-      await chatService.removeUserFromChannel(channelId, currentUserId);
+  const leaveChannel = useCallback(
+    async (channelId) => {
+      if (!currentUserId || !channelId) return;
+      try {
+        // Asegúrate que chatService tenga 'removeUserFromChannel' implementado
+        await chatService.removeUserFromChannel(channelId, currentUserId);
 
-      // Recargar lista para que desaparezca del sidebar
-      const updatedSummary = await chatService.getChannelsSummary();
-      setChannelsSummary(updatedSummary || []);
+        // Recargar lista para que desaparezca del sidebar
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
 
-      if (selectedChannelId === channelId) {
-        setSelectedChannelId(null);
-        setMessages([]);
+        if (selectedChannelId === channelId) {
+          setSelectedChannelId(null);
+          setMessages([]);
+        }
+      } catch (err) {
+        console.error("Error en leaveChannel:", err);
+        throw err;
       }
-    } catch (err) {
-      console.error("Error en leaveChannel:", err);
-      throw err;
-    }
-  }, [currentUserId, selectedChannelId]);
+    },
+    [currentUserId, selectedChannelId]
+  );
 
   // 2. Agregar Miembro (Requerido por ViewMembersModal)
   const addMember = useCallback(async (channelId, userId) => {
@@ -424,51 +442,49 @@ export const ChatProvider = ({ children }) => {
 
       return true;
     } catch (err) {
-      console.error('❌ Error en updateChannelDetails:', err);
+      console.error("❌ Error en updateChannelDetails:", err);
       throw err;
     }
   }, []);
 
   // 4. Eliminar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba deleteChannel, aquí lo renombramos a removeChannel
-  const deleteChannel = useCallback(async (channelId) => {
-    if (!channelId) return;
-
-    try {
-      // 1. Llamar al servicio
-      await chatService.deleteChannel(channelId);
-
-      // 3. Deseleccionar si estaba activo
-      if (selectedChannelId === channelId) {
-        setSelectedChannelId(null);
-      }
-      return true;
-    } catch (err) {
-      console.error('❌ Error en deleteChannel:', err);
-      throw err;
-    }
-  }, [selectedChannelId]);
-
-  const deleteMessage = useCallback(
-    async (msgId) => {
-      if (!msgId) return;
+  const deleteChannel = useCallback(
+    async (channelId) => {
+      if (!channelId) return;
 
       try {
-        // Llamar al backend
-        const result = await chatService.deleteMessage(msgId);
+        // 1. Llamar al servicio
+        await chatService.deleteChannel(channelId);
 
-        // Actualizar estado local filtrando el mensaje eliminado
-        setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
-
-        return result;
-
+        // 3. Deseleccionar si estaba activo
+        if (selectedChannelId === channelId) {
+          setSelectedChannelId(null);
+        }
+        return true;
       } catch (err) {
-        console.error("❌ Error al eliminar mensaje:", err);
+        console.error("❌ Error en deleteChannel:", err);
+        throw err;
       }
     },
-    []
+    [selectedChannelId]
   );
 
+  const deleteMessage = useCallback(async (msgId) => {
+    if (!msgId) return;
+
+    try {
+      // Llamar al backend
+      const result = await chatService.deleteMessage(msgId);
+
+      // Actualizar estado local filtrando el mensaje eliminado
+      setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
+
+      return result;
+    } catch (err) {
+      console.error("❌ Error al eliminar mensaje:", err);
+    }
+  }, []);
 
   // 5. VALOR (con el 'value' envuelto en useMemo)
   const value = useMemo(
@@ -491,7 +507,7 @@ export const ChatProvider = ({ children }) => {
       sendMessage,
       recibirMessage,
       updateMessageSocket,
-      deleteMessage
+      deleteMessage,
     }),
     [
       channelsForSidebar,
@@ -512,7 +528,7 @@ export const ChatProvider = ({ children }) => {
       sendMessage,
       recibirMessage,
       updateMessageSocket,
-      deleteMessage
+      deleteMessage,
     ]
   );
 
@@ -526,10 +542,7 @@ export const ChatProvider = ({ children }) => {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <p className="text-red-500 mb-4">Error: {error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-blue-500 text-white rounded"
-          >
+          <button onClick={() => window.location.reload()} className="px-4 py-2 bg-blue-500 text-white rounded">
             Reintentar
           </button>
         </div>

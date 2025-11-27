@@ -1,7 +1,7 @@
-import axios from 'axios';
+import axios from "axios";
 
 // URL base del backend
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3020';
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3020";
 
 // Token de desarrollo (generado con: node scripts/get-token.js)
 const DEV_TOKEN = import.meta.env.VITE_DEV_TOKEN;
@@ -10,14 +10,14 @@ const DEV_TOKEN = import.meta.env.VITE_DEV_TOKEN;
 // También maneja formato OData de CDS: { "@odata.context": "...", "value": ... }
 const parseResponse = (data) => {
   // Si es formato OData, extraer el value
-  if (data && typeof data === 'object' && data.hasOwnProperty('value')) {
+  if (data && typeof data === "object" && data.hasOwnProperty("value")) {
     const value = data.value;
     // Si el value es string, parsearlo
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
       try {
         return JSON.parse(value);
       } catch (e) {
-        console.warn('⚠️ No se pudo parsear el value de OData:', value);
+        console.warn("⚠️ No se pudo parsear el value de OData:", value);
         return value;
       }
     }
@@ -25,11 +25,11 @@ const parseResponse = (data) => {
   }
 
   // Si es string directo, parsearlo
-  if (typeof data === 'string') {
+  if (typeof data === "string") {
     try {
       return JSON.parse(data);
     } catch (e) {
-      console.warn('⚠️ No se pudo parsear la respuesta:', data);
+      console.warn("⚠️ No se pudo parsear la respuesta:", data);
       return data;
     }
   }
@@ -41,10 +41,10 @@ const parseResponse = (data) => {
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json'
+    "Content-Type": "application/json",
+    Accept: "application/json",
   },
-  timeout: 15000
+  timeout: 15000,
 });
 
 // Interceptor para agregar token automáticamente a todas las peticiones
@@ -62,8 +62,8 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Sesión inválida
-      localStorage.removeItem('user');
-      console.warn('⚠️ Sesión inválida. Debes iniciar sesión nuevamente.');
+      localStorage.removeItem("user");
+      console.warn("⚠️ Sesión inválida. Debes iniciar sesión nuevamente.");
     }
     return Promise.reject(error);
   }
@@ -76,20 +76,20 @@ apiClient.interceptors.response.use(
  */
 export const login = async (email, alias) => {
   try {
-    const response = await apiClient.post('/api/v1/auth/login', { email, alias });
+    const response = await apiClient.post("/api/v1/auth/login", { email, alias });
 
     const data = parseResponse(response.data);
 
     if (!data.success || !data.user) {
-      throw new Error('Respuesta de login inválida');
+      throw new Error("Respuesta de login inválida");
     }
 
     // Guardar usuario en localStorage
-    localStorage.setItem('user', JSON.stringify(data.user));
+    localStorage.setItem("user", JSON.stringify(data.user));
 
     return data.user;
   } catch (error) {
-    console.error('❌ Error en login:', error.response?.data || error.message);
+    console.error("❌ Error en login:", error.response?.data || error.message);
     throw error;
   }
 };
@@ -98,22 +98,22 @@ export const login = async (email, alias) => {
  * Logout
  */
 export const logout = () => {
-  localStorage.removeItem('user');
+  localStorage.removeItem("user");
 };
 
 /**
  * Obtener usuario actual del localStorage
  */
 export const getCurrentUser = () => {
-  const userStr = localStorage.getItem('user');
-  if (!userStr || userStr === 'undefined' || userStr === 'null') {
+  const userStr = localStorage.getItem("user");
+  if (!userStr || userStr === "undefined" || userStr === "null") {
     return null;
   }
   try {
     return JSON.parse(userStr);
   } catch (error) {
-    console.warn('⚠️ Error parseando usuario del localStorage:', error);
-    localStorage.removeItem('user');
+    console.warn("⚠️ Error parseando usuario del localStorage:", error);
+    localStorage.removeItem("user");
     return null;
   }
 };
@@ -122,7 +122,7 @@ export const getCurrentUser = () => {
  * Verificar si hay sesión activa
  */
 export const isAuthenticated = () => {
-  return !!localStorage.getItem('user');
+  return !!localStorage.getItem("user");
 };
 
 // ==================== CACHE DE FOTOS DE PERFIL ====================
@@ -146,22 +146,22 @@ export const getUserProfilePic = async (userid) => {
     }
 
     // 2. Si no está en cache, hacer petición a gadev
-    const GADEV_API_URL = 'https://gadev-usuarios.onrender.com/api/users/crud';
+    const GADEV_API_URL = "https://gadev-usuarios.onrender.com/api/users/crud";
     const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
-    
+
     const response = await axios.post(
       url,
-      { 
+      {
         usuario: {
-          USERID: userid
-        }
+          USERID: userid,
+        },
       },
       {
         timeout: 15000,
         headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        }
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
       }
     );
 
@@ -169,7 +169,7 @@ export const getUserProfilePic = async (userid) => {
     let profilePicUrl = null;
     if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
       const bitacoraRoot = response.data.value[0];
-      
+
       if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
         const dataPaso = bitacoraRoot.data[0];
         const userData = dataPaso.dataRes;
@@ -179,7 +179,7 @@ export const getUserProfilePic = async (userid) => {
 
     // 4. Guardar en cache
     profilePicCache.set(userid, profilePicUrl);
-    
+
     return profilePicUrl;
   } catch (error) {
     console.error(`❌ Error al obtener foto de perfil de ${userid}:`, error);
@@ -206,27 +206,27 @@ export const enrichCurrentUserData = async () => {
   try {
     const currentUser = getCurrentUser();
     if (!currentUser || !currentUser.userid) {
-      console.warn('⚠️ No hay usuario en sesión');
+      console.warn("⚠️ No hay usuario en sesión");
       return null;
     }
 
     // Llamar directamente a la API de gadev con getById
-    const GADEV_API_URL = 'https://gadev-usuarios.onrender.com/api/users/crud';
+    const GADEV_API_URL = "https://gadev-usuarios.onrender.com/api/users/crud";
     const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
 
     const response = await axios.post(
       url,
       {
         usuario: {
-          USERID: currentUser.userid
-        }
+          USERID: currentUser.userid,
+        },
       },
       {
         timeout: 15000,
         headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        }
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
       }
     );
 
@@ -242,7 +242,7 @@ export const enrichCurrentUserData = async () => {
     }
 
     if (!fullUserData) {
-      console.warn('⚠️ No se encontró el usuario en la API de gadev');
+      console.warn("⚠️ No se encontró el usuario en la API de gadev");
       return currentUser;
     }
 
@@ -253,7 +253,7 @@ export const enrichCurrentUserData = async () => {
     let birthdate = null;
     if (fullUserData.BIRTHDATE) {
       const date = new Date(fullUserData.BIRTHDATE);
-      birthdate = date.toISOString().split('T')[0]; // Formato: YYYY-MM-DD
+      birthdate = date.toISOString().split("T")[0]; // Formato: YYYY-MM-DD
     }
 
     // Crear usuario enriquecido
@@ -261,15 +261,15 @@ export const enrichCurrentUserData = async () => {
       ...currentUser,
       roleid: roleid,
       birthdate: birthdate,
-      profilePicUrl: fullUserData.PROFILE_PIC_URL || null
+      profilePicUrl: fullUserData.PROFILE_PIC_URL || null,
     };
 
     // Actualizar localStorage con los datos enriquecidos
-    localStorage.setItem('user', JSON.stringify(enrichedUser));
+    localStorage.setItem("user", JSON.stringify(enrichedUser));
 
     return enrichedUser;
   } catch (error) {
-    console.error('❌ Error al enriquecer datos del usuario:', error);
+    console.error("❌ Error al enriquecer datos del usuario:", error);
     // Retornar usuario actual sin cambios si hay error
     return getCurrentUser();
   }
@@ -279,24 +279,24 @@ export const enrichCurrentUserData = async () => {
 
 export const getAllExternalUsers = async () => {
   try {
-    const response = await apiClient.post('/api/v1/external-users/getAllUsers', {
-      LOGGEDUSER: getCurrentUser()?.userid || 'SYSTEM'
+    const response = await apiClient.post("/api/v1/external-users/getAllUsers", {
+      LOGGEDUSER: getCurrentUser()?.userid || "SYSTEM",
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener usuarios externos:', error);
+    console.error("❌ Error al obtener usuarios externos:", error);
     throw error;
   }
 };
 
 export const getExternalUserById = async (userid) => {
   try {
-    const response = await apiClient.post('/api/v1/external-users/getUserById', {
-      USERID: userid
+    const response = await apiClient.post("/api/v1/external-users/getUserById", {
+      USERID: userid,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener usuario externo:', error);
+    console.error("❌ Error al obtener usuario externo:", error);
     throw error;
   }
 };
@@ -304,12 +304,12 @@ export const getExternalUserById = async (userid) => {
 export const updateExternalUser = async (userid, userData) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/external-users/updateUser', {
+    const response = await apiClient.post("/api/v1/external-users/updateUser", {
       USERID: userid,
       ALIAS: userData.alias,
       PHONENUMBER: userData.phone,
       USERNAME: userData.username,
-      LOGGEDUSER: currentUser?.userid || userid
+      LOGGEDUSER: currentUser?.userid || userid,
     });
 
     const result = parseResponse(response.data);
@@ -322,17 +322,17 @@ export const updateExternalUser = async (userid, userData) => {
           username: result.user.USERNAME,
           alias: result.user.ALIAS,
           email: result.user.EMAIL,
-          phone: result.user.PHONENUMBER
+          phone: result.user.PHONENUMBER,
         };
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-        console.log('Usuario actualizado exitosamente');
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        console.log("Usuario actualizado exitosamente");
       }
       return result.user;
     }
 
-    throw new Error('Respuesta inválida del servidor');
+    throw new Error("Respuesta inválida del servidor");
   } catch (error) {
-    console.error('❌ Error al actualizar usuario:', error);
+    console.error("❌ Error al actualizar usuario:", error);
     throw error;
   }
 };
@@ -344,19 +344,19 @@ export const getAllChannels = async () => {
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
-      console.error('❌ No hay usuario en localStorage o falta userid');
+      console.error("❌ No hay usuario en localStorage o falta userid");
       return [];
     }
 
-    const response = await apiClient.post('/api/v1/channels/getAllChannels', {
-      USERID: currentUser.userid
+    const response = await apiClient.post("/api/v1/channels/getAllChannels", {
+      USERID: currentUser.userid,
     });
 
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener canales:', error);
-    console.error('   Response data:', error.response?.data);
-    console.error('   Status:', error.response?.status);
+    console.error("❌ Error al obtener canales:", error);
+    console.error("   Response data:", error.response?.data);
+    console.error("   Status:", error.response?.status);
     throw error;
   }
 };
@@ -370,45 +370,45 @@ export const getChannelsSummary = async () => {
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
-      console.error('❌ No hay usuario en localStorage o falta userid');
+      console.error("❌ No hay usuario en localStorage o falta userid");
       return [];
     }
 
-    const response = await apiClient.post('/api/v1/channels/getChannelsSummary', {
-      USERID: currentUser.userid
+    const response = await apiClient.post("/api/v1/channels/getChannelsSummary", {
+      USERID: currentUser.userid,
     });
 
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener resumen de canales:', error);
+    console.error("❌ Error al obtener resumen de canales:", error);
     throw error;
   }
 };
 
 export const createChannel = async (channelData) => {
   try {
-    const response = await apiClient.post('/api/v1/channels/createChannel', {
+    const response = await apiClient.post("/api/v1/channels/createChannel", {
       ZTCHANNEL: {
         CHANNELNAME: channelData.channelname,
-        DESCRIPTION: channelData.description || '',
-        REGUSER: channelData.creatorId
-      }
+        DESCRIPTION: channelData.description || "",
+        REGUSER: channelData.creatorId,
+      },
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al crear canal:', error);
+    console.error("❌ Error al crear canal:", error);
     throw error;
   }
 };
 
 export const getChannelMembers = async (channelId) => {
   try {
-    const response = await apiClient.post('/api/v1/channel-members/getChannelMembers', {
-      CHANNELID: channelId
+    const response = await apiClient.post("/api/v1/channel-members/getChannelMembers", {
+      CHANNELID: channelId,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener miembros del canal:', error);
+    console.error("❌ Error al obtener miembros del canal:", error);
     throw error;
   }
 };
@@ -416,14 +416,14 @@ export const getChannelMembers = async (channelId) => {
 export const addUserToChannel = async (channelId, userId) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/channel-members/addUserToChannel', {
+    const response = await apiClient.post("/api/v1/channel-members/addUserToChannel", {
       CHANNELID: channelId,
       USERID: userId,
-      REGUSER: currentUser?.userid || 'SYSTEM'
+      REGUSER: currentUser?.userid || "SYSTEM",
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al agregar usuario al canal:', error);
+    console.error("❌ Error al agregar usuario al canal:", error);
     throw error;
   }
 };
@@ -431,14 +431,14 @@ export const addUserToChannel = async (channelId, userId) => {
 export const removeUserFromChannel = async (channelId, userId) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/channel-members/removeUserFromChannel', {
+    const response = await apiClient.post("/api/v1/channel-members/removeUserFromChannel", {
       CHANNELID: channelId,
       USERID: userId,
-      MODUSER: currentUser?.userid || 'SYSTEM'
+      MODUSER: currentUser?.userid || "SYSTEM",
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al salir del canal:', error);
+    console.error("❌ Error al salir del canal:", error);
     throw error;
   }
 };
@@ -447,17 +447,17 @@ export const removeUserFromChannel = async (channelId, userId) => {
 export const updateChannel = async (channelId, channelData) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/channels/updateChannel', {
+    const response = await apiClient.post("/api/v1/channels/updateChannel", {
       CHANNELID: channelId,
       ZTCHANNEL: {
         CHANNELNAME: channelData.name,
-        DESCRIPTION: channelData.description
+        DESCRIPTION: channelData.description,
       },
-      USERID: currentUser?.userid
+      USERID: currentUser?.userid,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al actualizar canal:', error);
+    console.error("❌ Error al actualizar canal:", error);
     throw error;
   }
 };
@@ -465,27 +465,26 @@ export const updateChannel = async (channelId, channelData) => {
 // Eliminar canal (Borrado lógico)
 export const deleteChannel = async (channelId) => {
   try {
-    const response = await apiClient.post('/api/v1/channels/deleteChannel', {
-      CHANNELID: channelId
+    const response = await apiClient.post("/api/v1/channels/deleteChannel", {
+      CHANNELID: channelId,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al eliminar canal:', error);
+    console.error("❌ Error al eliminar canal:", error);
     throw error;
   }
 };
-
 
 // ==================== MENSAJES ====================
 
 export const getMessagesByChannel = async (channelId) => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getMessagesByChannel', {
-      CHANNELID: channelId
+    const response = await apiClient.post("/api/v1/messages/getMessagesByChannel", {
+      CHANNELID: channelId,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener mensajes del canal:', error);
+    console.error("❌ Error al obtener mensajes del canal:", error);
     throw error;
   }
 };
@@ -493,16 +492,16 @@ export const getMessagesByChannel = async (channelId) => {
 export const createMessage = async (channelId, content) => {
   try {
     const currentUser = getCurrentUser();
-    const response = await apiClient.post('/api/v1/messages/createMessage', {
+    const response = await apiClient.post("/api/v1/messages/createMessage", {
       ZTMESSAGE: {
         CHANNELID: channelId,
         LONGCONTENT: content,
-        REGUSER: currentUser?.userid || 'SYSTEM'
-      }
+        REGUSER: currentUser?.userid || "SYSTEM",
+      },
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al crear mensaje:', error);
+    console.error("❌ Error al crear mensaje:", error);
     throw error;
   }
 };
@@ -510,17 +509,17 @@ export const createMessage = async (channelId, content) => {
 export const markMessagesAsRead = async (messageIds) => {
   try {
     const currentUser = getCurrentUser();
-    const readReceipts = messageIds.map(msgId => ({
+    const readReceipts = messageIds.map((msgId) => ({
       MSGID: msgId,
-      USERID: currentUser?.userid
+      USERID: currentUser?.userid,
     }));
 
-    const response = await apiClient.post('/api/v1/messages/markMessagesRead', {
-      READ_RECEIPTS: readReceipts
+    const response = await apiClient.post("/api/v1/messages/markMessagesRead", {
+      READ_RECEIPTS: readReceipts,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al marcar mensajes como leídos:', error);
+    console.error("❌ Error al marcar mensajes como leídos:", error);
     throw error;
   }
 };
@@ -529,37 +528,59 @@ export const updateMessage = async (msgId, newContent) => {
   try {
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
-      throw new Error('Usuario no autenticado');
+      throw new Error("Usuario no autenticado");
     }
 
-    const response = await apiClient.post('/api/v1/messages/updateMessage', {
+    const response = await apiClient.post("/api/v1/messages/updateMessage", {
       MSGID: msgId,
       LONGCONTENT: newContent,
-      USERID: currentUser.userid
+      USERID: currentUser.userid,
     });
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al actualizar mensaje:', error);
+    console.error("❌ Error al actualizar mensaje:", error);
     throw error;
   }
 };
 
 export const getAllMessages = async () => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getAllMessages');
+    const response = await apiClient.post("/api/v1/messages/getAllMessages");
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener todos los mensajes:', error);
+    console.error("❌ Error al obtener todos los mensajes:", error);
     throw error;
   }
 };
 
 export const getAllMessageStatus = async () => {
   try {
-    const response = await apiClient.post('/api/v1/messages/getAllMessageStatus');
+    const response = await apiClient.post("/api/v1/messages/getAllMessageStatus");
     return parseResponse(response.data);
   } catch (error) {
-    console.error('❌ Error al obtener estados de mensajes:', error);
+    console.error("❌ Error al obtener estados de mensajes:", error);
+    throw error;
+  }
+};
+
+export const getMensajesSistema = async () => {
+  try {
+    const currentUser = getCurrentUser();
+    const response = await apiClient.post("/api/v1/messages/getMensajesSistema", { USERID: currentUser.userid });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error("❌ Error al obtener los mensajes de sistema:", error);
+    throw error;
+  }
+};
+
+export const markMensajesSistemaRead = async () => {
+  try {
+    const currentUser = getCurrentUser();
+    const response = await apiClient.post("/api/v1/messages/markMensajesSistemaRead", { USERID: currentUser.userid });
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error("❌ Error al obtener los mensajes de sistema:", error);
     throw error;
   }
 };
@@ -570,12 +591,12 @@ export const channelsAPI = {
   getAll: getAllChannels,
   create: createChannel,
   getMembers: getChannelMembers,
-  addMember: addUserToChannel
+  addMember: addUserToChannel,
 };
 
 export const messagesAPI = {
   getAll: getAllMessages,
   getByChannel: getMessagesByChannel,
   create: createMessage,
-  markAsRead: markMessagesAsRead
+  markAsRead: markMessagesAsRead,
 };

@@ -19,9 +19,7 @@ import UserMessagesModal from "./components/chat/UserMessagesModal";
 import { getCurrentUser, updateMessage } from "./services/chatService";
 import { useSocket } from "./context/SocketContext";
 
-
 import UserActivityTable from "./components/reports/UserActivityTable";
-
 
 function App() {
   const { socket } = useSocket();
@@ -100,9 +98,14 @@ function App() {
       //}
     };
 
+    const receiveNotificacionSistema = (message) => {
+      console.log("Nueva notificacion del sistema: ", message);
+    };
+
     if (socket) {
       socket.on("message", receiveMessage);
       socket.on("editmessage", receiveEditedMessage);
+      socket.on("nueva_notificacion_sistema", receiveNotificacionSistema);
 
       return () => {
         socket.off("message", receiveMessage);
@@ -173,17 +176,10 @@ function App() {
       )}
 
       {/* Modal 1: Mensajes de Usuarios (Tabla estática) */}
-      <UserMessagesModal
-        open={isUserMessagesOpen}
-        onClose={() => setIsUserMessagesOpen(false)}
-      />
+      <UserMessagesModal open={isUserMessagesOpen} onClose={() => setIsUserMessagesOpen(false)} />
 
       {/* Modal 2: Monitor de Actividad (Tabla Dinámica NUEVA) */}
-      <UserActivityTable
-        open={isActivityReportOpen}
-        onClose={() => setIsActivityReportOpen(false)}
-      />
-
+      <UserActivityTable open={isActivityReportOpen} onClose={() => setIsActivityReportOpen(false)} />
     </div>
   );
 }

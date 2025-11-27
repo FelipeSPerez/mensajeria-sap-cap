@@ -221,6 +221,7 @@ export const getMensajesSistema = async (USERID) => {
       success: true,
       notificaciones,
       sinLeer: notificacionesSinLeer.length,
+      ultimoMensaje: notificaciones.at(-1),
     };
   } catch (error) {
     console.error("❌ Error en getMensajesSistema:", error);
