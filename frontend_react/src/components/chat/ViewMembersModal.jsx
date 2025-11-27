@@ -16,6 +16,7 @@ import {
 import { FlexBox, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
 import * as chatService from '../../services/chatService';
+import { getUserProfilePic } from '../../services/chatService';
 
 const ViewMembersModal = ({ open, onClose, channelId }) => {
   // 1. Obtener datos y funciones del contexto
@@ -38,6 +39,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
   // Estados de Selección (AQUÍ ESTABA EL ERROR, DEBEN ESTAR AMBOS)
   const [selectedToKick, setSelectedToKick] = useState([]); 
   const [selectedToAdd, setSelectedToAdd] = useState([]);   // <--- ESTE FALTABA
+  const [profilePics, setProfilePics] = useState({});
 
   // --- Cargar Miembros ---
   const loadMembers = async () => {
@@ -62,6 +64,16 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
       }));
 
       setMembers(finalMembers);
+      
+      // Cargar fotos de perfil de todos los miembros
+      const pics = {};
+      await Promise.all(
+        finalMembers.map(async (member) => {
+          const picUrl = await getUserProfilePic(member.USERID);
+          if (picUrl) pics[member.USERID] = picUrl;
+        })
+      );
+      setProfilePics(pics);
     } catch (error) {
       console.error("Error cargando miembros:", error);
     } finally {
@@ -91,6 +103,25 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
                           (u.ALIAS && u.ALIAS.toLowerCase().includes(searchTerm.toLowerCase()));
     return !isMember && matchesSearch;
   });
+
+  // Cargar fotos de perfil de candidatos cuando se abre la pestaña
+  useEffect(() => {
+    if (activeTab === 'agregar' && candidates.length > 0) {
+      const loadCandidatePics = async () => {
+        const pics = { ...profilePics };
+        await Promise.all(
+          candidates.map(async (candidate) => {
+            if (!pics[candidate.USERID]) {
+              const picUrl = await getUserProfilePic(candidate.USERID);
+              if (picUrl) pics[candidate.USERID] = picUrl;
+            }
+          })
+        );
+        setProfilePics(pics);
+      };
+      loadCandidatePics();
+    }
+  }, [activeTab, candidates.length]);
 
   // --- HANDLERS ---
 
@@ -289,7 +320,17 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
                   <ListItemStandard
                     key={member.USERID}
                     data-id={member.USERID}
-                    image={<Avatar size="S" initials={member.initials || '??'} />}
+                    image={
+                      <Avatar 
+                        size="S" 
+                        initials={member.initials || '??'}
+                        icon={profilePics[member.USERID] ? undefined : "person-placeholder"}
+                      >
+                        {profilePics[member.USERID] && (
+                          <img src={profilePics[member.USERID]} alt={member.USERNAME} />
+                        )}
+                      </Avatar>
+                    }
                     description={member.USERNAME}
                     additionalText={getStatusText(member.USERID, member.ALIAS)}
                     selected={isCreator && selectedToKick.includes(member.USERID)}
@@ -317,8 +358,13 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
                       <Avatar 
                         size="S" 
                         initials={user.USERNAME ? user.USERNAME.substring(0, 2).toUpperCase() : '??'} 
+                        icon={profilePics[user.USERID] ? undefined : "person-placeholder"}
                         style={{ backgroundColor: '#2563eb' }}
-                      />
+                      >
+                        {profilePics[user.USERID] && (
+                          <img src={profilePics[user.USERID]} alt={user.USERNAME} />
+                        )}
+                      </Avatar>
                     }
                     description={user.USERNAME}
                     additionalText={`@${user.ALIAS}`}
