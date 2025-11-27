@@ -39,4 +39,18 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         USERID: String,
         CHANNELID: String
     ) returns String;
+
+    function getMensajesSistema(
+        USERID: String,
+    ) returns {};
+
+    action markMensajesSistemaRead(
+        USERID: String,
+    ) returns {};
+
+    action sendNotificacionSistema(
+        RECEIPTS: array of String,
+        CHANNELS: array of String,
+        CONTENT: String,
+    ) returns {};
 }

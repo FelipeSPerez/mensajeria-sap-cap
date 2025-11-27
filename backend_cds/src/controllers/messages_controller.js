@@ -1,6 +1,18 @@
 import cds from "@sap/cds";
-import { createMessageService, getAllMessagesService, updateMessageService, deleteMessageService, getMessagesByChannelService } from "../services/ztmessages_service.js";
-import { markMessagesReadService, getAllMessageStatusService, getUnreadCountByChannelService } from "../services/ztmessages_status_service.js";
+import {
+  createMessageService,
+  getAllMessagesService,
+  updateMessageService,
+  deleteMessageService,
+  getMessagesByChannelService,
+  getMensajesSistema,
+  markMensajesSistemaRead,
+} from "../services/ztmessages_service.js";
+import {
+  markMessagesReadService,
+  getAllMessageStatusService,
+  getUnreadCountByChannelService,
+} from "../services/ztmessages_status_service.js";
 import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
 export default class MessagesClass extends cds.ApplicationService {
@@ -9,109 +21,107 @@ export default class MessagesClass extends cds.ApplicationService {
      * 🟢 Obtener todos los mensajes
      */
     this.on("getAllMessages", async (req) => {
-    try {
-      const messages = await getAllMessagesService();
-      return messages?.length ? messages : [];
-    } catch (error) {
-      console.error("❌ Error en controlador getAllMessages:", error);
-      req.error(500, "Error al obtener mensajes desde MongoDB");
-    }
-  });
+      try {
+        const messages = await getAllMessagesService();
+        return messages?.length ? messages : [];
+      } catch (error) {
+        console.error("❌ Error en controlador getAllMessages:", error);
+        req.error(500, "Error al obtener mensajes desde MongoDB");
+      }
+    });
 
     /**
      * 🟢 Crear un nuevo mensaje
      * Extrae USERID del token JWT o de ZTMESSAGE.REGUSER
      */
     this.on("createMessage", async (req) => {
-    try {
-      const { ZTMESSAGE } = req.data;
+      try {
+        const { ZTMESSAGE } = req.data;
 
-      if (!ZTMESSAGE) {
-        req.error(400, "No se envió el objeto ZTMESSAGE en el body");
-        return;
+        if (!ZTMESSAGE) {
+          req.error(400, "No se envió el objeto ZTMESSAGE en el body");
+          return;
+        }
+
+        // ✅ Obtener USERID: primero del token JWT, luego de REGUSER en body
+        let userid = extractUserIdFromToken(req);
+
+        if (!userid && ZTMESSAGE.REGUSER) {
+          userid = ZTMESSAGE.REGUSER;
+        }
+
+        if (!userid) {
+          req.error(401, "No autenticado. Incluye el token JWT en el header Authorization");
+          return;
+        }
+
+        // 🔹 Pasar body + userid al servicio
+        const newMessage = await createMessageService(ZTMESSAGE, userid);
+        return newMessage;
+      } catch (error) {
+        console.error("❌ Error en controlador createMessage:", error);
+        req.error(500, error.message || "Error al crear mensaje");
       }
-
-      // ✅ Obtener USERID: primero del token JWT, luego de REGUSER en body
-      let userid = extractUserIdFromToken(req);
-      
-      if (!userid && ZTMESSAGE.REGUSER) {
-        userid = ZTMESSAGE.REGUSER;
-      }
-
-      if (!userid) {
-        req.error(401, "No autenticado. Incluye el token JWT en el header Authorization");
-        return;
-      }
-
-      // 🔹 Pasar body + userid al servicio
-      const newMessage = await createMessageService(ZTMESSAGE, userid);
-      return newMessage;
-
-    } catch (error) {
-      console.error("❌ Error en controlador createMessage:", error);
-      req.error(500, error.message || "Error al crear mensaje");
-    }
-  });
+    });
 
     /**
      * 🟢 Actualizar mensaje
      */
     this.on("updateMessage", async (req) => {
-    try {
-      const { MSGID, LONGCONTENT, USERID } = req.data;
+      try {
+        const { MSGID, LONGCONTENT, USERID } = req.data;
 
-      if (!MSGID || !LONGCONTENT || !USERID) {
-        req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
-        return;
+        if (!MSGID || !LONGCONTENT || !USERID) {
+          req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
+          return;
+        }
+
+        const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID);
+        return JSON.stringify(updatedMessage); // Retornamos string o el objeto según prefieras
+      } catch (error) {
+        console.error("Error en controlador updateMessage:", error);
+        req.error(500, error.message);
       }
-
-      const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID);
-      return JSON.stringify(updatedMessage); // Retornamos string o el objeto según prefieras
-
-    } catch (error) {
-      console.error("Error en controlador updateMessage:", error);
-      req.error(500, error.message);
-    }
-  });
+    });
 
     this.on("markMessagesRead", async (req) => {
-    try {
-      const { READ_RECEIPTS } = req.data;
-      if (!READ_RECEIPTS || !Array.isArray(READ_RECEIPTS)) {
-        req.error(400, "Se espera un array 'READ_RECEIPTS'");
-        return;
+      try {
+        const { READ_RECEIPTS } = req.data;
+        if (!READ_RECEIPTS || !Array.isArray(READ_RECEIPTS)) {
+          req.error(400, "Se espera un array 'READ_RECEIPTS'");
+          return;
+        }
+        // Llamamos al servicio separado
+        const result = await markMessagesReadService(READ_RECEIPTS);
+        return JSON.stringify(result);
+      } catch (error) {
+        req.error(500, error.message);
       }
-      // Llamamos al servicio separado
-      const result = await markMessagesReadService(READ_RECEIPTS);
-      return JSON.stringify(result);
-    } catch (error) {
-      req.error(500, error.message);
-    }
-  });
+    });
 
     this.on("getAllMessageStatus", async (req) => {
-    try {
-      // Llamamos al servicio separado
-      const statuses = await getAllMessageStatusService();
-      return JSON.stringify(statuses);
-    } catch (error) {
-      req.error(500, error.message);
-    }
-  });
+      try {
+        // Llamamos al servicio separado
+        const statuses = await getAllMessageStatusService();
+        return JSON.stringify(statuses);
+      } catch (error) {
+        req.error(500, error.message);
+      }
+    });
 
     //Delete message
     this.on("deleteMessage", async (req) => {
-    try {
-      const { msgid } = req._.req.query; // leer query param
-      if (!msgid) req.error(400, "Falta el query param msgid");
+      try {
+        const { msgid } = req._.req.query; // leer query param
+        if (!msgid) req.error(400, "Falta el query param msgid");
 
-      const result = await deleteMessageService(msgid);
-      return { message: result };
-    } catch (error) {
-      console.error("❌ Error en controlador deleteMessage:", error);
-      req.error(500, error.message || "Error al eliminar mensaje");
-    }
-  });
+        const result = await deleteMessageService(msgid);
+        return { message: result };
+      } catch (error) {
+        console.error("❌ Error en controlador deleteMessage:", error);
+        req.error(500, error.message || "Error al eliminar mensaje");
+      }
+    });
 
     /**
      * 🟢 Obtener mensajes de un canal específico
@@ -119,12 +129,12 @@ export default class MessagesClass extends cds.ApplicationService {
     this.on("getMessagesByChannel", async (req) => {
       try {
         const { CHANNELID } = req.data;
-        
+
         if (!CHANNELID) {
           req.error(400, "Falta el parámetro CHANNELID");
           return;
         }
-        
+
         const messages = await getMessagesByChannelService(CHANNELID);
         return JSON.stringify(messages);
       } catch (error) {
@@ -139,18 +149,66 @@ export default class MessagesClass extends cds.ApplicationService {
     this.on("getUnreadCountByChannel", async (req) => {
       try {
         const { USERID, CHANNELID } = req.data;
-        
+
         if (!USERID || !CHANNELID) {
           req.error(400, "Faltan parámetros: USERID y CHANNELID son requeridos");
           return;
         }
-        
+
         const unreadCount = await getUnreadCountByChannelService(USERID, CHANNELID);
         return JSON.stringify({ unreadCount });
       } catch (error) {
         console.error("❌ Error en getUnreadCountByChannel:", error);
         req.error(500, error.message);
       }
+    });
+
+    this.on("getMensajesSistema", async (req) => {
+      try {
+        const { USERID } = req.data;
+
+        if (!USERID) {
+          req.error(400, "Faltan parámetros: USERID (requerido)");
+          return;
+        }
+
+        const notificaciones = await getMensajesSistema(USERID);
+        return JSON.stringify({ ...notificaciones });
+      } catch (error) {
+        console.error("❌ Error en getUnreadCountByChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    this.on("markMensajesSistemaRead", async (req) => {
+      try {
+        const { USERID } = req.data;
+
+        const resultado = await markMensajesSistemaRead(USERID);
+        return JSON.stringify({ ...resultado });
+      } catch (error) {
+        console.error("❌ Error en getUnreadCountByChannel:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    this.on("sendNotificacionSistema", async (req) => {
+      const { RECEIPTS, CHANNELS, CONTENT } = req.data;
+
+      console.log("RECEIPTS", RECEIPTS, "CHANNELS", CHANNELS, "CONTENT", CONTENT);
+
+      if (!CONTENT) {
+        req.error(400, "Faltan parámetros: CONTENT (requerido)");
+        return;
+      }
+
+      if (!RECEIPTS && !CHANNELS) {
+        req.error(400, "Faltan parámetros: RECEIPTS o CHANNELS (requerido)");
+        return;
+      }
+
+      const resultado = await sendNotificacionSistema(RECEIPTS, CHANNELS, CONTENT);
+      return JSON.stringify({ ...resultado });
     });
 
     return super.init();

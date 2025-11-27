@@ -2,6 +2,7 @@ import Message from "../models/mongodb/ztmessages.js";
 import MessageUser from "../models/mongodb/ztmessages_users.js";
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
+import { socketManager } from "../socket/socketManager.js";
 /**
  * 🟢 Obtener todos los mensajes
  */
@@ -24,9 +25,9 @@ export const getMessagesByChannelService = async (channelId) => {
       throw new Error("Falta el parámetro CHANNELID");
     }
 
-    const messages = await Message.find({ 
+    const messages = await Message.find({
       CHANNELID: channelId,
-      DELETED: false 
+      DELETED: false,
     }).sort({ REGDATE: 1, REGTIME: 1 }); // Ordenar cronológicamente
 
     return messages;
@@ -75,23 +76,23 @@ export const createMessageService = async (data, userID) => {
     const channelMembers = await ChannelUser.find({
       CHANNELID,
       ACTIVED: true,
-      DELETED: false
+      DELETED: false,
     });
 
     // 🔹 Crear registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS para cada miembro
-    const relationPromises = channelMembers.map(member => {
+    const relationPromises = channelMembers.map((member) => {
       return new MessageUser({
         MSGID: saved._id.toString(),
         USERID: member.USERID,
         ACTIVED: true,
-        DELETED: false
+        DELETED: false,
       }).save();
     });
 
     // 🔹 Crear registros de estado en ZTMESSAGES_STATUS
     const statusPromises = [];
-    
-    channelMembers.forEach(member => {
+
+    channelMembers.forEach((member) => {
       // Todos los miembros reciben un registro SENT
       statusPromises.push(
         new MessageStatus({
@@ -100,10 +101,10 @@ export const createMessageService = async (data, userID) => {
           REGUSER: REGUSER,
           STATUSID: "SENT",
           REGDATE: formattedDate,
-          REGTIME: formattedTime
+          REGTIME: formattedTime,
         }).save()
       );
-      
+
       // Si el usuario es el remitente, también crear un registro READ
       if (member.USERID === REGUSER) {
         statusPromises.push(
@@ -113,7 +114,7 @@ export const createMessageService = async (data, userID) => {
             REGUSER: REGUSER,
             STATUSID: "READ",
             REGDATE: formattedDate,
-            REGTIME: formattedTime
+            REGTIME: formattedTime,
           }).save()
         );
       }
@@ -143,7 +144,7 @@ export const createMessageService = async (data, userID) => {
 export const updateMessageService = async (msgId, newContent, userId) => {
   try {
     const message = await Message.findOne({ MSGID: msgId });
-    
+
     if (!message) {
       throw new Error("Mensaje no encontrado");
     }
@@ -188,26 +189,168 @@ export const deleteMessageService = async (msgid) => {
 
     // Actualizar contenido del mensaje
     message.LONGCONTENT = "Este mensaje fue eliminado";
-    message.DELETED = false;  // modificar luego porque si pongo true no aparece en la consulta principal
+    message.DELETED = false; // modificar luego porque si pongo true no aparece en la consulta principal
     message.MODDATE = formattedDate;
     message.MODTIME = formattedTime;
 
     await message.save();
 
     // Actualizar relaciones también (borrado lógico)
-    await MessageUser.updateMany(
-      { MSGID: msgid },
-      { $set: { DELETED: true } }
-    );
+    await MessageUser.updateMany({ MSGID: msgid }, { $set: { DELETED: true } });
 
     return {
       success: true,
       msgid,
-      message: "Mensaje marcado como eliminado"
+      message: "Mensaje marcado como eliminado",
     };
-
   } catch (error) {
     console.error("❌ Error en deleteMessageService:", error);
+    throw new Error(error.message);
+  }
+};
+
+export const getMensajesSistema = async (USERID) => {
+  try {
+    const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
+
+    const mensajes_ids = notificaciones.map((m) => m.MSGID);
+
+    const notificacionesSinLeer = await MessageStatus.find({ MSGID: { $in: mensajes_ids }, STATUSID: "SENT" });
+
+    return {
+      success: true,
+      notificaciones,
+      sinLeer: notificacionesSinLeer.length,
+    };
+  } catch (error) {
+    console.error("❌ Error en getMensajesSistema:", error);
+    throw new Error(error.message);
+  }
+};
+
+export const markMensajesSistemaRead = async (USERID) => {
+  try {
+    const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
+
+    const mensajes_ids = notificaciones.map((m) => m.MSGID);
+
+    const notificacionesSinLeer = await MessageStatus.updateMany(
+      { MSGID: { $in: mensajes_ids }, STATUSID: "SENT" },
+      { STATUSID: "READ" }
+    );
+
+    return {
+      success: true,
+    };
+  } catch (error) {
+    console.error("❌ Error en getMensajesSistema:", error);
+    throw new Error(error.message);
+  }
+};
+
+export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
+  try {
+    const now = new Date();
+    const formattedDate = now.toISOString().split("T")[0];
+    const formattedTime = now.toTimeString().slice(0, 5);
+
+    // Helper function to create and save a message
+    const createMessage = async (targetId, type = "USER") => {
+      const newMessage = new Message({
+        CHANNELID: type === "USER" ? "SISTEMA" : targetId,
+        LONGCONTENT: CONTENT,
+        REGUSER: "SISTEMA",
+        REGDATE: formattedDate,
+        REGTIME: formattedTime,
+      });
+
+      const saved = await newMessage.save();
+      saved.MSGID = saved._id.toString();
+      await saved.save();
+      return saved;
+    };
+
+    // Helper function to create user relations and status
+    const createUserRelations = async (messageId, userIds) => {
+      const relationPromises = userIds.map((userId) =>
+        new MessageUser({
+          MSGID: messageId,
+          USERID: userId,
+          ACTIVED: true,
+          DELETED: false,
+        }).save()
+      );
+
+      const statusPromises = userIds.map((userId) =>
+        new MessageStatus({
+          MSGID: messageId,
+          USERID: userId,
+          REGUSER: "SISTEMA",
+          STATUSID: "SENT",
+          REGDATE: formattedDate,
+          REGTIME: formattedTime,
+        }).save()
+      );
+
+      await Promise.all([...relationPromises, ...statusPromises]);
+      return userIds;
+    };
+
+    // Helper function to send socket notifications
+    const sendSocketNotifications = (userIds, messageData, eventType = "nueva_notificacion_sistema") => {
+      userIds.forEach((userId) => {
+        socketManager.sendToUser(userId, eventType, messageData);
+      });
+    };
+
+    // Process direct receipts
+    if (RECEIPTS?.length > 0) {
+      const savedMessage = await createMessage("SISTEMA");
+      const userIds = await createUserRelations(savedMessage._id.toString(), RECEIPTS);
+
+      sendSocketNotifications(userIds, {
+        longcontent: CONTENT,
+        chatId: "SISTEMA",
+        userId: "SISTEMA",
+        msgId: savedMessage._id,
+        time: formattedTime,
+        date: formattedDate,
+      });
+    }
+
+    // Process channel messages
+    if (CHANNELS?.length > 0) {
+      await Promise.all(
+        CHANNELS.map(async (CHANNELID) => {
+          const savedMessage = await createMessage(CHANNELID, "CHANNEL");
+          const channelMembers = await ChannelUser.find({
+            CHANNELID,
+            ACTIVED: true,
+            DELETED: false,
+          });
+
+          const userIds = channelMembers.map((member) => member.USERID);
+          await createUserRelations(savedMessage._id.toString(), userIds);
+
+          sendSocketNotifications(
+            userIds,
+            {
+              longcontent: CONTENT,
+              chatId: CHANNELID,
+              userId: "SISTEMA",
+              msgId: savedMessage._id,
+              time: formattedTime,
+              date: formattedDate,
+            },
+            "message"
+          );
+        })
+      );
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("❌ Error en sendNotificacionSistema:", error);
     throw new Error(error.message);
   }
 };
