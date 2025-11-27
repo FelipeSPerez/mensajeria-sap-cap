@@ -25,15 +25,20 @@ export function MessageInput({ selectedChannelId }) {
     if (!longcontent.trim()) return; // No enviar si está vacío
 
     // ---> 3. LLAMA A LA FUNCIÓN DEL CONTEXTO
-    const msgId = await sendMessage(longcontent);
+    const msg = await sendMessage(longcontent);
 
     const currentUser = getCurrentUser();
+
+    console.log("mensaje: ")
+    console.log(msg)
 
     socket.emit("message", {
       longcontent: longcontent,
       chatId: selectedChannelId,
       userId: currentUser.userid,
-      msgId: msgId,
+      msgId: msg.MSGID,
+      time: msg.REGTIME,
+      date: msg.REGDATE,
     });
 
     // ---> 4. LIMPIA EL INPUT

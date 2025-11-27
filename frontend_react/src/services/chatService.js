@@ -23,7 +23,7 @@ const parseResponse = (data) => {
     }
     return value;
   }
-  
+
   // Si es string directo, parsearlo
   if (typeof data === 'string') {
     try {
@@ -33,7 +33,7 @@ const parseResponse = (data) => {
       return data;
     }
   }
-  
+
   return data;
 };
 
@@ -77,16 +77,16 @@ apiClient.interceptors.response.use(
 export const login = async (email, alias) => {
   try {
     const response = await apiClient.post('/api/v1/auth/login', { email, alias });
-    
+
     const data = parseResponse(response.data);
-    
+
     if (!data.success || !data.user) {
       throw new Error('Respuesta de login inválida');
     }
-    
+
     // Guardar usuario en localStorage
     localStorage.setItem('user', JSON.stringify(data.user));
-    
+
     return data.user;
   } catch (error) {
     console.error('❌ Error en login:', error.response?.data || error.message);
@@ -140,10 +140,10 @@ export const enrichCurrentUserData = async () => {
     // Llamar directamente a la API de gadev con getById
     const GADEV_API_URL = 'https://gadev-usuarios.onrender.com/api/users/crud';
     const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
-    
+
     const response = await axios.post(
       url,
-      { 
+      {
         usuario: {
           USERID: currentUser.userid
         }
@@ -161,7 +161,7 @@ export const enrichCurrentUserData = async () => {
     let fullUserData = null;
     if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
       const bitacoraRoot = response.data.value[0];
-      
+
       if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
         const dataPaso = bitacoraRoot.data[0];
         fullUserData = dataPaso.dataRes; // getById retorna un objeto, no un array
@@ -175,7 +175,7 @@ export const enrichCurrentUserData = async () => {
 
     // Extraer ROLEID del primer rol
     const roleid = fullUserData.ROLES?.[0]?.ROLEID || null;
-    
+
     // Extraer solo la fecha de BIRTHDATE
     let birthdate = null;
     if (fullUserData.BIRTHDATE) {
@@ -193,7 +193,7 @@ export const enrichCurrentUserData = async () => {
 
     // Actualizar localStorage con los datos enriquecidos
     localStorage.setItem('user', JSON.stringify(enrichedUser));
-    
+
     return enrichedUser;
   } catch (error) {
     console.error('❌ Error al enriquecer datos del usuario:', error);
@@ -238,9 +238,9 @@ export const updateExternalUser = async (userid, userData) => {
       USERNAME: userData.username,
       LOGGEDUSER: currentUser?.userid || userid
     });
-    
+
     const result = parseResponse(response.data);
-    
+
     if (result.success && result.user) {
       // Actualizar localStorage si es el usuario actual
       if (currentUser && currentUser.userid === userid) {
@@ -256,7 +256,7 @@ export const updateExternalUser = async (userid, userData) => {
       }
       return result.user;
     }
-    
+
     throw new Error('Respuesta inválida del servidor');
   } catch (error) {
     console.error('❌ Error al actualizar usuario:', error);
@@ -269,16 +269,16 @@ export const updateExternalUser = async (userid, userData) => {
 export const getAllChannels = async () => {
   try {
     const currentUser = getCurrentUser();
-    
+
     if (!currentUser || !currentUser.userid) {
       console.error('❌ No hay usuario en localStorage o falta userid');
       return [];
     }
-    
+
     const response = await apiClient.post('/api/v1/channels/getAllChannels', {
       USERID: currentUser.userid
     });
-    
+
     return parseResponse(response.data);
   } catch (error) {
     console.error('❌ Error al obtener canales:', error);
@@ -295,16 +295,16 @@ export const getAllChannels = async () => {
 export const getChannelsSummary = async () => {
   try {
     const currentUser = getCurrentUser();
-    
+
     if (!currentUser || !currentUser.userid) {
       console.error('❌ No hay usuario en localStorage o falta userid');
       return [];
     }
-    
+
     const response = await apiClient.post('/api/v1/channels/getChannelsSummary', {
       USERID: currentUser.userid
     });
-    
+
     return parseResponse(response.data);
   } catch (error) {
     console.error('❌ Error al obtener resumen de canales:', error);
@@ -441,7 +441,7 @@ export const markMessagesAsRead = async (messageIds) => {
       MSGID: msgId,
       USERID: currentUser?.userid
     }));
-    
+
     const response = await apiClient.post('/api/v1/messages/markMessagesRead', {
       READ_RECEIPTS: readReceipts
     });

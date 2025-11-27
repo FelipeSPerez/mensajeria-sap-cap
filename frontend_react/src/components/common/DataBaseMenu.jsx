@@ -1,97 +1,94 @@
-// src/components/common/DatabaseMenu.jsx
-
 import React, { useState, useRef, useEffect } from "react";
 import { Button, Popover, Button as PopoverButton } from "@ui5/webcomponents-react";
 
-// Importa íconos UI5
+// Import icons
 import "@ui5/webcomponents-icons/dist/menu.js";
 import "@ui5/webcomponents-icons/dist/database.js";
-
-function DatabaseMenu({ onSelectMondongo, onSelectCosmos }) {
+import "@ui5/webcomponents-icons/dist/table-view.js";
+import "@ui5/webcomponents-icons/dist/customer-history.js";
+function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages,onOpenActivityReport }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [activeDB, setActiveDB] = useState("mongo"); // default
+  const [activeDB, setActiveDB] = useState("mongo");
   const buttonRef = useRef(null);
 
-  // ------------------------------------------------
-  // 🔥 Cargar selección guardada en localStorage
-  // ------------------------------------------------
   useEffect(() => {
     const savedDB = localStorage.getItem("activeDB") || "mongo";
     setActiveDB(savedDB);
   }, []);
 
-  const handleMenuClick = () => {
-    setIsPopoverOpen(true);
-  };
+  const handleMenuClick = () => setIsPopoverOpen(true);
+  const handleClose = () => setIsPopoverOpen(false);
 
-  const handleClose = () => {
-    setIsPopoverOpen(false);
-  };
-
-  // ------------------------------------------------
-  // 🔥 Guardar selección y notificar al padre
-  // ------------------------------------------------
   const handleActionSelect = (dbSelected) => {
-    // guardar en localStorage
     localStorage.setItem("activeDB", dbSelected);
     setActiveDB(dbSelected);
 
-    // ejecutar callbacks
-    if (dbSelected === "mongo" && onSelectMondongo) {
-      onSelectMondongo("mongo");
-    }
-    if (dbSelected === "cosmos" && onSelectCosmos) {
-      onSelectCosmos("cosmos");
-    }
+    if (dbSelected === "mongo" && onSelectMondongo) onSelectMondongo("mongo");
+    if (dbSelected === "cosmos" && onSelectCosmos) onSelectCosmos("cosmos");
 
     setIsPopoverOpen(false);
   };
-
-  return (
+return (
     <div>
-      {/* Botón hamburguesa */}
       <Button
         ref={buttonRef}
         design="Transparent"
         icon="menu"
         onClick={handleMenuClick}
-        tooltip="Seleccionar Base de Datos"
+        tooltip="Menú de Datos"
       />
 
-      {/* Popover UI5 */}
       <Popover
         open={isPopoverOpen}
         opener={buttonRef.current}
         onClose={handleClose}
         placementType="Bottom"
       >
-        <div
-          style={{
-            padding: "0.5rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.25rem",
-          }}
-        >
-          {/* MongoDB */}
+        <div style={{ padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
           <PopoverButton
             icon="database"
             onClick={() => handleActionSelect("mongo")}
             style={{ justifyContent: "start" }}
             pressed={activeDB === "mongo"}
           >
-            Base de datos Mondongo
+            BD Mondongo (MongoDB)
           </PopoverButton>
 
-          {/* Azure Cosmos */}
           <PopoverButton
             icon="database"
             onClick={() => handleActionSelect("cosmos")}
             style={{ justifyContent: "start" }}
             pressed={activeDB === "cosmos"}
           >
-            Base de datos Azure Cosmos
+            BD Azure Cosmos
           </PopoverButton>
+            
+          <div style={{ height: "1px", background: "#444", margin: "4px 0" }}></div>
+
+          {/* Opción Antigua: Mensajes de Usuarios (Tabla estática) */}
+          <PopoverButton
+            icon="table-view"
+            onClick={() => {
+                if(onOpenUserMessages) onOpenUserMessages();
+                setIsPopoverOpen(false);
+            }}
+            style={{ justifyContent: "start" }}
+          >
+            Mensajes de Usuarios
+          </PopoverButton>
+
+          {/* Opción Nueva: Reporte de Actividad (Tabla Dinámica) */}
+          <PopoverButton
+            icon="customer-history"
+            onClick={() => {
+                if(onOpenActivityReport) onOpenActivityReport();
+                setIsPopoverOpen(false);
+            }}
+            style={{ justifyContent: "start" }}
+          >
+            Monitor de Actividad
+          </PopoverButton>
+
         </div>
       </Popover>
     </div>

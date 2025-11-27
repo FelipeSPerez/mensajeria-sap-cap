@@ -1,10 +1,16 @@
 import React from "react";
-import { Bar, FlexBox, FlexBoxDirection } from "@ui5/webcomponents-react"; //  import correcto
+import { Bar, FlexBox, FlexBoxDirection } from "@ui5/webcomponents-react";
 import DatabaseMenu from "../common/DataBaseMenu";
-import NotificationBell from "../common/NotificationPanel"; //  usa el nuevo componente funcional
+import NotificationBell from "../common/NotificationPanel";
 import { PermissionBtn } from "../common/PermissionButton";
 
-const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
+const AppToolbar = ({ 
+  onSelectMondongo, 
+  onSelectCosmos, 
+  activeDB,
+  onOpenUserMessages,
+  onOpenActivityReport 
+}) => {
   return (
     <Bar
       design="Header"
@@ -22,6 +28,8 @@ const AppToolbar = ({ onSelectMondongo, onSelectCosmos, activeDB }) => {
             onSelectMondongo={onSelectMondongo}
             onSelectCosmos={onSelectCosmos}
             activeDB={activeDB}
+            onOpenUserMessages={onOpenUserMessages}
+            onOpenActivityReport={onOpenActivityReport}
           />
         </div>
       }
