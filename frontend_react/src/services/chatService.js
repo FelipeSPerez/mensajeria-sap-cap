@@ -125,6 +125,79 @@ export const isAuthenticated = () => {
   return !!localStorage.getItem('user');
 };
 
+// ==================== CACHE DE FOTOS DE PERFIL ====================
+
+/**
+ * Cache en memoria para fotos de perfil
+ * Map<userid, profilePicUrl>
+ */
+const profilePicCache = new Map();
+
+/**
+ * Obtener foto de perfil de un usuario (con cache optimizado)
+ * @param {string} userid - ID del usuario
+ * @returns {Promise<string|null>} URL de la foto o null
+ */
+export const getUserProfilePic = async (userid) => {
+  try {
+    // 1. Verificar cache primero
+    if (profilePicCache.has(userid)) {
+      return profilePicCache.get(userid);
+    }
+
+    // 2. Si no está en cache, hacer petición a gadev
+    const GADEV_API_URL = 'https://gadev-usuarios.onrender.com/api/users/crud';
+    const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
+    
+    const response = await axios.post(
+      url,
+      { 
+        usuario: {
+          USERID: userid
+        }
+      },
+      {
+        timeout: 15000,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    // 3. Parsear respuesta
+    let profilePicUrl = null;
+    if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
+      const bitacoraRoot = response.data.value[0];
+      
+      if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
+        const dataPaso = bitacoraRoot.data[0];
+        const userData = dataPaso.dataRes;
+        profilePicUrl = userData?.PROFILE_PIC_URL || null;
+      }
+    }
+
+    // 4. Guardar en cache
+    profilePicCache.set(userid, profilePicUrl);
+    
+    return profilePicUrl;
+  } catch (error) {
+    console.error(`❌ Error al obtener foto de perfil de ${userid}:`, error);
+    // Guardar null en cache para evitar reintentos
+    profilePicCache.set(userid, null);
+    return null;
+  }
+};
+
+/**
+ * Limpiar cache de fotos de perfil (útil para refrescar)
+ */
+export const clearProfilePicCache = () => {
+  profilePicCache.clear();
+};
+
+// ==================== ENRIQUECIMIENTO DE USUARIO ACTUAL ====================
+
 /**
  * Enriquecer datos del usuario actual con información adicional de gadev
  * Obtiene: ROLEID, BIRTHDATE, PROFILE_PIC_URL directamente de la API de gadev usando getById
