@@ -100,6 +100,7 @@ function App() {
 
     const receiveNotificacionSistema = (message) => {
       console.log("Nueva notificacion del sistema: ", message);
+      NotificationPop("SISTEMA:", message.longcontent);
     };
 
     if (socket) {
