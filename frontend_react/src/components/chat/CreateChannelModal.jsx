@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   Bar,
@@ -13,6 +13,7 @@ import {
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
+import { getUserProfilePic } from '../../services/chatService';
 
 const CreateChannelModal = ({ open, onClose }) => {
   const { users, currentUserId, createChannel } = useChat();
@@ -22,6 +23,7 @@ const CreateChannelModal = ({ open, onClose }) => {
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [profilePics, setProfilePics] = useState({});
 
   const handleCreate = async () => {
     try {
@@ -77,6 +79,25 @@ const CreateChannelModal = ({ open, onClose }) => {
       alias: user.ALIAS,
       initials: user.USERNAME.substring(0, 2).toUpperCase()
     }));
+
+  // Cargar fotos de perfil cuando abre el modal
+  useEffect(() => {
+    if (open && users.length > 0) {
+      const loadProfilePics = async () => {
+        const pics = {};
+        await Promise.all(
+          users
+            .filter(user => user.USERID !== currentUserId)
+            .map(async (user) => {
+              const picUrl = await getUserProfilePic(user.USERID);
+              if (picUrl) pics[user.USERID] = picUrl;
+            })
+        );
+        setProfilePics(pics);
+      };
+      loadProfilePics();
+    }
+  }, [open, users, currentUserId]);
 
   return (
     <Dialog
@@ -156,7 +177,17 @@ const CreateChannelModal = ({ open, onClose }) => {
                     <ListItemStandard
                       key={member.id}
                       data-id={member.id}
-                      image={<Avatar size="S" initials={member.initials} />}
+                      image={
+                        <Avatar 
+                          size="S" 
+                          initials={member.initials}
+                          icon={profilePics[member.id] ? undefined : "person-placeholder"}
+                        >
+                          {profilePics[member.id] && (
+                            <img src={profilePics[member.id]} alt={member.name} />
+                          )}
+                        </Avatar>
+                      }
                       description={member.name}
                       additionalText={`@${member.alias}`}
                       selected={selectedMembers.includes(member.id)}
@@ -182,7 +213,15 @@ const CreateChannelModal = ({ open, onClose }) => {
                         key={memberId}
                         className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-600 bg-opacity-20 border border-blue-500 rounded-full text-xs text-blue-300"
                       >
-                        <Avatar size="XS" initials={member.USERNAME.substring(0, 2).toUpperCase()} />
+                        <Avatar 
+                          size="XS" 
+                          initials={member.USERNAME.substring(0, 2).toUpperCase()}
+                          icon={profilePics[memberId] ? undefined : "person-placeholder"}
+                        >
+                          {profilePics[memberId] && (
+                            <img src={profilePics[memberId]} alt={member.USERNAME} />
+                          )}
+                        </Avatar>
                         <span>{member.USERNAME}</span>
                         <button
                           onClick={() => setSelectedMembers(prev => prev.filter(id => id !== memberId))}

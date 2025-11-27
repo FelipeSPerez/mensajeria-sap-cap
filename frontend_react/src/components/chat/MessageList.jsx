@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react"; // 1. Importa useState
+import React, { useRef, useLayoutEffect, useState } from "react"; // 1. Importa useState
 import { Message } from "./Message";
 import { useChat } from "../../context/ChatContext";
 import { MessageDetailsModal } from "./MessageDetailsModal";
@@ -25,10 +25,9 @@ export function MessageList({ selectedChannelId }) {
   const [detailsMsg, setDetailsMsg] = useState(null);
 
   // (Tu lógica de auto-scroll - sin cambios)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (listContainerRef.current) {
-      const { scrollHeight, clientHeight } = listContainerRef.current;
-      listContainerRef.current.scrollTop = scrollHeight - clientHeight;
+      listContainerRef.current.scrollTop = listContainerRef.current.scrollHeight;
     }
   }, [messagesForSelectedChannel]);
 

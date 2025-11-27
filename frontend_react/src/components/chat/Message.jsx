@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Input } from '@ui5/webcomponents-react';
+import { Button, Input, Avatar } from '@ui5/webcomponents-react';
+import { getUserProfilePic } from '../../services/chatService';
 
 // (Asegúrate de tener los Assets de íconos en main.jsx)
 // O importa los que necesitas aquí:
@@ -23,7 +24,8 @@ export function Message({
 }) {
 
   const { 
-    MSGID, 
+    MSGID,
+    REGUSER,
     LONGCONTENT, 
     REGTIME,
     REGDATE, 
@@ -33,6 +35,16 @@ export function Message({
     replyTo 
   } = msg;
   const [editText, setEditText] = useState(LONGCONTENT);
+  const [profilePicUrl, setProfilePicUrl] = useState(null);
+
+  // Cargar foto de perfil del remitente
+  useEffect(() => {
+    if (REGUSER) {
+      getUserProfilePic(REGUSER).then(url => {
+        setProfilePicUrl(url);
+      });
+    }
+  }, [REGUSER]);
 
   // Asegura que si el usuario empieza a editar,
   // el input tenga el texto más reciente (evita bugs)
@@ -60,7 +72,22 @@ export function Message({
   };
 
   return (
-    <div className={`group flex w-full my-2 px-4 ${containerAlignment}`}>
+    <div className={`group flex w-full my-2 px-4 gap-2 ${containerAlignment}`}>
+      
+      {/* Avatar del remitente (solo para mensajes de otros) */}
+      {!isMine && (
+        <div className="shrink-0">
+          <Avatar 
+            size="XS" 
+            icon={profilePicUrl ? undefined : "person-placeholder"}
+          >
+            {profilePicUrl && (
+              <img src={profilePicUrl} alt={senderName} />
+            )}
+          </Avatar>
+        </div>
+      )}
+
       <div className="flex flex-col max-w-xs md:max-w-md">
         
         {/* Nombre del remitente (sin cambios) */}

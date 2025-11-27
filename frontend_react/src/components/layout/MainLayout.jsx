@@ -26,7 +26,7 @@ const MainLayout = ({ sidebar, toolbar, header, messages, input }) => {
         </div>
         
         {/* 3. Área de Mensajes */}
-        <main className="flex-1 overflow-y-auto p-4">
+        <main className="flex-1 flex flex-col overflow-hidden relative">
           {messages}
         </main>
         
