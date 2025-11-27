@@ -173,7 +173,7 @@ export default class MessagesClass extends cds.ApplicationService {
         }
 
         const notificaciones = await getMensajesSistema(USERID);
-        return JSON.stringify({ ...notificaciones });
+        return JSON.stringify(notificaciones);
       } catch (error) {
         console.error("❌ Error en getUnreadCountByChannel:", error);
         req.error(500, error.message);
@@ -185,7 +185,7 @@ export default class MessagesClass extends cds.ApplicationService {
         const { USERID } = req.data;
 
         const resultado = await markMensajesSistemaRead(USERID);
-        return JSON.stringify({ ...resultado });
+        return JSON.stringify(resultado);
       } catch (error) {
         console.error("❌ Error en getUnreadCountByChannel:", error);
         req.error(500, error.message);
@@ -208,7 +208,7 @@ export default class MessagesClass extends cds.ApplicationService {
       }
 
       const resultado = await sendNotificacionSistema(RECEIPTS, CHANNELS, CONTENT);
-      return JSON.stringify({ ...resultado });
+      return JSON.stringify({ resultado });
     });
 
     return super.init();

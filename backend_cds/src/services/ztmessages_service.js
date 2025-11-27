@@ -213,16 +213,29 @@ export const getMensajesSistema = async (USERID) => {
   try {
     const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
 
-    const mensajes_ids = notificaciones.map((m) => m.MSGID);
+    if (notificaciones && notificaciones.length > 0) {
+      const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
-    const notificacionesSinLeer = await MessageStatus.find({ MSGID: { $in: mensajes_ids }, STATUSID: "SENT" });
+      const notificacionesSinLeer = await MessageStatus.find({ 
+        MSGID: { $in: mensajes_ids }, 
+        STATUSID: "SENT" 
+      });
 
-    return {
-      success: true,
-      notificaciones,
-      sinLeer: notificacionesSinLeer.length,
-      ultimoMensaje: notificaciones.at(-1),
-    };
+      return {
+        success: true,
+        notificaciones,
+        sinLeer: notificacionesSinLeer.length,
+        ultimoMensaje: notificaciones.at(-1),
+      };
+    } else {
+      // When there are no notifications, return empty arrays and zeros
+      return {
+        success: true,
+        notificaciones: [],
+        sinLeer: 0,
+        ultimoMensaje: null,
+      };
+    }
   } catch (error) {
     console.error("❌ Error en getMensajesSistema:", error);
     throw new Error(error.message);
@@ -233,12 +246,14 @@ export const markMensajesSistemaRead = async (USERID) => {
   try {
     const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
 
-    const mensajes_ids = notificaciones.map((m) => m.MSGID);
+    if(notificaciones && notificaciones.length > 0) {
+      const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
     const notificacionesSinLeer = await MessageStatus.updateMany(
       { MSGID: { $in: mensajes_ids }, STATUSID: "SENT" },
       { STATUSID: "READ" }
     );
+    }
 
     return {
       success: true,

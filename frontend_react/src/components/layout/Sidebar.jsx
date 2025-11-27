@@ -95,7 +95,7 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChan
 
           <ChannelItem
             channelname={"SISTEMA"}
-            lastMessage={"sexo"}
+            lastMessage={""}
             timestamp={"21/12/2024"}
             unreadCount={1}
             avatarInitials={"ST"}

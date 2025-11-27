@@ -40,17 +40,17 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         CHANNELID: String
     ) returns String;
 
-    function getMensajesSistema(
+    action getMensajesSistema(
         USERID: String,
-    ) returns {};
+    ) returns String;
 
     action markMensajesSistemaRead(
         USERID: String,
-    ) returns {};
+    ) returns String;
 
     action sendNotificacionSistema(
         RECEIPTS: array of String,
         CHANNELS: array of String,
         CONTENT: String,
-    ) returns {};
+    ) returns String;
 }

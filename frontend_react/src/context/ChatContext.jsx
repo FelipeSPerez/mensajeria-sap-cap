@@ -199,7 +199,7 @@ export const ChatProvider = ({ children }) => {
 
           setChannelsSummary((prev) => [
             ...prev,
-            { lastMessage: resultado.ultimoMensaje, unreadCount: resultado.sinLeer },
+            { CHANNELNAME: "SISTEMA", lastMessage: resultado.ultimoMensaje, unreadCount: resultado.sinLeer },
           ]);
         } catch (error) {
           console.error("❌ Error al seleccionar canal:", error.toString());

@@ -8,12 +8,12 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://iw.carbonchat.app",
+        target: "http://localhost:3020",
         changeOrigin: true,
         secure: false,
       },
       "/socket.io": {
-        target: "http://iw.carbonchat.app",
+        target: "http://localhost:3001",
         ws: true,
       },
     },
