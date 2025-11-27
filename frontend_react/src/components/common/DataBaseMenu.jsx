@@ -5,7 +5,8 @@ import { Button, Popover, Button as PopoverButton } from "@ui5/webcomponents-rea
 import "@ui5/webcomponents-icons/dist/menu.js";
 import "@ui5/webcomponents-icons/dist/database.js";
 import "@ui5/webcomponents-icons/dist/table-view.js";
-function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages }) {
+import "@ui5/webcomponents-icons/dist/customer-history.js";
+function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages,onOpenActivityReport }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [activeDB, setActiveDB] = useState("mongo");
   const buttonRef = useRef(null);
@@ -27,15 +28,14 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages }) 
 
     setIsPopoverOpen(false);
   };
-
-  return (
+return (
     <div>
       <Button
         ref={buttonRef}
         design="Transparent"
         icon="menu"
         onClick={handleMenuClick}
-        tooltip="Seleccionar Base de Datos"
+        tooltip="Menú de Datos"
       />
 
       <Popover
@@ -44,42 +44,51 @@ function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages }) 
         onClose={handleClose}
         placementType="Bottom"
       >
-        <div
-          style={{
-            padding: "0.5rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.25rem",
-          }}
-        >
-          {/* MongoDB */}
+        <div style={{ padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
           <PopoverButton
             icon="database"
             onClick={() => handleActionSelect("mongo")}
             style={{ justifyContent: "start" }}
             pressed={activeDB === "mongo"}
           >
-            Base de datos Mondongo
+            BD Mondongo (MongoDB)
           </PopoverButton>
 
-          {/* Cosmos */}
           <PopoverButton
             icon="database"
             onClick={() => handleActionSelect("cosmos")}
             style={{ justifyContent: "start" }}
             pressed={activeDB === "cosmos"}
           >
-            Base de datos Azure Cosmos
+            BD Azure Cosmos
           </PopoverButton>
+            
+          <div style={{ height: "1px", background: "#444", margin: "4px 0" }}></div>
 
-          {/* NUEVA OPCIÓN: Mensajes de Usuarios */}
+          {/* Opción Antigua: Mensajes de Usuarios (Tabla estática) */}
           <PopoverButton
             icon="table-view"
-            onClick={() => onOpenUserMessages()}
+            onClick={() => {
+                if(onOpenUserMessages) onOpenUserMessages();
+                setIsPopoverOpen(false);
+            }}
             style={{ justifyContent: "start" }}
           >
             Mensajes de Usuarios
           </PopoverButton>
+
+          {/* Opción Nueva: Reporte de Actividad (Tabla Dinámica) */}
+          <PopoverButton
+            icon="customer-history"
+            onClick={() => {
+                if(onOpenActivityReport) onOpenActivityReport();
+                setIsPopoverOpen(false);
+            }}
+            style={{ justifyContent: "start" }}
+          >
+            Monitor de Actividad
+          </PopoverButton>
+
         </div>
       </Popover>
     </div>

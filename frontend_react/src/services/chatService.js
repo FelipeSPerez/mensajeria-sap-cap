@@ -24,7 +24,7 @@ const parseResponse = (data) => {
     }
     return value;
   }
-  
+
   // Si es string directo, parsearlo
   if (typeof data === 'string') {
     try {
@@ -34,7 +34,7 @@ const parseResponse = (data) => {
       return data;
     }
   }
-  
+
   return data;
 };
 
@@ -78,16 +78,16 @@ apiClient.interceptors.response.use(
 export const login = async (email, alias) => {
   try {
     const response = await apiClient.post('/api/v1/auth/login', { email, alias });
-    
+
     const data = parseResponse(response.data);
-    
+
     if (!data.success || !data.user) {
       throw new Error('Respuesta de login inválida');
     }
-    
+
     // Guardar usuario en localStorage
     localStorage.setItem('user', JSON.stringify(data.user));
-    
+
     return data.user;
   } catch (error) {
     console.error('❌ Error en login:', error.response?.data || error.message);
@@ -162,9 +162,9 @@ export const updateExternalUser = async (userid, userData) => {
       USERNAME: userData.username,
       LOGGEDUSER: currentUser?.userid || userid
     });
-    
+
     const result = parseResponse(response.data);
-    
+
     if (result.success && result.user) {
       // Actualizar localStorage si es el usuario actual
       if (currentUser && currentUser.userid === userid) {
@@ -180,7 +180,7 @@ export const updateExternalUser = async (userid, userData) => {
       }
       return result.user;
     }
-    
+
     throw new Error('Respuesta inválida del servidor');
   } catch (error) {
     console.error('❌ Error al actualizar usuario:', error);
@@ -366,6 +366,7 @@ export const createMessage = async (channelId, content) => {
         }
       }
     );
+    console.log("response createMessage:", parseResponse(response.data));
     return parseResponse(response.data);
 
   } catch (error) {

@@ -19,6 +19,10 @@ import UserMessagesModal from "./components/chat/UserMessagesModal";
 import { getCurrentUser, updateMessage } from "./services/chatService";
 import { useSocket } from "./context/SocketContext";
 
+
+import UserActivityTable from "./components/reports/UserActivityTable";
+
+
 function App() {
   const { socket } = useSocket();
   const [notification, setNotification] = useState(null);
@@ -29,7 +33,8 @@ function App() {
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isUserMessagesOpen, setIsUserMessagesOpen] = useState(false);
 
-
+  // 2. NUEVO ESTADO para la tabla dinámica (actividad)
+  const [isActivityReportOpen, setIsActivityReportOpen] = useState(false);
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
   const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket } = useChat();
@@ -74,6 +79,7 @@ function App() {
   const handleSelectMondongo = () => setActiveDB("mongo");
   const handleSelectCosmos = () => setActiveDB("cosmos");
   const handleOpenUserMessages = () => setIsUserMessagesOpen(true);
+  const handleOpenActivityReport = () => setIsActivityReportOpen(true);
 
   //sockets
   useEffect(() => {
@@ -81,7 +87,7 @@ function App() {
       const user = getCurrentUser();
       if (user.userid != message.userId) {
         console.log(message.msgId);
-        recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId);
+        recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId, message.time, message.date);
         NotificationPop("Nuevo mensaje recibido:", message.longcontent);
       }
     };
@@ -109,14 +115,13 @@ function App() {
   return (
     <div className="h-screen w-screen overflow-hidden bg-zinc-900 text-white">
       <MainLayout
-        // --- 3. PASA LAS PROPS AL SIDEBAR ---
         sidebar={
           <Sidebar
             searchValue={search}
             onSearchChange={handleSearchChange}
             onAddClick={handleAddClick}
-            selectChannel={selectChannel} // <-- Prop para los items estáticos
-            selectedChannelId={selectedChannelId} // <-- Prop para el estilo activo
+            selectChannel={selectChannel}
+            selectedChannelId={selectedChannelId}
           >
             <ChannelList
               searchTerm={search}
@@ -131,6 +136,7 @@ function App() {
             onSelectMondongo={handleSelectMondongo}
             onSelectCosmos={handleSelectCosmos}
             onOpenUserMessages={handleOpenUserMessages}
+            onOpenActivityReport={handleOpenActivityReport} // <--- Pasamos el handler
             activeDB={activeDB}
           />
         }
@@ -141,20 +147,15 @@ function App() {
             memberCount={channelData ? channelData.memberCount : 0}
             onSettingsClick={handleOpenSettings}
             onViewMembersClick={handleOpenMembers}
-            isSystemChannel={isSystemChannel} // <-- Pasa el flag de "solo lectura"
+            isSystemChannel={isSystemChannel}
           />
         }
         messages={selectedChannelId ? <MessageList selectedChannelId={selectedChannelId} /> : <SelectChannel />}
-        // --- 4. LÓGICA DE "SOLO LECTURA" ---
-        input={
-          selectedChannelId && !isSystemChannel ? (
-            <MessageInput selectedChannelId={selectedChannelId} /> // Muestra el input si hay canal Y NO es de sistema
-          ) : null // Oculta el input
-        }
+        input={selectedChannelId && !isSystemChannel ? <MessageInput selectedChannelId={selectedChannelId} /> : null}
       />
 
-      {/* ... (Render de todos tus modales) ... */}
       <CreateChannelModal open={isCreateModalOpen} onClose={handleCloseModal} />
+
       {selectedChannelId && !isSystemChannel && (
         <ChannelSettingsModal
           open={isSettingsOpen}
@@ -162,6 +163,7 @@ function App() {
           channelId={selectedChannelId}
         />
       )}
+
       {selectedChannelId && !isSystemChannel && (
         <ViewMembersModal
           open={isMembersModalOpen}
@@ -169,9 +171,17 @@ function App() {
           channelId={selectedChannelId}
         />
       )}
+
+      {/* Modal 1: Mensajes de Usuarios (Tabla estática) */}
       <UserMessagesModal
         open={isUserMessagesOpen}
         onClose={() => setIsUserMessagesOpen(false)}
+      />
+
+      {/* Modal 2: Monitor de Actividad (Tabla Dinámica NUEVA) */}
+      <UserActivityTable
+        open={isActivityReportOpen}
+        onClose={() => setIsActivityReportOpen(false)}
       />
 
     </div>

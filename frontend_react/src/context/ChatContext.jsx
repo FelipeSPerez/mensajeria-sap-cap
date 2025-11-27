@@ -230,7 +230,7 @@ export const ChatProvider = ({ children }) => {
         const updatedSummary = await chatService.getChannelsSummary();
         setChannelsSummary(updatedSummary || []);
 
-        return newMsg.MSGID
+        return newMsg
       } catch (err) {
         console.error('❌ Error al enviar mensaje:', err);
       }
@@ -239,21 +239,14 @@ export const ChatProvider = ({ children }) => {
   );
 
   const recibirMessage = useCallback(
-    (text, chatId, user, msgId) => {
-      // Formatear fecha
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, "0");
-      const dd = String(today.getDate()).padStart(2, "0");
-      const formattedDate = `${yyyy}-${mm}-${dd}`;
-      // 1. Crear el nuevo ZTMESSAGES
+    (text, chatId, user, msgId, time, date) => {
       const newMsg = {
         MSGID: msgId,
         CHANNELID: chatId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
         LONGCONTENT: text,
         REGUSER: user,
-        REGTIME: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
-        REGDATE: formattedDate,
+        REGTIME: time,
+        REGDATE: date,
       };
       // // 2. Crear los nuevos ZTMESSAGES_USERS (Tu modelo aún lo requiere)
       // const newLinks = Array.from(userSet).map(userId => ({
@@ -388,17 +381,17 @@ export const ChatProvider = ({ children }) => {
     [currentUserId]
   );
   // --- FUNCIONES INTEGRADAS PARA MODALES ---
-// 1. Salir del Canal (Requerido por ViewMembersModal)
+  // 1. Salir del Canal (Requerido por ViewMembersModal)
   const leaveChannel = useCallback(async (channelId) => {
     if (!currentUserId || !channelId) return;
     try {
       // Asegúrate que chatService tenga 'removeUserFromChannel' implementado
       await chatService.removeUserFromChannel(channelId, currentUserId);
-      
+
       // Recargar lista para que desaparezca del sidebar
       const updatedSummary = await chatService.getChannelsSummary();
       setChannelsSummary(updatedSummary || []);
-      
+
       if (selectedChannelId === channelId) {
         setSelectedChannelId(null);
         setMessages([]);
@@ -422,7 +415,7 @@ export const ChatProvider = ({ children }) => {
 
   // 3. Editar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba updateChannelDetails, aquí lo renombramos a editChannel
-const updateChannelDetails = useCallback(async (channelId, name, description) => {
+  const updateChannelDetails = useCallback(async (channelId, name, description) => {
     if (!channelId || !name.trim()) return;
 
     try {
@@ -438,13 +431,13 @@ const updateChannelDetails = useCallback(async (channelId, name, description) =>
 
   // 4. Eliminar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba deleteChannel, aquí lo renombramos a removeChannel
-const deleteChannel = useCallback(async (channelId) => {
+  const deleteChannel = useCallback(async (channelId) => {
     if (!channelId) return;
 
     try {
       // 1. Llamar al servicio
       await chatService.deleteChannel(channelId);
-      
+
       // 3. Deseleccionar si estaba activo
       if (selectedChannelId === channelId) {
         setSelectedChannelId(null);
@@ -457,24 +450,24 @@ const deleteChannel = useCallback(async (channelId) => {
   }, [selectedChannelId]);
 
   const deleteMessage = useCallback(
-  async (msgId) => {
-    if (!msgId) return;
+    async (msgId) => {
+      if (!msgId) return;
 
-    try {
-      // Llamar al backend
-      const result = await chatService.deleteMessage(msgId);
+      try {
+        // Llamar al backend
+        const result = await chatService.deleteMessage(msgId);
 
-      // Actualizar estado local filtrando el mensaje eliminado
-      setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
+        // Actualizar estado local filtrando el mensaje eliminado
+        setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
 
-      return result;
+        return result;
 
-    } catch (err) {
-      console.error("❌ Error al eliminar mensaje:", err);
-    }
-  },
-  []
-);
+      } catch (err) {
+        console.error("❌ Error al eliminar mensaje:", err);
+      }
+    },
+    []
+  );
 
 
   // 5. VALOR (con el 'value' envuelto en useMemo)
@@ -488,10 +481,10 @@ const deleteChannel = useCallback(async (channelId) => {
       isLoading,
       error,
       createChannel,
-      leaveChannel,  
-      updateChannelDetails,    
+      leaveChannel,
+      updateChannelDetails,
       deleteChannel,
-      addMember, 
+      addMember,
       updateMessage,
       selectChannel,
       sendMessage,
@@ -509,9 +502,9 @@ const deleteChannel = useCallback(async (channelId) => {
       error,
       createChannel,
       selectChannel,
-      leaveChannel, 
-      updateChannelDetails, 
-      deleteChannel, 
+      leaveChannel,
+      updateChannelDetails,
+      deleteChannel,
       addMember,
       updateMessage,
       sendMessage,

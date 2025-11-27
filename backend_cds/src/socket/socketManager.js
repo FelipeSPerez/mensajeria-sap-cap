@@ -49,6 +49,8 @@ export const initializeSocket = (server) => {
         chatId: item.chatId,
         userId: item.userId,
         msgId: item.msgId,
+        time: item.time,
+        date: item.date,
       });
     });
 

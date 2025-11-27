@@ -8,7 +8,8 @@ const AppToolbar = ({
   onSelectMondongo, 
   onSelectCosmos, 
   activeDB,
-  onOpenUserMessages // <-- AQUI LA RECIBES
+  onOpenUserMessages,
+  onOpenActivityReport 
 }) => {
   return (
     <Bar
@@ -27,7 +28,8 @@ const AppToolbar = ({
             onSelectMondongo={onSelectMondongo}
             onSelectCosmos={onSelectCosmos}
             activeDB={activeDB}
-            onOpenUserMessages={onOpenUserMessages} // <-- AQUI LA RE-ENVIAS
+            onOpenUserMessages={onOpenUserMessages}
+            onOpenActivityReport={onOpenActivityReport}
           />
         </div>
       }
