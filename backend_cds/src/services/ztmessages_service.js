@@ -211,24 +211,37 @@ export const deleteMessageService = async (msgid) => {
 
 export const getMensajesSistema = async (USERID) => {
   try {
-    const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
+    // 🔹 Consultas paralelas: mensajes del usuario en SISTEMA y sus IDs en ZTMESSAGES_USERS
+    const [allSistemaMessages, userMessageIds] = await Promise.all([
+      Message.find({ CHANNELID: "SISTEMA" }).sort({ REGDATE: 1, REGTIME: 1 }),
+      MessageUser.find({ USERID, ACTIVED: true, DELETED: false }).distinct('MSGID')
+    ]);
 
-    if (notificaciones && notificaciones.length > 0) {
+    // 🔹 Filtrar en memoria los mensajes que pertenecen al usuario
+    const notificaciones = allSistemaMessages.filter(msg => 
+      userMessageIds.includes(msg.MSGID)
+    );
+
+    if (notificaciones.length > 0) {
       const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
-      const notificacionesSinLeer = await MessageStatus.find({ 
+      // 🔹 Tercera consulta: obtener mensajes con estado READ
+      const mensajesLeidos = await MessageStatus.find({ 
         MSGID: { $in: mensajes_ids }, 
-        STATUSID: "SENT" 
-      });
+        USERID,
+        STATUSID: "READ" 
+      }).distinct('MSGID');
+
+      // 🔹 Calcular sin leer: total - leídos
+      const sinLeer = mensajes_ids.length - mensajesLeidos.length;
 
       return {
         success: true,
         notificaciones,
-        sinLeer: notificacionesSinLeer.length,
+        sinLeer,
         ultimoMensaje: notificaciones.at(-1),
       };
     } else {
-      // When there are no notifications, return empty arrays and zeros
       return {
         success: true,
         notificaciones: [],
@@ -244,22 +257,59 @@ export const getMensajesSistema = async (USERID) => {
 
 export const markMensajesSistemaRead = async (USERID) => {
   try {
-    const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
+    // 🔹 Obtener IDs de mensajes del usuario en canal SISTEMA
+    const userMessageIds = await MessageUser.find({ 
+      USERID, 
+      ACTIVED: true, 
+      DELETED: false 
+    }).distinct('MSGID');
 
-    if(notificaciones && notificaciones.length > 0) {
-      const mensajes_ids = notificaciones.map((m) => m.MSGID);
+    if (userMessageIds.length > 0) {
+      // 🔹 Filtrar solo mensajes del canal SISTEMA
+      const sistemaMessages = await Message.find({
+        MSGID: { $in: userMessageIds },
+        CHANNELID: "SISTEMA"
+      }).distinct('MSGID');
 
-    const notificacionesSinLeer = await MessageStatus.updateMany(
-      { MSGID: { $in: mensajes_ids }, STATUSID: "SENT" },
-      { STATUSID: "READ" }
-    );
+      if (sistemaMessages.length > 0) {
+        // 🔹 Verificar cuáles ya tienen estado READ
+        const mensajesYaLeidos = await MessageStatus.find({
+          MSGID: { $in: sistemaMessages },
+          USERID,
+          STATUSID: "READ"
+        }).distinct('MSGID');
+
+        // 🔹 Crear registros READ solo para los que aún no tienen
+        const mensajesPorMarcar = sistemaMessages.filter(
+          msgId => !mensajesYaLeidos.includes(msgId)
+        );
+
+        if (mensajesPorMarcar.length > 0) {
+          const now = new Date();
+          const formattedDate = now.toISOString().split("T")[0];
+          const formattedTime = now.toTimeString().slice(0, 5);
+
+          const statusPromises = mensajesPorMarcar.map((msgId) =>
+            new MessageStatus({
+              MSGID: msgId,
+              USERID,
+              REGUSER: USERID,
+              STATUSID: "READ",
+              REGDATE: formattedDate,
+              REGTIME: formattedTime,
+            }).save()
+          );
+
+          await Promise.all(statusPromises);
+        }
+      }
     }
 
     return {
       success: true,
     };
   } catch (error) {
-    console.error("❌ Error en getMensajesSistema:", error);
+    console.error("❌ Error en markMensajesSistemaRead:", error);
     throw new Error(error.message);
   }
 };
