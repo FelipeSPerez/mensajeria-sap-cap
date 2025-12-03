@@ -80,11 +80,11 @@ export const ChatProvider = ({ children }) => {
           const allMembers = allMembersResults.flat();
           setChannelUsers(allMembers || []);
 
-          // Cargar mensajes del primer canal para la vista de chat
-          const firstChannelId = channelsData[0].CHANNELID;
+          // Cargar mensajes del primer canal para la vista de chat (Eliminado)
+          /*const firstChannelId = channelsData[0].CHANNELID;
           const messagesData = await chatService.getMessagesByChannel(firstChannelId);
           setMessages(messagesData || []);
-          setSelectedChannelId(firstChannelId);
+          setSelectedChannelId(firstChannelId);*/
         }
 
         setError(null);
