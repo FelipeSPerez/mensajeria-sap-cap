@@ -465,8 +465,14 @@ export const updateChannel = async (channelId, channelData) => {
 // Eliminar canal (Borrado lógico)
 export const deleteChannel = async (channelId) => {
   try {
+    const currentUser = getCurrentUser();
+    if (!currentUser?.userid) {
+      throw new Error("Usuario no autenticado");
+    }
+    
     const response = await apiClient.post("/api/v1/channels/deleteChannel", {
       CHANNELID: channelId,
+      USERID: currentUser.userid,
     });
     return parseResponse(response.data);
   } catch (error) {

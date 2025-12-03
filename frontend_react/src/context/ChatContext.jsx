@@ -477,6 +477,10 @@ export const ChatProvider = ({ children }) => {
         // 1. Llamar al servicio
         await chatService.deleteChannel(channelId);
 
+        // 2. 🔹 Refrescar la lista de canales
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
+
         // 3. Deseleccionar si estaba activo
         if (selectedChannelId === channelId) {
           setSelectedChannelId(null);
