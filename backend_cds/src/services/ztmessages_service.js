@@ -3,37 +3,101 @@ import MessageUser from "../models/mongodb/ztmessages_users.js";
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
 import { socketManager } from "../socket/socketManager.js";
+import { getCosmosDB } from "../config/connectToCosmosDB.js";
 /**
  * 🟢 Obtener todos los mensajes
  */
-export const getAllMessagesService = async () => {
+export const getAllMessagesService = async (dbType = "mongo") => {
   try {
-    const messages = await Message.find({});
-    return messages;
+    // ----------------------------
+    // 🔹 MongoDB (original)
+    // ----------------------------
+    if (dbType === "mongo") {
+      const messages = await Message.find({});
+      return messages;
+    }
+
+    // ----------------------------
+    // 🔹 Cosmos DB
+    // ----------------------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
+
+      const container = cosmos.database.container("ZTMESSAGES");
+
+      const { resources: messages } = await container.items
+        .query({
+          query: `SELECT * FROM c`
+        })
+        .fetchAll();
+
+      return messages;
+    }
+
+    // ----------------------------
+    // 🔹 dbType inválido → devolver vacío
+    // ----------------------------
+    return [];
   } catch (error) {
-    console.error("Error en servicio (getAllMessages):", error);
-    throw new Error("Error al obtener los mensajes desde MongoDB");
+    console.error("❌ Error en getAllMessagesService:", error);
+    throw new Error(error.message || "Error al obtener los mensajes");
   }
 };
 
 /**
  * 🟢 Obtener mensajes de un canal específico
  */
-export const getMessagesByChannelService = async (channelId) => {
+export const getMessagesByChannelService = async (channelId, dbType = "mongo") => {
   try {
     if (!channelId) {
       throw new Error("Falta el parámetro CHANNELID");
     }
 
-    const messages = await Message.find({
-      CHANNELID: channelId,
-      DELETED: false,
-    }).sort({ REGDATE: 1, REGTIME: 1 }); // Ordenar cronológicamente
+    // ----------------------------
+    // 🔹 MongoDB (original)
+    // ----------------------------
+    if (dbType === "mongo") {
+      const messages = await Message.find({
+        CHANNELID: channelId,
+        DELETED: false
+      }).sort({ REGDATE: 1, REGTIME: 1 }); // Orden cronológico
 
-    return messages;
+      return messages;
+    }
+
+    // ----------------------------
+    // 🔹 Cosmos DB
+    // ----------------------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
+
+      const container = cosmos.database.container("ZTMESSAGES");
+
+      const { resources: messages } = await container.items
+        .query({
+          query: `
+            SELECT *
+            FROM c
+            WHERE c.CHANNELID = @channelId
+              AND c.DELETED = false
+            ORDER BY c.REGDATE ASC, c.REGTIME ASC
+          `,
+          parameters: [{ name: "@channelId", value: channelId }]
+        })
+        .fetchAll();
+
+      return messages;
+    }
+
+    // ----------------------------
+    // 🔹 Si dbType inválido
+    // ----------------------------
+    return [];
   } catch (error) {
-    console.error(`Error en servicio (getMessagesByChannel): ${error.message}`);
-    throw new Error("Error al obtener mensajes del canal");
+    console.error(`❌ Error en getMessagesByChannelService: ${error.message}`);
+    throw new Error(error.message || "Error al obtener mensajes del canal");
   }
 };
 
@@ -216,9 +280,9 @@ export const getMensajesSistema = async (USERID) => {
     if (notificaciones && notificaciones.length > 0) {
       const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
-      const notificacionesSinLeer = await MessageStatus.find({ 
-        MSGID: { $in: mensajes_ids }, 
-        STATUSID: "SENT" 
+      const notificacionesSinLeer = await MessageStatus.find({
+        MSGID: { $in: mensajes_ids },
+        STATUSID: "SENT"
       });
 
       return {
@@ -246,13 +310,13 @@ export const markMensajesSistemaRead = async (USERID) => {
   try {
     const notificaciones = await Message.find({ REGUSER: USERID, CHANNELID: "SISTEMA" });
 
-    if(notificaciones && notificaciones.length > 0) {
+    if (notificaciones && notificaciones.length > 0) {
       const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
-    const notificacionesSinLeer = await MessageStatus.updateMany(
-      { MSGID: { $in: mensajes_ids }, STATUSID: "SENT" },
-      { STATUSID: "READ" }
-    );
+      const notificacionesSinLeer = await MessageStatus.updateMany(
+        { MSGID: { $in: mensajes_ids }, STATUSID: "SENT" },
+        { STATUSID: "READ" }
+      );
     }
 
     return {

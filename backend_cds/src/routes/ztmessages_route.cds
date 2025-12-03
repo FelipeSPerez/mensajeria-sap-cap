@@ -17,7 +17,8 @@ service MessagesRoutes @(path: '/api/v1/messages') {
     action updateMessage(
         MSGID: String,
         LONGCONTENT: String,
-        USERID: String
+        USERID: String,
+        DBTYPE: String,
     ) returns String;
     
     action deleteMessage() returns String;
@@ -32,7 +33,8 @@ service MessagesRoutes @(path: '/api/v1/messages') {
     action getAllMessageStatus() returns String;
 
     action getMessagesByChannel(
-        CHANNELID: String
+        CHANNELID: String,
+        DBTYPE: String,
     ) returns String;
 
     action getUnreadCountByChannel(

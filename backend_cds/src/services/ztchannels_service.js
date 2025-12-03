@@ -2,36 +2,84 @@ import Channel from "../models/mongodb/ztchannels.js";
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
 import Message from "../models/mongodb/ztmessages.js";
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
+import { getCosmosDB } from "../config/connectToCosmosDB.js";
+import crypto from "crypto"
+// Obtener todos los canales
 
-
- // Obtener todos los canales
-
-export const getAllChannelsService = async (userID) => {
+export const getAllChannelsService = async (userID, dbType) => {
   try {
     if (!userID) throw new Error("Falta el parámetro USERID");
 
-    // 🔹 Buscar las relaciones del usuario
-    const relations = await ChannelUser.find({
-      USERID: userID,
-      ACTIVED: true,
-      DELETED: false
-    });
+    // ---------------- MONGO ----------------
+    if (dbType === "mongo") {
+      const relations = await ChannelUser.find({
+        USERID: userID,
+        ACTIVED: true,
+        DELETED: false,
+      });
 
-    // 🔹 Extraer IDs de los canales asociados
-    const channelIDs = relations.map(r => r.CHANNELID);
+      const channelIDs = relations.map(r => r.CHANNELID);
+      if (channelIDs.length === 0) return [];
 
-    if (channelIDs.length === 0) {
-      return [];
+      return await Channel.find({
+        CHANNELID: { $in: channelIDs },
+        ACTIVED: true,
+        DELETED: false,
+      });
     }
 
-    // 🔹 Buscar canales activos a los que pertenece
-    const channels = await Channel.find({
-      CHANNELID: { $in: channelIDs },
-      ACTIVED: true,
-      DELETED: false
-    });
+    // ---------------- COSMOS ----------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("Cosmos DB no está inicializado.");
 
-    return channels;
+      const { database } = cosmos;
+      const relationsContainer = database.container("ZTCHANNELS_USERS");
+      const channelsContainer = database.container("ZTCHANNELS");
+
+      // 1️⃣ Obtener todas las relaciones activas del usuario
+      const { resources: relations } = await relationsContainer.items
+        .query({
+          query: `
+            SELECT c.CHANNELID 
+            FROM c 
+            WHERE c.USERID = @userID AND c.ACTIVED = true AND c.DELETED = false
+          `,
+          parameters: [{ name: "@userID", value: userID }],
+        })
+        .fetchAll();
+
+      if (!relations || relations.length === 0) return [];
+
+      // 2️⃣ Preparar lista de CHANNELID válidos
+      const channelIDs = relations
+        .map(r => r.CHANNELID)
+        .filter(id => id && id.toString().trim() !== "");
+
+      if (channelIDs.length === 0) return [];
+
+      // 3️⃣ Construir query para obtener todos los canales activos
+      // ⚠ Cosmos SQL no permite parámetros dentro de IN, se deben concatenar los valores
+      const inClause = channelIDs.map(id => `'${id}'`).join(",");
+
+      const { resources: channels } = await channelsContainer.items
+        .query({
+          query: `
+            SELECT * 
+            FROM c 
+            WHERE c.CHANNELID IN (${inClause}) 
+              AND c.ACTIVED = true 
+              AND c.DELETED = false
+          `,
+        })
+        .fetchAll();
+      console.log("Relations:", relations);
+      console.log("ChannelIDs para IN:", channelIDs);
+
+      return channels || [];
+    }
+
+    return [];
   } catch (error) {
     console.error("❌ Error en getAllChannelsService:", error);
     throw new Error(error.message || "Error al obtener los canales del usuario");
@@ -39,8 +87,9 @@ export const getAllChannelsService = async (userID) => {
 };
 
 
- //Obtener canal por ID
- 
+
+//Obtener canal por ID
+
 export const getChannelByIdService = async (id) => {
   try {
     const channel = await Channel.findOne({ CHANNELID: id, DELETED: false });
@@ -53,9 +102,9 @@ export const getChannelByIdService = async (id) => {
 };
 
 
- // Crear canal
- 
-export const createChannelService = async (data) => {
+// Crear canal
+
+export const createChannelService = async (data, dbType) => {
   try {
     const { CHANNELNAME, DESCRIPTION, REGUSER } = data;
 
@@ -67,27 +116,61 @@ export const createChannelService = async (data) => {
     const REGDATE = now.toISOString().split("T")[0];
     const REGTIME = now.toTimeString().slice(0, 5);
 
-    const newChannel = new Channel({
-      CHANNELNAME,
-      DESCRIPTION,
-      REGUSER,
-      REGDATE,
-      REGTIME,
-    });
+    // ---------------------------------------
+    // 🔹 1. MONGO (NO SE MODIFICA)
+    // ---------------------------------------
+    if (dbType === "mongo") {
+      console.log("Creando Canal en Mongo")
+      const newChannel = new Channel({
+        CHANNELNAME,
+        DESCRIPTION,
+        REGUSER,
+        REGDATE,
+        REGTIME,
+      });
 
-    const saved = await newChannel.save();
-    saved.CHANNELID = saved._id.toString();
-    await saved.save();
+      const saved = await newChannel.save();
+      saved.CHANNELID = saved._id.toString();
+      await saved.save();
+      return saved;
+    }
 
-    return saved;
+    // ---------------------------------------
+    // 🔹 2. COSMOS DB
+    // ---------------------------------------
+    if (dbType === "cosmos") {
+      console.log("CREANDO CANAL EN COSMOS")
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("Cosmos DB no está inicializado.");
+
+      const { database } = cosmos;
+
+      const container = database.container("ZTCHANNELS");
+
+      const newDoc = {
+        id: crypto.randomUUID(),     // requerido por Cosmos
+        CHANNELID: crypto.randomUUID(),
+        CHANNELNAME,
+        DESCRIPTION: DESCRIPTION || "",
+        REGUSER,
+        REGDATE,
+        REGTIME,
+      };
+
+      const { resource } = await container.items.create(newDoc);
+
+      return resource;
+    }
+
+    throw new Error(`Tipo de base de datos no soportado: ${dbType}`);
+
   } catch (error) {
-    console.error(" Error en createChannelService:", error);
+    console.error("❌ Error en createChannelService:", error);
     throw new Error(error.message);
   }
 };
 
-
- // Actualizar canal
+// Actualizar canal
 
 export const updateChannelService = async (id, data, userId) => {
   try {
@@ -113,8 +196,8 @@ export const updateChannelService = async (id, data, userId) => {
 };
 
 
- // Eliminar canal 
- 
+// Eliminar canal 
+
 export const deleteChannelService = async (id, userId) => { // <-- Recibe userId
   try {
     const channel = await Channel.findOne({ CHANNELID: id });
@@ -123,19 +206,19 @@ export const deleteChannelService = async (id, userId) => { // <-- Recibe userId
     // 🔒 VALIDACIÓN DE SEGURIDAD 🔒
     // Si el usuario actual NO es el creador (REGUSER), lanzar error
     if (channel.REGUSER !== userId) {
-        throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
+      throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
     }
 
     // Si pasa la validación, borrado lógico
     channel.DELETED = true;
     channel.ACTIVED = false;
-    
+
     // Auditoría
     channel.MODUSER = userId;
     const now = new Date();
     channel.MODDATE = now.toISOString().split("T")[0];
     channel.MODTIME = now.toTimeString().slice(0, 5);
-    
+
     await channel.save();
 
     return { message: `Canal ${id} eliminado correctamente` };
@@ -149,82 +232,83 @@ export const deleteChannelService = async (id, userId) => { // <-- Recibe userId
  * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
  * Evita cargar todos los mensajes en el cliente
  */
-export const getChannelsSummaryService = async (userID) => {
+export const getChannelsSummaryService = async (userID, DBTYPE) => {
   try {
-    
+    console.log("=== getChannelsSummaryService ===");
+    console.log("DBTYPE:", DBTYPE, "USERID:", userID);
+
     if (!userID) throw new Error("Falta el parámetro USERID");
 
-    // 1. Obtener canales del usuario (reutilizamos lógica existente)
-    const relations = await ChannelUser.find({
-      USERID: userID,
-      ACTIVED: true,
-      DELETED: false
-    });
+    // ------------------------
+    // 🔹 MONGO (original)
+    // ------------------------
+    if (DBTYPE === "mongo") {
+      const relations = await ChannelUser.find({
+        USERID: userID
+      });
 
-    const channelIDs = relations.map(r => r.CHANNELID);
-    
-    if (channelIDs.length === 0) {
-      return [];
+      const channelIDs = relations.map(r => r.CHANNELID);
+      if (channelIDs.length === 0) return [];
+
+      const channels = await Channel.find({
+        CHANNELID: { $in: channelIDs }
+      }).lean();
+
+      console.log("Canales obtenidos en Mongo:", channels.length);
+      return channels;
     }
 
-    const channels = await Channel.find({
-      CHANNELID: { $in: channelIDs },
-      ACTIVED: true,
-      DELETED: false
-    }).lean();
+    // ------------------------
+    // 🔹 COSMOS
+    // ------------------------
+    if (DBTYPE === "cosmos") {
+      console.log("=== COSMOS DB ===");
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está conectado");
 
-    // 2. Para cada canal, obtener último mensaje y conteo de no leídos en paralelo
-    const summaries = await Promise.all(
-      channels.map(async (channel) => {
-        const channelId = channel.CHANNELID;
+      const { database } = cosmos;
+      const channelUserContainer = database.container("ZTCHANNELS_USERS");
+      const channelContainer = database.container("ZTCHANNELS");
 
-        // Último mensaje del canal (ordenado por fecha desc)
-        const lastMessage = await Message.findOne({
-          CHANNELID: channelId,
-          DELETED: false
+      // 1️⃣ Obtener los CHANNELID del usuario
+      console.log("Consultando ZTCHANNELS_USERS...");
+      const { resources: relations } = await channelUserContainer.items
+        .query({
+          query: `SELECT c.CHANNELID FROM c WHERE c.USERID=@userID`,
+          parameters: [{ name: "@userID", value: userID }]
         })
-          .sort({ REGDATE: -1, REGTIME: -1 })
-          .limit(1)
-          .lean();
+        .fetchAll();
 
-        // Conteo de mensajes no leídos (STATUSID = 'SENT') para este usuario en este canal
-        const messagesInChannel = await Message.find({
-          CHANNELID: channelId,
-          DELETED: false
-        }).select('MSGID').lean();
+      console.log("Relaciones encontradas en Cosmos:", relations.length);
+      if (relations.length === 0) return [];
 
-        const msgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
+      const channelIDs = relations.map(r => r.CHANNELID);
+      console.log("ChannelIDs obtenidos:", channelIDs);
 
-        const unreadCount = await MessageStatus.countDocuments({
-          MSGID: { $in: msgIds },
-          USERID: userID,
-          STATUSID: "SENT"
-        });
+      // 2️⃣ Obtener todos los canales de una sola vez usando IN
+      const inClause = channelIDs.map(id => `'${id}'`).join(",");
+      console.log("IN Clause:", inClause);
 
-        // Conteo de miembros
-        const memberCount = await ChannelUser.countDocuments({
-          CHANNELID: channelId,
-          ACTIVED: true,
-          DELETED: false
-        });
+      const { resources: channels } = await channelContainer.items
+        .query({
+          query: `SELECT * FROM c WHERE c.CHANNELID IN (${inClause})`
+        })
+        .fetchAll();
 
-        return {
-          ...channel,
-          lastMessage: lastMessage ? {
-            LONGCONTENT: lastMessage.LONGCONTENT,
-            REGTIME: lastMessage.REGTIME,
-            REGDATE: lastMessage.REGDATE,
-            REGUSER: lastMessage.REGUSER
-          } : null,
-          unreadCount,
-          memberCount
-        };
-      })
-    );
-    return summaries;
+      console.log("Canales obtenidos en Cosmos:", channels.length);
+      return channels;
+    }
+
+    return [];
   } catch (error) {
     console.error("Error en getChannelsSummaryService:", error);
-    throw new Error(error.message || "Error al obtener resumen de canales");
+    throw new Error(error.message || "Error al obtener canales");
   }
 };
+
+
+
+
+
+
 

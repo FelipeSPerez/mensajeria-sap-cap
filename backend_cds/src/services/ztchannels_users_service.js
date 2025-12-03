@@ -1,80 +1,183 @@
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
 import Channel from "../models/mongodb/ztchannels.js";
+import { getCosmosDB } from "../config/connectToCosmosDB.js";
 /**
  * 🟢 Obtener miembros de un canal
  */
-export const getChannelMembersService = async (channelID) => {
+export const getChannelMembersService = async (channelID, dbType ) => {
   try {
     if (!channelID) {
       throw new Error("Falta el parámetro CHANNELID");
     }
 
-    const members = await ChannelUser.find({
-      CHANNELID: channelID,
-      ACTIVED: true,
-      DELETED: false
-    });
+    // ----------------------------
+    // 🔹 MongoDB (original)
+    // ----------------------------
+    if (dbType === "mongo") {
+      const members = await ChannelUser.find({
+        CHANNELID: channelID,
+        ACTIVED: true,
+        DELETED: false
+      });
 
-    // Retornar CHANNELID, USERID, REGDATE, REGTIME
-    return members.map(m => ({
-      CHANNELID: m.CHANNELID,
-      USERID: m.USERID,
-      REGDATE: m.REGDATE,
-      REGTIME: m.REGTIME
-    }));
+      return members.map(m => ({
+        CHANNELID: m.CHANNELID,
+        USERID: m.USERID,
+        REGDATE: m.REGDATE,
+        REGTIME: m.REGTIME
+      }));
+    }
+
+    // ----------------------------
+    // 🔹 Cosmos DB
+    // ----------------------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
+
+      const container = cosmos.database.container("ZTCHANNELS_USERS");
+
+      // Ejecutamos la query directamente filtrando por CHANNELID, ACTIVED y DELETED
+      const { resources: members } = await container.items
+        .query({
+          query: `
+            SELECT c.CHANNELID, c.USERID, c.REGDATE, c.REGTIME
+            FROM c
+            WHERE c.CHANNELID = @channelID
+              AND c.ACTIVED = true
+              AND c.DELETED = false
+          `,
+          parameters: [{ name: "@channelID", value: channelID }]
+        })
+        .fetchAll();
+
+      // Retornamos tal cual como en Mongo
+      return members.map(m => ({
+        CHANNELID: m.CHANNELID,
+        USERID: m.USERID,
+        REGDATE: m.REGDATE,
+        REGTIME: m.REGTIME
+      }));
+    }
+
+    // ----------------------------
+    // 🔹 Si dbType inválido
+    // ----------------------------
+    return [];
   } catch (error) {
     console.error("❌ Error en getChannelMembersService:", error);
-    throw new Error(error.message);
+    throw new Error(error.message || "Error al obtener miembros del canal");
   }
 };
 
 /**
  * Agregar usuario a canal
  */
-export const addUserToChannelService = async (channelID, userID, regUser) => {
+export const addUserToChannelService = async (channelID, userID, regUser, dbType = "mongo") => {
   try {
     if (!channelID || !userID || !regUser) {
       throw new Error("Faltan campos obligatorios: CHANNELID, USERID o REGUSER");
-    }
-
-    // Verificar si ya existe relación
-    const exists = await ChannelUser.findOne({ CHANNELID: channelID, USERID: userID });
-    if (exists && !exists.DELETED) {
-      throw new Error("El usuario ya pertenece a este canal");
     }
 
     const now = new Date();
     const REGDATE = now.toISOString().split("T")[0];
     const REGTIME = now.toTimeString().slice(0, 5);
 
-    if (exists && exists.DELETED) {
-      // Reactivar relación
-      exists.DELETED = false;
-      exists.ACTIVED = true;
-      exists.MODUSER = regUser;
-      exists.MODDATE = REGDATE;
-      exists.MODTIME = REGTIME;
-      await exists.save();
-      return { message: "Usuario reactivado en el canal" };
+    // -----------------------
+    // 🔹 MONGO (NO TOCAR)
+    // -----------------------
+    if (dbType === "mongo") {
+      // Verificar si ya existe relación
+      const exists = await ChannelUser.findOne({ CHANNELID: channelID, USERID: userID });
+      if (exists && !exists.DELETED) {
+        throw new Error("El usuario ya pertenece a este canal");
+      }
+
+      if (exists && exists.DELETED) {
+        // Reactivar relación
+        exists.DELETED = false;
+        exists.ACTIVED = true;
+        exists.MODUSER = regUser;
+        exists.MODDATE = REGDATE;
+        exists.MODTIME = REGTIME;
+        await exists.save();
+        return { message: "Usuario reactivado en el canal" };
+      }
+
+      // Crear nueva relación
+      const newRelation = new ChannelUser({
+        CHANNELID: channelID,
+        USERID: userID,
+        REGUSER: regUser,
+        REGDATE,
+        REGTIME
+      });
+
+      await newRelation.save();
+      return { message: "Usuario agregado correctamente al canal" };
     }
 
-    // Crear nueva relación
-    const newRelation = new ChannelUser({
-      CHANNELID: channelID,
-      USERID: userID,
-      REGUSER: regUser,
-      REGDATE,
-      REGTIME
-    });
+    // -----------------------
+    // 🔹 COSMOS DB
+    // -----------------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("Cosmos DB no está inicializado.");
 
-    await newRelation.save();
-    return { message: "Usuario agregado correctamente al canal" };
+      const container = cosmos.database.container("ZTCHANNELS_USERS");
+
+      // Verificar si ya existe
+      const { resources: existingRelations } = await container.items
+        .query({
+          query: `SELECT * FROM c WHERE c.CHANNELID=@channelID AND c.USERID=@userID`,
+          parameters: [
+            { name: "@channelID", value: channelID },
+            { name: "@userID", value: userID }
+          ]
+        })
+        .fetchAll();
+
+      const exists = existingRelations[0];
+
+      if (exists && !exists.DELETED) {
+        throw new Error("El usuario ya pertenece a este canal");
+      }
+
+      if (exists && exists.DELETED) {
+        // Reactivar relación
+        exists.DELETED = false;
+        exists.ACTIVED = true;
+        exists.MODUSER = regUser;
+        exists.MODDATE = REGDATE;
+        exists.MODTIME = REGTIME;
+
+        const { resource } = await container.item(exists.id, exists.id).replace(exists);
+        return { message: "Usuario reactivado en el canal" };
+      }
+
+      // Crear nueva relación
+      const newRelation = {
+        id: crypto.randomUUID(), // requerido por Cosmos
+        CHANNELID: channelID,
+        USERID: userID,
+        REGUSER: regUser,
+        REGDATE,
+        REGTIME,
+        ACTIVED: true,
+        DELETED: false
+      };
+
+      const { resource } = await container.items.create(newRelation);
+      return { message: "Usuario agregado correctamente al canal" };
+    }
+
+    throw new Error(`Tipo de base de datos no soportado: ${dbType}`);
+
   } catch (error) {
-    console.error("Error en addUserToChannelService:", error);
+    console.error("❌ Error en addUserToChannelService:", error);
     throw new Error(error.message);
   }
 };
-
 
   //Eliminar usuario del canal 
  

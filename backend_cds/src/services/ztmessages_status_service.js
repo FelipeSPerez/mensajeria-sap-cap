@@ -1,6 +1,7 @@
 // src/services/ztmessages_status_service.js
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import Message from "../models/mongodb/ztmessages.js";
+import { getCosmosDB } from "../config/connectToCosmosDB.js";
 
 /**
  * 🟢 Marcar mensajes como leídos (Bulk)
@@ -17,7 +18,7 @@ export const markMessagesReadService = async (readReceipts) => {
 
     // 🔹 Para cada mensaje, obtener el REGUSER original
     const messageIds = readReceipts.map(r => r.MSGID);
-    const messages = await Message.find({ 
+    const messages = await Message.find({
       $or: [
         { MSGID: { $in: messageIds } },
         { _id: { $in: messageIds } }
@@ -46,7 +47,7 @@ export const markMessagesReadService = async (readReceipts) => {
     );
 
     // 🔹 Filtrar solo los mensajes que NO tienen registro READ
-    const receiptsToProcess = readReceipts.filter(receipt => 
+    const receiptsToProcess = readReceipts.filter(receipt =>
       !existingReadKeys.has(`${receipt.MSGID}-${receipt.USERID}`)
     );
 
@@ -57,7 +58,7 @@ export const markMessagesReadService = async (readReceipts) => {
     // 🔹 Crear nuevos registros con estado READ solo para los que no existen
     const newStatusRecords = receiptsToProcess.map((receipt) => {
       const regUser = msgIdToRegUser[receipt.MSGID];
-      
+
       return new MessageStatus({
         MSGID: receipt.MSGID,
         USERID: receipt.USERID,
@@ -82,14 +83,44 @@ export const markMessagesReadService = async (readReceipts) => {
 /**
  * 🟢 Obtener todos los status
  */
-export const getAllMessageStatusService = async () => {
+export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
   try {
-    const statuses = await MessageStatus.find({}).lean();
-    return statuses.map(s => ({
+    // ===========================================================
+    // 🔥 MONGO ORIGINAL - NO TOCAR
+    // ===========================================================
+    if (DBTYPE === "mongo") {
+      const statuses = await MessageStatus.find({}).lean();
+      return statuses.map(s => ({
         MSGID: s.MSGID,
         USERID: s.USERID,
         STATUSID: s.STATUSID
-    }));
+      }));
+    }
+
+    // ===========================================================
+    // 🔥 COSMOS DB
+    // ===========================================================
+    if (DBTYPE === "cosmos") {
+      console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
+
+      const cosmos = getCosmosDB();
+      const statusContainer = cosmos.container("ZTMESSAGES_STATUS");
+
+      // Traer todos los registros
+      const { resources: statuses } = await statusContainer.items
+        .query({
+          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`
+        })
+        .fetchAll();
+
+      return statuses;
+    }
+
+    // ===========================================================
+    // 🔥 Cualquier otro tipo → devolver vacío
+    // ===========================================================
+    return [];
+
   } catch (error) {
     console.error("❌ Error en getAllMessageStatusService:", error);
     throw error;

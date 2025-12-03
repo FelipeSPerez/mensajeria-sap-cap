@@ -23,13 +23,16 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getAllMessages", async (req) => {
       try {
-        const messages = await getAllMessagesService();
+        const dbType = req.query?.dbType || "mongo"; // Se pasa por query params
+
+        const messages = await getAllMessagesService(dbType);
         return messages?.length ? messages : [];
       } catch (error) {
         console.error("❌ Error en controlador getAllMessages:", error);
-        req.error(500, "Error al obtener mensajes desde MongoDB");
+        req.error(500, "Error al obtener los mensajes");
       }
     });
+
 
     /**
      * 🟢 Crear un nuevo mensaje
@@ -102,13 +105,17 @@ export default class MessagesClass extends cds.ApplicationService {
 
     this.on("getAllMessageStatus", async (req) => {
       try {
-        // Llamamos al servicio separado
-        const statuses = await getAllMessageStatusService();
+        // Leer dbType desde query params
+        const DBTYPE = req.query?.DBTYPE || "mongo";
+
+        const statuses = await getAllMessageStatusService(DBTYPE);
         return JSON.stringify(statuses);
       } catch (error) {
+        console.error("❌ Error en getAllMessageStatus:", error);
         req.error(500, error.message);
       }
     });
+
 
     //Delete message
     this.on("deleteMessage", async (req) => {
@@ -129,20 +136,22 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getMessagesByChannel", async (req) => {
       try {
-        const { CHANNELID } = req.data;
+        const { CHANNELID, dbType } = req.data; // dbType se pasa por body
 
         if (!CHANNELID) {
           req.error(400, "Falta el parámetro CHANNELID");
           return;
         }
 
-        const messages = await getMessagesByChannelService(CHANNELID);
+        const messages = await getMessagesByChannelService(CHANNELID, dbType || "mongo");
         return JSON.stringify(messages);
+
       } catch (error) {
         console.error("❌ Error en getMessagesByChannel:", error);
         req.error(500, error.message);
       }
     });
+
 
     /**
      * 🟢 Obtener conteo de mensajes no leídos por canal
