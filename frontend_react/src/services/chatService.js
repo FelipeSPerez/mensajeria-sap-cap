@@ -1,5 +1,7 @@
 import axios from "axios";
-
+const isMongoActive = () => {
+  return (localStorage.getItem("activeDB") || "mongo") === "mongo";
+};
 // URL base del backend
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3020";
 
@@ -76,6 +78,7 @@ apiClient.interceptors.response.use(
  */
 export const login = async (email, alias) => {
   try {
+
     const response = await apiClient.post("/api/v1/auth/login", { email, alias });
 
     const data = parseResponse(response.data);
@@ -341,6 +344,7 @@ export const updateExternalUser = async (userid, userData) => {
 
 export const getAllChannels = async () => {
   try {
+    if (!isMongoActive()) return [];
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
@@ -367,6 +371,7 @@ export const getAllChannels = async () => {
  */
 export const getChannelsSummary = async () => {
   try {
+    if (!isMongoActive()) return [];
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
@@ -387,6 +392,7 @@ export const getChannelsSummary = async () => {
 
 export const createChannel = async (channelData) => {
   try {
+    if (!isMongoActive()) return null;
     const response = await apiClient.post("/api/v1/channels/createChannel", {
       ZTCHANNEL: {
         CHANNELNAME: channelData.channelname,
@@ -403,6 +409,7 @@ export const createChannel = async (channelData) => {
 
 export const getChannelMembers = async (channelId) => {
   try {
+    if (!isMongoActive()) return [];
     const response = await apiClient.post("/api/v1/channel-members/getChannelMembers", {
       CHANNELID: channelId,
     });
@@ -415,6 +422,7 @@ export const getChannelMembers = async (channelId) => {
 
 export const addUserToChannel = async (channelId, userId) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/channel-members/addUserToChannel", {
       CHANNELID: channelId,
@@ -430,6 +438,7 @@ export const addUserToChannel = async (channelId, userId) => {
 // Salir de un canal (Eliminar mi usuario)
 export const removeUserFromChannel = async (channelId, userId) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/channel-members/removeUserFromChannel", {
       CHANNELID: channelId,
@@ -446,6 +455,7 @@ export const removeUserFromChannel = async (channelId, userId) => {
 // Editar nombre/descripción del canal
 export const updateChannel = async (channelId, channelData) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/channels/updateChannel", {
       CHANNELID: channelId,
@@ -464,6 +474,7 @@ export const updateChannel = async (channelId, channelData) => {
 
 // Eliminar canal (Borrado lógico)
 export const deleteChannel = async (channelId) => {
+  if (!isMongoActive()) return null;
   try {
     const response = await apiClient.post("/api/v1/channels/deleteChannel", {
       CHANNELID: channelId,
@@ -479,6 +490,7 @@ export const deleteChannel = async (channelId) => {
 
 export const getMessagesByChannel = async (channelId) => {
   try {
+    if (!isMongoActive()) return [];
     const response = await apiClient.post("/api/v1/messages/getMessagesByChannel", {
       CHANNELID: channelId,
     });
@@ -491,6 +503,7 @@ export const getMessagesByChannel = async (channelId) => {
 
 export const createMessage = async (channelId, content) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/messages/createMessage", {
       ZTMESSAGE: {
@@ -508,6 +521,7 @@ export const createMessage = async (channelId, content) => {
 
 export const markMessagesAsRead = async (messageIds) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     const readReceipts = messageIds.map((msgId) => ({
       MSGID: msgId,
@@ -526,6 +540,7 @@ export const markMessagesAsRead = async (messageIds) => {
 
 export const updateMessage = async (msgId, newContent) => {
   try {
+    if (!isMongoActive()) return null;
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
       throw new Error("Usuario no autenticado");
@@ -545,6 +560,7 @@ export const updateMessage = async (msgId, newContent) => {
 
 export const getAllMessages = async () => {
   try {
+    if (!isMongoActive()) return [];
     const response = await apiClient.post("/api/v1/messages/getAllMessages");
     return parseResponse(response.data);
   } catch (error) {
@@ -555,6 +571,7 @@ export const getAllMessages = async () => {
 
 export const getAllMessageStatus = async () => {
   try {
+    if (!isMongoActive()) return [];
     const response = await apiClient.post("/api/v1/messages/getAllMessageStatus");
     return parseResponse(response.data);
   } catch (error) {
@@ -565,6 +582,7 @@ export const getAllMessageStatus = async () => {
 
 export const getMensajesSistema = async () => {
   try {
+    if (!isMongoActive()) return [];
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/messages/getMensajesSistema", { USERID: currentUser.userid });
     return parseResponse(response.data);
@@ -576,6 +594,7 @@ export const getMensajesSistema = async () => {
 
 export const markMensajesSistemaRead = async () => {
   try {
+    if (!isMongoActive()) return [];
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/messages/markMensajesSistemaRead", { USERID: currentUser.userid });
     return parseResponse(response.data);

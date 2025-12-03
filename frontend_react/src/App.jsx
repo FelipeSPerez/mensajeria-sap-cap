@@ -20,6 +20,8 @@ import { getCurrentUser, updateMessage } from "./services/chatService";
 import { useSocket } from "./context/SocketContext";
 
 import UserActivityTable from "./components/reports/UserActivityTable";
+import { useDatabase } from "./context/DatabaseContext";
+
 
 function App() {
   const { socket } = useSocket();
@@ -73,7 +75,7 @@ function App() {
   };
 
   // ... (Handlers de la DB, si los tienes) ...
-  const [activeDB, setActiveDB] = useState("mongo");
+  const { activeDB, setActiveDB } = useDatabase();
   const handleSelectMondongo = () => setActiveDB("mongo");
   const handleSelectCosmos = () => setActiveDB("cosmos");
   const handleOpenUserMessages = () => setIsUserMessagesOpen(true);

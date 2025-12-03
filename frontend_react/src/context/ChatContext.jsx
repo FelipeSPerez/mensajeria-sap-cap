@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
 import * as chatService from "../services/chatService";
+import { useDatabase } from "../context/DatabaseContext";
 
 // --- USUARIO ACTUAL (obtenido del localStorage después del login) ---
 const getCurrentUserId = () => {
@@ -34,6 +35,7 @@ export const ChatProvider = ({ children }) => {
   const [currentUserId, setCurrentUserId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { activeDB } = useDatabase();
 
   // 2. CARGA INICIAL
   useEffect(() => {
@@ -97,7 +99,7 @@ export const ChatProvider = ({ children }) => {
     };
 
     initializeApp();
-  }, []);
+  }, [activeDB]);
 
   // 2. MAPA:
   const channelUserMap = useMemo(() => {
