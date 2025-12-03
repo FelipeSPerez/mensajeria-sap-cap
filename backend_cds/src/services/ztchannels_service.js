@@ -244,20 +244,102 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
     // ------------------------
     if (DBTYPE === "mongo") {
       const relations = await ChannelUser.find({
-        USERID: userID
-      });
+        USERID: userID,
+      ACTIVED: true,
+      DELETED: false
+    });
 
       const channelIDs = relations.map(r => r.CHANNELID);
       if (channelIDs.length === 0) return [];
 
-      const channels = await Channel.find({
-        CHANNELID: { $in: channelIDs }
-      }).lean();
+    const [channels, allMessages, allMemberCounts] = await Promise.all([
+      Channel.find({
+        CHANNELID: { $in: channelIDs },
+        ACTIVED: true,
+        DELETED: false
+      }).lean(),
+      
+      Message.find({
+        CHANNELID: { $in: channelIDs },
+        DELETED: false
+      }).select('MSGID CHANNELID LONGCONTENT REGDATE REGTIME REGUSER').lean(),
+      
+      ChannelUser.aggregate([
+        {
+          $match: {
+            CHANNELID: { $in: channelIDs },
+            ACTIVED: true,
+            DELETED: false
+          }
+        },
+        {
+          $group: {
+            _id: '$CHANNELID',
+            count: { $sum: 1 }
+          }
+        }
+      ])
+    ]);
 
-      console.log("Canales obtenidos en Mongo:", channels.length);
-      return channels;
+    // 3. Obtener todos los MSGID para consultar estados READ de una sola vez
+    const allMsgIds = allMessages.map(m => m.MSGID || m._id.toString());
+    
+    const readMsgIds = allMsgIds.length > 0 
+      ? await MessageStatus.find({
+          MSGID: { $in: allMsgIds },
+          USERID: userID,
+          STATUSID: "READ"
+        }).distinct('MSGID')
+      : [];
+
+    // 4. Crear mapas para acceso rápido O(1)
+    const messagesByChannel = {};
+    const memberCountMap = {};
+
+    allMessages.forEach(msg => {
+      if (!messagesByChannel[msg.CHANNELID]) {
+        messagesByChannel[msg.CHANNELID] = [];
+      }
+      messagesByChannel[msg.CHANNELID].push(msg);
+    });
+
+    allMemberCounts.forEach(item => {
+      memberCountMap[item._id] = item.count;
+    });
+
+    // 5. Construir resumen de cada canal
+    const summaries = channels.map(channel => {
+      const channelId = channel.CHANNELID;
+      const messagesInChannel = messagesByChannel[channelId] || [];
+
+      // Último mensaje (ordenar en memoria)
+      const lastMessage = messagesInChannel.sort((a, b) => {
+        const dateA = new Date(`${a.REGDATE}T${a.REGTIME}`);
+        const dateB = new Date(`${b.REGDATE}T${b.REGTIME}`);
+        return dateB - dateA;
+      })[0];
+
+      // Contar no leídos
+      const channelMsgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
+      const unreadCount = channelMsgIds.filter(msgId => !readMsgIds.includes(msgId)).length;
+
+      return {
+        ...channel,
+        lastMessage: lastMessage ? {
+          LONGCONTENT: lastMessage.LONGCONTENT,
+          REGTIME: lastMessage.REGTIME,
+          REGDATE: lastMessage.REGDATE,
+          REGUSER: lastMessage.REGUSER
+        } : null,
+        unreadCount,
+        memberCount: memberCountMap[channelId] || 0
+      };
+    });
+
+    return summaries;
+  
+      //fin cambios
     }
-
     // ------------------------
     // 🔹 COSMOS
     // ------------------------
@@ -304,6 +386,7 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
     console.error("Error en getChannelsSummaryService:", error);
     throw new Error(error.message || "Error al obtener canales");
   }
+  
 };
 
 

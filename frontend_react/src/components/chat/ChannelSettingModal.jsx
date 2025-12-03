@@ -15,7 +15,7 @@ import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } f
 import { useChat } from '../../context/ChatContext';
 
 const ChannelSettingsModal = ({ open, onClose, channelId }) => {
-  const { channelsForSidebar, editChannel, removeChannel } = useChat();
+  const { channelsForSidebar, editChannel, deleteChannel } = useChat();
 
   // --- Estados del formulario ---
   const [channelName, setChannelName] = useState('');
@@ -63,7 +63,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
     if (confirm('⚠️ ¿Estás seguro de que quieres eliminar este canal? Esta acción eliminará el canal para todos y no se puede deshacer.')) {
       try {
         setLoading(true);
-        await removeChannel(channelId);
+        await deleteChannel(channelId);
         
         // Si sale bien, cerramos
         onClose();

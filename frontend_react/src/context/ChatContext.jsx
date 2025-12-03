@@ -82,11 +82,11 @@ export const ChatProvider = ({ children }) => {
           const allMembers = allMembersResults.flat();
           setChannelUsers(allMembers || []);
 
-          // Cargar mensajes del primer canal para la vista de chat
-          const firstChannelId = channelsData[0].CHANNELID;
+          // Cargar mensajes del primer canal para la vista de chat (Eliminado)
+          /*const firstChannelId = channelsData[0].CHANNELID;
           const messagesData = await chatService.getMessagesByChannel(firstChannelId);
           setMessages(messagesData || []);
-          setSelectedChannelId(firstChannelId);
+          setSelectedChannelId(firstChannelId);*/
         }
 
         setError(null);
@@ -119,22 +119,24 @@ export const ChatProvider = ({ children }) => {
   const channelsForSidebar = useMemo(() => {
     if (!currentUserId) return [];
 
-    // El resumen ya viene filtrado por usuario desde el backend
-    return channelsSummary.map((summary) => ({
-      id: summary.CHANNELID,
-      channelname: summary.CHANNELNAME,
-      description: summary.DESCRIPTION,
+    // 🔹 Filtrar el canal SISTEMA (se muestra en sección aparte)
+    return channelsSummary
+      .filter((summary) => summary.CHANNELNAME !== "SISTEMA")
+      .map((summary) => ({
+        id: summary.CHANNELID,
+        channelname: summary.CHANNELNAME,
+        description: summary.DESCRIPTION,
 
-      creatorId: summary.REGUSER, // <--- (El ID del creador)
+        creatorId: summary.REGUSER, // <--- (El ID del creador)
 
-      memberCount: summary.memberCount || 0,
-      lastMessage: summary.lastMessage?.LONGCONTENT || "",
-      timestamp: summary.lastMessage?.REGTIME || "",
-      unreadCount: summary.unreadCount || 0, // ✅ Ya calculado en backend
-      avatarInitials: summary.CHANNELNAME.substring(0, 2).toUpperCase(),
-      isDirect: summary.memberCount === 2,
-      isGroup: summary.memberCount > 2,
-    }));
+        memberCount: summary.memberCount || 0,
+        lastMessage: summary.lastMessage?.LONGCONTENT || "",
+        timestamp: summary.lastMessage?.REGTIME || "",
+        unreadCount: summary.unreadCount || 0, // ✅ Ya calculado en backend
+        avatarInitials: summary.CHANNELNAME.substring(0, 2).toUpperCase(),
+        isDirect: summary.memberCount === 2,
+        isGroup: summary.memberCount > 2,
+      }));
   }, [channelsSummary, currentUserId]);
 
   // Selector para la VISTA DE CHAT
@@ -177,10 +179,16 @@ export const ChatProvider = ({ children }) => {
     return channelMessages.map((msg) => {
       const sender = getUserById(msg.REGUSER, users);
       const modifier = msg.MODUSER ? getUserById(msg.MODUSER, users) : null;
+      
+      // 🔹 Si el usuario es SISTEMA o no se encuentra, mostrar "Sistema"
+      let senderName = sender?.USERNAME || "Desconocido";
+      if (msg.REGUSER === "SISTEMA" || !sender) {
+        senderName = "Sistema";
+      }
+      
       return {
-        ...msg, // <-- Incluimos todos los campos originales
-        // (Ya no es necesario duplicar MSGID, LONGCONTENT, etc. aquí)
-        senderName: sender?.USERNAME || "Desconocido",
+        ...msg,
+        senderName,
         modifierName: modifier?.USERNAME || msg.MODUSER,
         isMine: sender?.USERID === currentUserId,
         replyTo: null,
@@ -199,10 +207,14 @@ export const ChatProvider = ({ children }) => {
 
           await chatService.markMensajesSistemaRead();
 
-          setChannelsSummary((prev) => [
-            ...prev,
-            { CHANNELNAME: "SISTEMA", lastMessage: resultado.ultimoMensaje, unreadCount: resultado.sinLeer },
-          ]);
+          // 🔹 Actualizar el contador de SISTEMA sin duplicar
+          setChannelsSummary((prev) => {
+            const sinSistema = prev.filter(ch => ch.CHANNELNAME !== "SISTEMA");
+            return [
+              ...sinSistema,
+              { CHANNELNAME: "SISTEMA", lastMessage: resultado.ultimoMensaje, unreadCount: 0 },
+            ];
+          });
         } catch (error) {
           console.error("❌ Error al seleccionar canal:", error.toString());
         }
@@ -257,7 +269,7 @@ export const ChatProvider = ({ children }) => {
   );
 
   const recibirMessage = useCallback(
-    (text, chatId, user, msgId, time, date) => {
+    async (text, chatId, user, msgId, time, date) => {
       const newMsg = {
         MSGID: msgId,
         CHANNELID: chatId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
@@ -274,6 +286,14 @@ export const ChatProvider = ({ children }) => {
       // 3. Actualizar el estado
       setMessages((prev) => [...prev, newMsg]);
       // setMessageUsers(prev => [...prev, ...newLinks]);
+
+      // 🔔 Actualizar el resumen de canales para reflejar el nuevo contador de no leídos
+      try {
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
+      } catch (error) {
+        console.error("❌ Error al actualizar resumen de canales:", error);
+      }
     },
     [selectedChannelId, channelUserMap, setMessages, setMessageUsers]
   );
@@ -458,7 +478,8 @@ export const ChatProvider = ({ children }) => {
       try {
         // 1. Llamar al servicio
         await chatService.deleteChannel(channelId);
-
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
         // 3. Deseleccionar si estaba activo
         if (selectedChannelId === channelId) {
           setSelectedChannelId(null);

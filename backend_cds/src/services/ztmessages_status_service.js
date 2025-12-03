@@ -129,6 +129,7 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
 
 /**
  * 🟢 Contar mensajes no leídos por canal para un usuario específico
+ * ✨ OPTIMIZADO: Excluye mensajes que tienen READ, contando solo los no leídos
  */
 export const getUnreadCountByChannelService = async (userId, channelId) => {
   try {
@@ -136,20 +137,27 @@ export const getUnreadCountByChannelService = async (userId, channelId) => {
       throw new Error("Faltan parámetros: userId y channelId son requeridos");
     }
 
-    // Obtener todos los mensajes del canal
+    // 1. Obtener todos los mensajes del canal
     const channelMessages = await Message.find({
       CHANNELID: channelId,
       DELETED: false
     }).lean();
 
-    const messageIds = channelMessages.map(m => m.MSGID || m._id.toString());
+    const allMessageIds = channelMessages.map(m => m.MSGID || m._id.toString());
 
-    // Contar cuántos de esos mensajes tienen status SENT (no leídos) para este usuario
-    const unreadCount = await MessageStatus.countDocuments({
-      MSGID: { $in: messageIds },
+    if (allMessageIds.length === 0) {
+      return 0;
+    }
+
+    // 2. Buscar los MSGID que tienen estado READ para este usuario
+    const readStatuses = await MessageStatus.find({
+      MSGID: { $in: allMessageIds },
       USERID: userId,
-      STATUSID: "SENT" // Solo los no leídos
-    });
+      STATUSID: "READ"
+    }).distinct('MSGID');
+
+    // 3. Contar mensajes que NO están en la lista de leídos
+    const unreadCount = allMessageIds.filter(msgId => !readStatuses.includes(msgId)).length;
 
     return unreadCount;
   } catch (error) {
