@@ -255,7 +255,7 @@ export const ChatProvider = ({ children }) => {
   );
 
   const recibirMessage = useCallback(
-    (text, chatId, user, msgId, time, date) => {
+    async (text, chatId, user, msgId, time, date) => {
       const newMsg = {
         MSGID: msgId,
         CHANNELID: chatId, // <-- ¡LA CLAVE ESTÁ AQUÍ!
@@ -272,6 +272,14 @@ export const ChatProvider = ({ children }) => {
       // 3. Actualizar el estado
       setMessages((prev) => [...prev, newMsg]);
       // setMessageUsers(prev => [...prev, ...newLinks]);
+
+      // 🔔 Actualizar el resumen de canales para reflejar el nuevo contador de no leídos
+      try {
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
+      } catch (error) {
+        console.error("❌ Error al actualizar resumen de canales:", error);
+      }
     },
     [selectedChannelId, channelUserMap, setMessages, setMessageUsers]
   );
