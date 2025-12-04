@@ -40,7 +40,7 @@ function App() {
   const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
-  const isSystemChannel = selectedChannelId && selectedChannelId.startsWith("system_");
+  const isSystemChannel = selectedChannelId && (selectedChannelId.startsWith("system_") || selectedChannelId === "SISTEMA");
   let channelData;
 
   if (isSystemChannel) {
