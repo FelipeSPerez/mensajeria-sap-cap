@@ -500,13 +500,30 @@ export const ChatProvider = ({ children }) => {
       // Llamar al backend
       const result = await chatService.deleteMessage(msgId);
 
-      // Actualizar estado local filtrando el mensaje eliminado
-      setMessages((prev) => prev.filter((msg) => msg.MSGID !== msgId));
+      // Actualizar estado local cambiando el contenido del mensaje
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.MSGID === msgId
+            ? { ...msg, LONGCONTENT: "Este mensaje fue eliminado", DELETED: true }
+            : msg
+        )
+      );
 
       return result;
     } catch (err) {
       console.error("❌ Error al eliminar mensaje:", err);
     }
+  }, []);
+
+  // Función para recibir eliminación por socket
+  const deleteMessageSocket = useCallback((msgId) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.MSGID === msgId
+          ? { ...msg, LONGCONTENT: "Este mensaje fue eliminado", DELETED: true }
+          : msg
+      )
+    );
   }, []);
 
   // 5. VALOR (con el 'value' envuelto en useMemo)
@@ -531,6 +548,7 @@ export const ChatProvider = ({ children }) => {
       recibirMessage,
       updateMessageSocket,
       deleteMessage,
+      deleteMessageSocket,
     }),
     [
       channelsForSidebar,
@@ -552,6 +570,7 @@ export const ChatProvider = ({ children }) => {
       recibirMessage,
       updateMessageSocket,
       deleteMessage,
+      deleteMessageSocket,
     ]
   );
 

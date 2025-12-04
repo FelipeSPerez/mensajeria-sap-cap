@@ -599,6 +599,17 @@ export const updateMessage = async (msgId, newContent) => {
   }
 };
 
+// Eliminar mensaje
+export const deleteMessage = async (msgId) => {
+  try {
+    const response = await apiClient.post(`/api/v1/messages/deleteMessage?msgid=${msgId}`);
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error("❌ Error al eliminar mensaje:", error);
+    throw error;
+  }
+};
+
 export const getAllMessages = async () => {
   try {
     const activeDB = localStorage.getItem("activeDB") || "mongo";

@@ -37,7 +37,7 @@ function App() {
   const [isActivityReportOpen, setIsActivityReportOpen] = useState(false);
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
-  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket } = useChat();
+  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket, deleteMessageSocket } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
   const isSystemChannel = selectedChannelId && (selectedChannelId.startsWith("system_") || selectedChannelId === "SISTEMA");
@@ -105,17 +105,23 @@ function App() {
       NotificationPop("SISTEMA:", message.longcontent);
     };
 
+    const receiveDeletedMessage = (message) => {
+      deleteMessageSocket(message.msgId);
+    };
+
     if (socket) {
       socket.on("message", receiveMessage);
       socket.on("editmessage", receiveEditedMessage);
       socket.on("nueva_notificacion_sistema", receiveNotificacionSistema);
+      socket.on("deletemessage", receiveDeletedMessage);
 
       return () => {
         socket.off("message", receiveMessage);
         socket.off("editmessage", receiveEditedMessage);
+        socket.off("deletemessage", receiveDeletedMessage);
       };
     }
-  }, [socket, recibirMessage, updateMessageSocket]);
+  }, [socket, recibirMessage, updateMessageSocket, deleteMessageSocket]);
 
   // 3. Renderiza el esqueleto (MainLayout)
   return (

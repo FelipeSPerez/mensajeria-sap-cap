@@ -372,6 +372,21 @@ export const deleteMessageService = async (msgid) => {
     // Actualizar relaciones también (borrado lógico)
     await MessageUser.updateMany({ MSGID: msgid }, { $set: { DELETED: true } });
 
+    // 🔹 Notificar por socket a todos los miembros del canal
+    const channelMembers = await ChannelUser.find({
+      CHANNELID: message.CHANNELID,
+      ACTIVED: true,
+      DELETED: false,
+    });
+
+    channelMembers.forEach((member) => {
+      socketManager.sendToUser(member.USERID, "deletemessage", {
+        msgId: msgid,
+        chatId: message.CHANNELID,
+        longcontent: "Este mensaje fue eliminado",
+      });
+    });
+
     return {
       success: true,
       msgid,
