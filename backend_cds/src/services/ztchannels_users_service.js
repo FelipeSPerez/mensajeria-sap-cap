@@ -181,47 +181,97 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
 
   //Eliminar usuario del canal 
  
-export const removeUserFromChannelService = async (channelID, userID, modUser) => {
+export const removeUserFromChannelService = async (channelID, userID, modUser, dbType ) => {
   try {
     if (!channelID || !userID || !modUser) {
       throw new Error("Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
     }
 
-    // 🔒 VALIDACIÓN DE PERMISOS 🔒
-    
-    // 1. Buscar el canal para saber quién es el dueño (REGUSER)
-    const channel = await Channel.findOne({ CHANNELID: channelID });
-    if (!channel) throw new Error("Canal no encontrado");
+    // 🔹 MongoDB (original)
+    if (dbType === "mongo") {
+      const channel = await Channel.findOne({ CHANNELID: channelID });
+      if (!channel) throw new Error("Canal no encontrado");
 
-    // 2. Definir reglas:
-    // - Caso A: El usuario se sale él mismo (modUser === userID) -> PERMITIDO
-    // - Caso B: El dueño del canal expulsa a alguien (modUser === channel.REGUSER) -> PERMITIDO
-    const isSelfLeaving = modUser === userID;
-    const isAdminKicking = modUser === channel.REGUSER;
+      const isSelfLeaving = modUser === userID;
+      const isAdminKicking = modUser === channel.REGUSER;
 
-    if (!isSelfLeaving && !isAdminKicking) {
-        // Si intenta borrar a otro y NO es el dueño, error.
+      if (!isSelfLeaving && !isAdminKicking) {
         throw new Error("⛔ No tienes permisos para eliminar a este usuario.");
+      }
+
+      const relation = await ChannelUser.findOne({ CHANNELID: channelID, USERID: userID });
+      if (!relation) throw new Error("Relación usuario-canal no encontrada");
+
+      const now = new Date();
+      relation.ACTIVED = false;
+      relation.DELETED = true;
+      relation.MODUSER = modUser;
+      relation.MODDATE = now.toISOString().split("T")[0];
+      relation.MODTIME = now.toTimeString().slice(0, 5);
+      await relation.save();
+
+      return { message: "Usuario eliminado del canal correctamente" };
     }
 
-    // --- Proceder con la eliminación (Lógica existente) ---
-    const relation = await ChannelUser.findOne({ CHANNELID: channelID, USERID: userID });
+    // 🔹 Cosmos
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
 
-    if (!relation) {
-      throw new Error("Relación usuario-canal no encontrada");
+      const { database } = cosmos;
+      const channelContainer = database.container("ZTCHANNELS");
+      const channelUserContainer = database.container("ZTCHANNELS_USERS");
+
+      // 1️⃣ Obtener canal
+      const { resources: channels } = await channelContainer.items
+        .query({
+          query: `SELECT * FROM c WHERE c.CHANNELID=@channelID`,
+          parameters: [{ name: "@channelID", value: channelID }]
+        })
+        .fetchAll();
+
+      const channel = channels[0];
+      if (!channel) throw new Error("Canal no encontrado");
+
+      const isSelfLeaving = modUser === userID;
+      const isAdminKicking = modUser === channel.REGUSER;
+
+      if (!isSelfLeaving && !isAdminKicking) {
+        throw new Error("⛔ No tienes permisos para eliminar a este usuario.");
+      }
+
+      // 2️⃣ Obtener relación usuario-canal
+      const { resources: relations } = await channelUserContainer.items
+        .query({
+          query: `SELECT * FROM c WHERE c.CHANNELID=@channelID AND c.USERID=@userID`,
+          parameters: [
+            { name: "@channelID", value: channelID },
+            { name: "@userID", value: userID }
+          ]
+        })
+        .fetchAll();
+
+      const relation = relations[0];
+      if (!relation) throw new Error("Relación usuario-canal no encontrada");
+
+      // 3️⃣ Actualizar campos
+      const now = new Date();
+      relation.MODUSER = modUser;
+      relation.MODDATE = now.toISOString().split("T")[0];
+      relation.MODTIME = now.toTimeString().slice(0, 5);
+
+      // Cosmos no tiene ACTIVED/DELETED si no existen, omitimos si no aplican
+      if ("ACTIVED" in relation) relation.ACTIVED = false;
+      if ("DELETED" in relation) relation.DELETED = true;
+
+      await channelUserContainer.items.upsert(relation);
+
+      return { message: "Usuario eliminado del canal correctamente (Cosmos)" };
     }
 
-    const now = new Date();
-    relation.ACTIVED = false;
-    relation.DELETED = true;
-    relation.MODUSER = modUser;
-    relation.MODDATE = now.toISOString().split("T")[0];
-    relation.MODTIME = now.toTimeString().slice(0, 5);
-    await relation.save();
-
-    return { message: "Usuario eliminado del canal correctamente" };
+    throw new Error("Tipo de base de datos inválido");
   } catch (error) {
-    console.error(" Error en removeUserFromChannelService:", error);
+    console.error("❌ Error en removeUserFromChannelService:", error);
     throw new Error(error.message);
   }
 };
