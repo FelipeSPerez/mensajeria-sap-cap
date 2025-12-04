@@ -100,7 +100,7 @@ export function MessageDetailsModal({ message, onClose }) {
             <List>
               {visto.map((item)=>(
                 <ListItemStandard>
-                  {item.REGUSER}
+                  {item.USERID}
                 </ListItemStandard>
               ))}
             </List>
