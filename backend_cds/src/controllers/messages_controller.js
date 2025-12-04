@@ -13,6 +13,7 @@ import {
   markMessagesReadService,
   getAllMessageStatusService,
   getUnreadCountByChannelService,
+  getAllViewService,
 } from "../services/ztmessages_status_service.js";
 import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
@@ -109,6 +110,22 @@ export default class MessagesClass extends cds.ApplicationService {
         const DBTYPE = req.query?.DBTYPE || "mongo";
 
         const statuses = await getAllMessageStatusService(DBTYPE);
+        return JSON.stringify(statuses);
+      } catch (error) {
+        console.error("❌ Error en getAllMessageStatus:", error);
+        req.error(500, error.message);
+      }
+    });
+
+    this.on("getAllView", async (req) => {
+      try {
+        // Leer dbType desde query params
+        const DBTYPE = req.req.query?.DBTYPE || "mongo";
+        const MSGID = req.req.query?.MSGID;
+
+        console.log(MSGID)
+
+        const statuses = await getAllViewService(DBTYPE, MSGID);
         return JSON.stringify(statuses);
       } catch (error) {
         console.error("❌ Error en getAllMessageStatus:", error);
