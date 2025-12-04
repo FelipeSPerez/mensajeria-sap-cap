@@ -613,6 +613,22 @@ export const getAllMessageStatus = async () => {
   }
 };
 
+export const getAllView = async (MSGID) => {
+  try {
+    const activeDB = localStorage.getItem("activeDB") || "mongo";
+
+    // Pasamos DBTYPE por query params
+    const response = await apiClient.post(
+      `/api/v1/messages/getAllView?DBTYPE=${activeDB}&MSGID=${MSGID}`
+    );
+
+    return parseResponse(response.data);
+  } catch (error) {
+    console.error("❌ Error al obtener vistos de mensajes:", error);
+    throw error;
+  }
+};
+
 
 export const getMensajesSistema = async () => {
   try {
