@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@azure/cosmos": "^4.9.0",
     "@dotenvx/dotenvx": "^1.39.0",
     "@sap/cds": "^8",
     "axios": "^1.13.2",

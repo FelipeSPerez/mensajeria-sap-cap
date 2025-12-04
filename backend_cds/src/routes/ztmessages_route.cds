@@ -4,6 +4,8 @@
 
 service MessagesRoutes @(path: '/api/v1/messages') {
 
+    action getAllView() returns String;
+
     action createMessage(
         ZTMESSAGE: {
             CHANNELID  : String;

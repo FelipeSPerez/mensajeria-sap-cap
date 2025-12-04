@@ -1,31 +1,43 @@
 // src/components/chat/MessageDetailsModal.jsx
-import React from 'react';
-import { 
-  Dialog, 
-  Bar, 
-  Button, 
-  Label, 
+import React, { useEffect, useState } from 'react';
+import {
+  Dialog,
+  Bar,
+  Button,
+  Label,
   Text,
   FlexBox,
   FlexBoxDirection,
-  Title // Importa Title
+  Title, // Importa Title
+  List,
+  ListItemStandard
 } from '@ui5/webcomponents-react';
+
+import { getAllView } from '../../services/chatService';
 
 // (Asegúrate de tener las importaciones de Dialog, Bar, etc.,
 // ya sea desde la raíz o desde /dist/ según tu versión)
 
 export function MessageDetailsModal({ message, onClose }) {
   const isOpen = !!message;
-  
+
   if (!isOpen) {
-    return null; 
+    return null;
   }
-  
+
   // Pequeña función para formatear la auditoría
   const formatUserTime = (user, date, time) => {
     if (!user) return <Text>N/A</Text>;
     return <Text>{user} - {date} {time}</Text>;
   }
+
+  const [visto, setVisto] = useState([]);
+
+  useEffect( async ()=>{
+    const vistos = await getAllView(message.MSGID)
+    setVisto(vistos)
+    console.log(vistos)
+  }, [message])
 
   return (
     <Dialog
@@ -38,7 +50,7 @@ export function MessageDetailsModal({ message, onClose }) {
     >
       {/* Usamos un layout de 2 columnas con FlexBox y Tailwind */}
       <div className="p-4 space-y-4">
-      
+
         {/* Título (si existe) */}
         {message.TITLE && (
           <FlexBox direction={FlexBoxDirection.Column} className="mb-3">
@@ -67,7 +79,7 @@ export function MessageDetailsModal({ message, onClose }) {
             */}
             {formatUserTime(message.senderName, message.REGDATE, message.REGTIME)}
           </FlexBox>
-          
+
           <FlexBox direction={FlexBoxDirection.Column}>
             <Label>Última modificación:</Label>
             {formatUserTime(message.modifierName, message.MODDATE, message.MODTIME)}
@@ -83,6 +95,16 @@ export function MessageDetailsModal({ message, onClose }) {
             <Text>{message.DELETED ? 'Sí' : 'No'}</Text>
           </FlexBox>
 
+          <div>
+            <Label>Visto por:</Label>
+            <List>
+              {visto.map((item)=>(
+                <ListItemStandard>
+                  {item.REGUSER}
+                </ListItemStandard>
+              ))}
+            </List>
+          </div>
         </div>
       </div>
     </Dialog>

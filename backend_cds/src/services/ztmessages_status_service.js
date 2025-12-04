@@ -1,6 +1,7 @@
 // src/services/ztmessages_status_service.js
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import Message from "../models/mongodb/ztmessages.js";
+import ztusers from "../models/mongodb/ztusers.js";
 import { getCosmosDB } from "../config/connectToCosmosDB.js";
 
 /**
@@ -123,6 +124,55 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
 
   } catch (error) {
     console.error("❌ Error en getAllMessageStatusService:", error);
+    throw error;
+  }
+};
+
+export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
+  try {
+    // ===========================================================
+    // 🔥 MONGO ORIGINAL - NO TOCAR
+    // ===========================================================
+    if (DBTYPE === "mongo") {
+      const statuses = await MessageStatus.find({
+        MSGID: MSGID,
+        STATUSID: "READ"
+      }).populate({
+        path: "USERID",
+        foreignField: "userid",
+        localField: "USERID",
+      }).lean();
+      return statuses;
+    }
+
+    // ===========================================================
+    // 🔥 COSMOS DB
+    // ===========================================================
+    if (DBTYPE === "cosmos") {
+      console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
+
+      return [];
+
+      const cosmos = getCosmosDB();
+      const statusContainer = cosmos.container("ZTMESSAGES_STATUS");
+
+      // Traer todos los registros
+      const { resources: statuses } = await statusContainer.items
+        .query({
+          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`
+        })
+        .fetchAll();
+
+      return statuses;
+    }
+
+    // ===========================================================
+    // 🔥 Cualquier otro tipo → devolver vacío
+    // ===========================================================
+    return [];
+
+  } catch (error) {
+    console.error("❌ Error en getAllView:", error);
     throw error;
   }
 };
