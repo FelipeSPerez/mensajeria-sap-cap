@@ -450,20 +450,26 @@ export const addUserToChannel = async (channelId, userId) => {
 // Salir de un canal (Eliminar mi usuario)
 export const removeUserFromChannel = async (channelId, userId) => {
   try {
-
+    const activeDB = isMongoActive() ? "mongo" : "cosmos";
     const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/channel-members/removeUserFromChannel", {
-      CHANNELID: channelId,
-      USERID: userId,
-      MODUSER: currentUser?.userid || "SYSTEM",
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",
-    });
+
+    // Pasamos dbType por query params
+    const response = await apiClient.post(
+      `/api/v1/channel-members/removeUserFromChannel?dbType=${activeDB}`,
+      {
+        CHANNELID: channelId,
+        USERID: userId,
+        MODUSER: currentUser?.userid || "SYSTEM",
+      }
+    );
+
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al salir del canal:", error);
     throw error;
   }
 };
+
 
 // Editar nombre/descripción del canal
 export const updateChannel = async (channelId, channelData) => {
@@ -487,24 +493,30 @@ export const updateChannel = async (channelId, channelData) => {
 
 // Eliminar canal (Borrado lógico)
 export const deleteChannel = async (channelId) => {
-
   try {
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
       throw new Error("Usuario no autenticado");
     }
 
-    const response = await apiClient.post("/api/v1/channels/deleteChannel", {
-      CHANNELID: channelId,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",
-      USERID: currentUser.userid,
-    });
+    const activeDB = isMongoActive() ? "mongo" : "cosmos";
+
+    // Pasamos DBTYPE por query params
+    const response = await apiClient.post(
+      `/api/v1/channels/deleteChannel?dbType=${activeDB}`,
+      {
+        CHANNELID: channelId,
+        USERID: currentUser.userid,
+      }
+    );
+
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al eliminar canal:", error);
     throw error;
   }
 };
+
 
 // ==================== MENSAJES ====================
 
@@ -524,21 +536,28 @@ export const getMessagesByChannel = async (channelId) => {
 
 export const createMessage = async (channelId, content) => {
   try {
-    //Por query
+    const activeDB = localStorage.getItem("activeDB") || "mongo";
     const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/messages/createMessage", {
-      ZTMESSAGE: {
-        CHANNELID: channelId,
-        LONGCONTENT: content,
-        REGUSER: currentUser?.userid || "SYSTEM",
-      },
-    });
+
+    // Pasamos DBTYPE por query params
+    const response = await apiClient.post(
+      `/api/v1/messages/createMessage?dbType=${activeDB}`,
+      {
+        ZTMESSAGE: {
+          CHANNELID: channelId,
+          LONGCONTENT: content,
+          REGUSER: currentUser?.userid || "SYSTEM",
+        },
+      }
+    );
+
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al crear mensaje:", error);
     throw error;
   }
 };
+
 
 export const markMessagesAsRead = async (messageIds) => {
   try {
@@ -571,7 +590,7 @@ export const updateMessage = async (msgId, newContent) => {
       MSGID: msgId,
       LONGCONTENT: newContent,
       USERID: currentUser.userid,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",
+
     });
     return parseResponse(response.data);
   } catch (error) {

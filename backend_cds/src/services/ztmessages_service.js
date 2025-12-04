@@ -4,6 +4,7 @@ import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import ChannelUser from "../models/mongodb/ztchannels_users.js";
 import { socketManager } from "../socket/socketManager.js";
 import { getCosmosDB } from "../config/connectToCosmosDB.js";
+import crypto from "crypto";
 /**
  * 🟢 Obtener todos los mensajes
  */
@@ -104,7 +105,7 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
 /**
  * 🟢 Crear mensaje y guardar relación en ZTMESSAGES_USERS + ZTMESSAGES_STATUS para todos los miembros del canal
  */
-export const createMessageService = async (data, userID) => {
+export const createMessageService = async (data, userID, dbType) => {
   try {
     const { CHANNELID, LONGCONTENT, REGUSER } = data;
 
@@ -116,125 +117,234 @@ export const createMessageService = async (data, userID) => {
       throw new Error("Falta el parámetro USERID para la relación");
     }
 
-    // 🔹 Generar fecha y hora actuales automáticamente
     const now = new Date();
     const formattedDate = now.toISOString().split("T")[0];
     const formattedTime = now.toTimeString().slice(0, 5);
 
-    // 🔹 Crear el mensaje
-    const newMessage = new Message({
-      CHANNELID,
-      LONGCONTENT,
-      REGUSER,
-      REGDATE: formattedDate,
-      REGTIME: formattedTime,
-    });
+    // ------------------------
+    // 🔹 MONGO (NO SE TOCA)
+    // ------------------------
+    if (dbType === "mongo") {
+      const newMessage = new Message({
+        CHANNELID,
+        LONGCONTENT,
+        REGUSER,
+        REGDATE: formattedDate,
+        REGTIME: formattedTime,
+      });
 
-    const saved = await newMessage.save();
+      const saved = await newMessage.save();
+      saved.MSGID = saved._id.toString();
+      await saved.save();
 
-    // 🔹 Actualizar MSGID con el _id generado
-    saved.MSGID = saved._id.toString();
-    await saved.save();
+      const channelMembers = await ChannelUser.find({ CHANNELID });
 
-    // 🔹 Obtener todos los miembros activos del canal
-    const channelMembers = await ChannelUser.find({
-      CHANNELID,
-      ACTIVED: true,
-      DELETED: false,
-    });
-
-    // 🔹 Crear registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS para cada miembro
-    const relationPromises = channelMembers.map((member) => {
-      return new MessageUser({
-        MSGID: saved._id.toString(),
-        USERID: member.USERID,
-        ACTIVED: true,
-        DELETED: false,
-      }).save();
-    });
-
-    // 🔹 Crear registros de estado en ZTMESSAGES_STATUS
-    const statusPromises = [];
-
-    channelMembers.forEach((member) => {
-      // Todos los miembros reciben un registro SENT
-      statusPromises.push(
-        new MessageStatus({
+      const relationPromises = channelMembers.map((member) =>
+        new MessageUser({
           MSGID: saved._id.toString(),
           USERID: member.USERID,
-          REGUSER: REGUSER,
-          STATUSID: "SENT",
-          REGDATE: formattedDate,
-          REGTIME: formattedTime,
         }).save()
       );
 
-      // Si el usuario es el remitente, también crear un registro READ
-      if (member.USERID === REGUSER) {
+      const statusPromises = [];
+      channelMembers.forEach((member) => {
         statusPromises.push(
           new MessageStatus({
             MSGID: saved._id.toString(),
             USERID: member.USERID,
-            REGUSER: REGUSER,
-            STATUSID: "READ",
+            REGUSER,
+            STATUSID: "SENT",
             REGDATE: formattedDate,
             REGTIME: formattedTime,
-          }).save()
+          })
         );
-      }
-    });
 
-    await Promise.all([...relationPromises, ...statusPromises]);
+        if (member.USERID === REGUSER) {
+          statusPromises.push(
+            new MessageStatus({
+              MSGID: saved._id.toString(),
+              USERID: member.USERID,
+              REGUSER,
+              STATUSID: "READ",
+              REGDATE: formattedDate,
+              REGTIME: formattedTime,
+            })
+          );
+        }
+      });
 
-    // 🔹 Devolver el mensaje creado
-    return {
-      _id: saved._id.toString(),
-      MSGID: saved.MSGID,
-      CHANNELID: saved.CHANNELID,
-      REGDATE: saved.REGDATE,
-      LONGCONTENT: saved.LONGCONTENT,
-      REGUSER: saved.REGUSER,
-      REGTIME: saved.REGTIME,
-    };
+      await Promise.all([...relationPromises, ...statusPromises.map(p => p.save())]);
+
+      return {
+        _id: saved._id.toString(),
+        MSGID: saved.MSGID,
+        CHANNELID: saved.CHANNELID,
+        REGDATE: saved.REGDATE,
+        LONGCONTENT: saved.LONGCONTENT,
+        REGUSER: saved.REGUSER,
+        REGTIME: saved.REGTIME,
+      };
+    }
+
+    // ------------------------
+    // 🔹 COSMOS
+    // ------------------------
+    if (dbType === "cosmos") {
+      console.log("=== COSMOS DB: Creando mensaje ===");
+
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
+
+      const { database } = cosmos;
+      const messageContainer = database.container("ZTMESSAGES");
+      const messageUserContainer = database.container("ZTMESSAGES_USERS");
+      const statusContainer = database.container("ZTMESSAGES_STATUS");
+
+      const msgId = crypto.randomUUID();
+
+      // 1️⃣ Crear mensaje
+      const newMsg = {
+        id: msgId,
+        MSGID: msgId,
+        CHANNELID,
+        LONGCONTENT,
+        REGUSER,
+        REGDATE: formattedDate,
+        REGTIME: formattedTime,
+      };
+
+      const { resource: savedMsg } = await messageContainer.items.create(newMsg);
+
+      // 2️⃣ Obtener miembros del canal
+      const { resources: channelMembers } = await database
+        .container("ZTCHANNELS_USERS")
+        .items.query({
+          query: `SELECT c.USERID FROM c WHERE c.CHANNELID=@channelID`,
+          parameters: [{ name: "@channelID", value: CHANNELID }],
+        })
+        .fetchAll();
+
+      // 3️⃣ Crear registros en ZTMESSAGES_USERS y ZTMESSAGES_STATUS
+      const relationPromises = channelMembers.map((member) =>
+        messageUserContainer.items.create({
+          id: crypto.randomUUID(),
+          MSGID: msgId,
+          USERID: member.USERID,
+        })
+      );
+
+      const statusPromises = channelMembers.flatMap((member) => {
+        const arr = [];
+        // SENT
+        arr.push(
+          statusContainer.items.create({
+            id: crypto.randomUUID(),
+            MSGID: msgId,
+            USERID: member.USERID,
+            REGUSER,
+            STATUSID: "SENT",
+            REGDATE: formattedDate,
+            REGTIME: formattedTime,
+          })
+        );
+        // READ si es el remitente
+        if (member.USERID === REGUSER) {
+          arr.push(
+            statusContainer.items.create({
+              id: crypto.randomUUID(),
+              MSGID: msgId,
+              USERID: member.USERID,
+              REGUSER,
+              STATUSID: "READ",
+              REGDATE: formattedDate,
+              REGTIME: formattedTime,
+            })
+          );
+        }
+        return arr;
+      });
+
+      await Promise.all([...relationPromises, ...statusPromises]);
+
+      return savedMsg;
+    }
+
+    throw new Error(`Tipo de DB no soportado: ${dbType}`);
   } catch (error) {
-    console.error("❌ Error en servicio (createMessage):", error);
-    throw new Error(error.message || "Error al crear mensaje en MongoDB");
+    console.error("❌ Error en createMessageService:", error);
+    throw new Error(error.message || "Error al crear mensaje");
   }
 };
-
 /**
  * Actualizar un mensaje (Edición)
  */
-export const updateMessageService = async (msgId, newContent, userId) => {
+export const updateMessageService = async (msgId, newContent, userId, dbType ) => {
   try {
-    const message = await Message.findOne({ MSGID: msgId });
-
-    if (!message) {
-      throw new Error("Mensaje no encontrado");
+    if (!msgId || !newContent || !userId) {
+      throw new Error("Faltan parámetros obligatorios: MSGID, LONGCONTENT o USERID");
     }
 
-    // Validar que solo el dueño pueda editar
-    if (message.REGUSER !== userId) {
-      throw new Error("No tienes permiso para editar este mensaje");
+    if (dbType === "mongo") {
+      // 🔹 MongoDB (original)
+      const message = await Message.findOne({ MSGID: msgId });
+      if (!message) throw new Error("Mensaje no encontrado");
+
+      if (message.REGUSER !== userId) {
+        throw new Error("No tienes permiso para editar este mensaje");
+      }
+
+      const now = new Date();
+      const formattedDate = now.toISOString().split("T")[0];
+      const formattedTime = now.toTimeString().slice(0, 5);
+
+      message.LONGCONTENT = newContent;
+      message.MODUSER = userId;
+      message.MODDATE = formattedDate;
+      message.MODTIME = formattedTime;
+
+      await message.save();
+      return message;
     }
 
-    // Generar fecha/hora actual
-    const now = new Date();
-    const formattedDate = now.toISOString().split("T")[0];
-    const formattedTime = now.toTimeString().slice(0, 5);
+    if (dbType === "cosmos") {
+      // 🔹 Cosmos DB
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está conectado");
 
-    // Actualizar campos
-    message.LONGCONTENT = newContent;
-    message.MODUSER = userId;
-    message.MODDATE = formattedDate;
-    message.MODTIME = formattedTime;
+      const container = cosmos.database.container("ZTMESSAGES");
 
-    await message.save();
+      // Buscar mensaje por MSGID
+      const { resources } = await container.items
+        .query({
+          query: `SELECT * FROM c WHERE c.MSGID=@msgId`,
+          parameters: [{ name: "@msgId", value: msgId }],
+        })
+        .fetchAll();
 
-    return message;
+      if (!resources || resources.length === 0) throw new Error("Mensaje no encontrado");
+
+      const message = resources[0];
+
+      if (message.REGUSER !== userId) {
+        throw new Error("No tienes permiso para editar este mensaje");
+      }
+
+      const now = new Date();
+      message.LONGCONTENT = newContent;
+      message.MODUSER = userId;
+      message.MODDATE = now.toISOString().split("T")[0];
+      message.MODTIME = now.toTimeString().slice(0, 5);
+
+      // Actualizar documento en Cosmos
+      const { resource: updatedMessage } = await container.item(message.id, message.id).replace(message);
+
+      return updatedMessage;
+    }
+
+    throw new Error(`DBTYPE no soportado: ${dbType}`);
   } catch (error) {
-    console.error("Error en updateMessageService:", error);
-    throw error;
+    console.error("❌ Error en updateMessageService:", error);
+    throw new Error(error.message || "Error al actualizar mensaje");
   }
 };
 
@@ -282,7 +392,7 @@ export const getMensajesSistema = async (USERID) => {
     ]);
 
     // 🔹 Filtrar en memoria los mensajes que pertenecen al usuario
-    const notificaciones = allSistemaMessages.filter(msg => 
+    const notificaciones = allSistemaMessages.filter(msg =>
       userMessageIds.includes(msg.MSGID)
     );
 
@@ -294,10 +404,10 @@ export const getMensajesSistema = async (USERID) => {
         STATUSID: "SENT"
       });
       // 🔹 Tercera consulta: obtener mensajes con estado READ
-      const mensajesLeidos = await MessageStatus.find({ 
-        MSGID: { $in: mensajes_ids }, 
+      const mensajesLeidos = await MessageStatus.find({
+        MSGID: { $in: mensajes_ids },
         USERID,
-        STATUSID: "READ" 
+        STATUSID: "READ"
       }).distinct('MSGID');
 
       // 🔹 Calcular sin leer: total - leídos
@@ -326,10 +436,10 @@ export const getMensajesSistema = async (USERID) => {
 export const markMensajesSistemaRead = async (USERID) => {
   try {
     // 🔹 Obtener IDs de mensajes del usuario en canal SISTEMA
-    const userMessageIds = await MessageUser.find({ 
-      USERID, 
-      ACTIVED: true, 
-      DELETED: false 
+    const userMessageIds = await MessageUser.find({
+      USERID,
+      ACTIVED: true,
+      DELETED: false
     }).distinct('MSGID');
 
     if (userMessageIds.length > 0) {

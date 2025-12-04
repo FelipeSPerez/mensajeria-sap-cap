@@ -29,7 +29,7 @@ export default class ChannelsClass extends cds.ApplicationService {
         }
 
         let channels = [];
-         channels = await getAllChannelsService(userID,dbType);
+        channels = await getAllChannelsService(userID, dbType);
         return JSON.stringify(channels);
       } catch (error) {
         console.error("❌ Error en controlador getAllChannels:", error);
@@ -60,7 +60,7 @@ export default class ChannelsClass extends cds.ApplicationService {
         }
 
         // Leer dbType desde query params, por defecto "mongo"
-       const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
 
         const newChannel = await createChannelService(ZTCHANNEL, dbType);
@@ -88,19 +88,21 @@ export default class ChannelsClass extends cds.ApplicationService {
     this.on("deleteChannel", async (req) => {
       try {
         const { CHANNELID, USERID } = req.data;
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
         if (!USERID) {
           req.error(400, "Falta el parámetro USERID para validar permisos");
           return;
         }
 
-        // Pasamos ambos datos al servicio
-        const result = await deleteChannelService(CHANNELID, USERID);
+        const result = await deleteChannelService(CHANNELID, USERID, dbType);
         return result;
       } catch (error) {
+        console.error("Error en controlador deleteChannel:", error);
         req.error(500, error.message);
       }
     });
+
 
     this.on("addUserToChannel", async (req) => {
       try {

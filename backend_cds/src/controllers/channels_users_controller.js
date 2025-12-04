@@ -52,7 +52,13 @@ export default class ChannelsUsersClass extends cds.ApplicationService {
     this.on("removeUserFromChannel", async (req) => {
       try {
         const { CHANNELID, USERID, MODUSER } = req.data;
-        const result = await removeUserFromChannelService(CHANNELID, USERID, MODUSER);
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        if (!CHANNELID || !USERID || !MODUSER) {
+          req.error(400, "Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
+          return;
+        }
+
+        const result = await removeUserFromChannelService(CHANNELID, USERID, MODUSER, dbType);
         return result;
       } catch (error) {
         console.error("❌ Error en removeUserFromChannel:", error);

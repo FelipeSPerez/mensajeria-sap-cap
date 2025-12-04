@@ -198,35 +198,72 @@ export const updateChannelService = async (id, data, userId) => {
 
 // Eliminar canal 
 
-export const deleteChannelService = async (id, userId) => { // <-- Recibe userId
+export const deleteChannelService = async (id, userId, dbType) => {
   try {
-    const channel = await Channel.findOne({ CHANNELID: id });
-    if (!channel) throw new Error("Canal no encontrado");
+    if (dbType === "mongo") {
+      // 🔹 MongoDB (original)
+      const channel = await Channel.findOne({ CHANNELID: id });
+      if (!channel) throw new Error("Canal no encontrado");
 
-    // 🔒 VALIDACIÓN DE SEGURIDAD 🔒
-    // Si el usuario actual NO es el creador (REGUSER), lanzar error
-    if (channel.REGUSER !== userId) {
-      throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
+      if (channel.REGUSER !== userId) {
+        throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
+      }
+
+      channel.DELETED = true;
+      channel.ACTIVED = false;
+      channel.MODUSER = userId;
+      const now = new Date();
+      channel.MODDATE = now.toISOString().split("T")[0];
+      channel.MODTIME = now.toTimeString().slice(0, 5);
+
+      await channel.save();
+      return { message: `Canal ${id} eliminado correctamente` };
     }
 
-    // Si pasa la validación, borrado lógico
-    channel.DELETED = true;
-    channel.ACTIVED = false;
+    if (dbType === "cosmos") {
+      // 🔹 Cosmos DB
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
 
-    // Auditoría
-    channel.MODUSER = userId;
-    const now = new Date();
-    channel.MODDATE = now.toISOString().split("T")[0];
-    channel.MODTIME = now.toTimeString().slice(0, 5);
+      const container = cosmos.database.container("ZTCHANNELS");
 
-    await channel.save();
+      // Buscar canal
+      const { resources: channels } = await container.items
+        .query({
+          query: "SELECT * FROM c WHERE c.CHANNELID=@id",
+          parameters: [{ name: "@id", value: id }]
+        })
+        .fetchAll();
 
-    return { message: `Canal ${id} eliminado correctamente` };
+      if (!channels || channels.length === 0) throw new Error("Canal no encontrado");
+
+      const channel = channels[0];
+
+      if (channel.REGUSER !== userId) {
+        throw new Error("⛔ Permiso denegado: Solo el administrador del canal puede eliminarlo.");
+      }
+
+      // Borrado lógico
+      channel.DELETED = true;
+      channel.ACTIVED = false;
+      channel.MODUSER = userId;
+      const now = new Date();
+      channel.MODDATE = now.toISOString().split("T")[0];
+      channel.MODTIME = now.toTimeString().slice(0, 5);
+
+      // Actualizar en Cosmos
+      await container.items.upsert(channel);
+
+      return { message: `Canal ${id} eliminado correctamente (Cosmos)` };
+    }
+
+    return { message: "DBTYPE no reconocido" };
   } catch (error) {
     console.error("Error en deleteChannelService:", error);
     throw error;
   }
 };
+
 
 /**
  * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
@@ -245,99 +282,99 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
     if (DBTYPE === "mongo") {
       const relations = await ChannelUser.find({
         USERID: userID,
-      ACTIVED: true,
-      DELETED: false
-    });
+        ACTIVED: true,
+        DELETED: false
+      });
 
       const channelIDs = relations.map(r => r.CHANNELID);
       if (channelIDs.length === 0) return [];
 
-    const [channels, allMessages, allMemberCounts] = await Promise.all([
-      Channel.find({
-        CHANNELID: { $in: channelIDs },
-        ACTIVED: true,
-        DELETED: false
-      }).lean(),
-      
-      Message.find({
-        CHANNELID: { $in: channelIDs },
-        DELETED: false
-      }).select('MSGID CHANNELID LONGCONTENT REGDATE REGTIME REGUSER').lean(),
-      
-      ChannelUser.aggregate([
-        {
-          $match: {
-            CHANNELID: { $in: channelIDs },
-            ACTIVED: true,
-            DELETED: false
-          }
-        },
-        {
-          $group: {
-            _id: '$CHANNELID',
-            count: { $sum: 1 }
-          }
-        }
-      ])
-    ]);
+      const [channels, allMessages, allMemberCounts] = await Promise.all([
+        Channel.find({
+          CHANNELID: { $in: channelIDs },
+          ACTIVED: true,
+          DELETED: false
+        }).lean(),
 
-    // 3. Obtener todos los MSGID para consultar estados READ de una sola vez
-    const allMsgIds = allMessages.map(m => m.MSGID || m._id.toString());
-    
-    const readMsgIds = allMsgIds.length > 0 
-      ? await MessageStatus.find({
+        Message.find({
+          CHANNELID: { $in: channelIDs },
+          DELETED: false
+        }).select('MSGID CHANNELID LONGCONTENT REGDATE REGTIME REGUSER').lean(),
+
+        ChannelUser.aggregate([
+          {
+            $match: {
+              CHANNELID: { $in: channelIDs },
+              ACTIVED: true,
+              DELETED: false
+            }
+          },
+          {
+            $group: {
+              _id: '$CHANNELID',
+              count: { $sum: 1 }
+            }
+          }
+        ])
+      ]);
+
+      // 3. Obtener todos los MSGID para consultar estados READ de una sola vez
+      const allMsgIds = allMessages.map(m => m.MSGID || m._id.toString());
+
+      const readMsgIds = allMsgIds.length > 0
+        ? await MessageStatus.find({
           MSGID: { $in: allMsgIds },
           USERID: userID,
           STATUSID: "READ"
         }).distinct('MSGID')
-      : [];
+        : [];
 
-    // 4. Crear mapas para acceso rápido O(1)
-    const messagesByChannel = {};
-    const memberCountMap = {};
+      // 4. Crear mapas para acceso rápido O(1)
+      const messagesByChannel = {};
+      const memberCountMap = {};
 
-    allMessages.forEach(msg => {
-      if (!messagesByChannel[msg.CHANNELID]) {
-        messagesByChannel[msg.CHANNELID] = [];
-      }
-      messagesByChannel[msg.CHANNELID].push(msg);
-    });
+      allMessages.forEach(msg => {
+        if (!messagesByChannel[msg.CHANNELID]) {
+          messagesByChannel[msg.CHANNELID] = [];
+        }
+        messagesByChannel[msg.CHANNELID].push(msg);
+      });
 
-    allMemberCounts.forEach(item => {
-      memberCountMap[item._id] = item.count;
-    });
+      allMemberCounts.forEach(item => {
+        memberCountMap[item._id] = item.count;
+      });
 
-    // 5. Construir resumen de cada canal
-    const summaries = channels.map(channel => {
-      const channelId = channel.CHANNELID;
-      const messagesInChannel = messagesByChannel[channelId] || [];
+      // 5. Construir resumen de cada canal
+      const summaries = channels.map(channel => {
+        const channelId = channel.CHANNELID;
+        const messagesInChannel = messagesByChannel[channelId] || [];
 
-      // Último mensaje (ordenar en memoria)
-      const lastMessage = messagesInChannel.sort((a, b) => {
-        const dateA = new Date(`${a.REGDATE}T${a.REGTIME}`);
-        const dateB = new Date(`${b.REGDATE}T${b.REGTIME}`);
-        return dateB - dateA;
-      })[0];
+        // Último mensaje (ordenar en memoria)
+        const lastMessage = messagesInChannel.sort((a, b) => {
+          const dateA = new Date(`${a.REGDATE}T${a.REGTIME}`);
+          const dateB = new Date(`${b.REGDATE}T${b.REGTIME}`);
+          return dateB - dateA;
+        })[0];
 
-      // Contar no leídos
-      const channelMsgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
-      const unreadCount = channelMsgIds.filter(msgId => !readMsgIds.includes(msgId)).length;
+        // Contar no leídos
+        const channelMsgIds = messagesInChannel.map(m => m.MSGID || m._id.toString());
+        const unreadCount = channelMsgIds.filter(msgId => !readMsgIds.includes(msgId)).length;
 
-      return {
-        ...channel,
-        lastMessage: lastMessage ? {
-          LONGCONTENT: lastMessage.LONGCONTENT,
-          REGTIME: lastMessage.REGTIME,
-          REGDATE: lastMessage.REGDATE,
-          REGUSER: lastMessage.REGUSER
-        } : null,
-        unreadCount,
-        memberCount: memberCountMap[channelId] || 0
-      };
-    });
+        return {
+          ...channel,
+          lastMessage: lastMessage ? {
+            LONGCONTENT: lastMessage.LONGCONTENT,
+            REGTIME: lastMessage.REGTIME,
+            REGDATE: lastMessage.REGDATE,
+            REGUSER: lastMessage.REGUSER
+          } : null,
+          unreadCount,
+          memberCount: memberCountMap[channelId] || 0
+        };
+      });
 
-    return summaries;
-  
+      return summaries;
+
       //fin cambios
     }
     // ------------------------
@@ -386,7 +423,7 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
     console.error("Error en getChannelsSummaryService:", error);
     throw new Error(error.message || "Error al obtener canales");
   }
-  
+
 };
 
 

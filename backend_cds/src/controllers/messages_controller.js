@@ -17,6 +17,7 @@ import {
 } from "../services/ztmessages_status_service.js";
 import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
+
 export default class MessagesClass extends cds.ApplicationService {
   init() {
     /**
@@ -48,20 +49,18 @@ export default class MessagesClass extends cds.ApplicationService {
           return;
         }
 
-        // ✅ Obtener USERID: primero del token JWT, luego de REGUSER en body
         let userid = extractUserIdFromToken(req);
-
-        if (!userid && ZTMESSAGE.REGUSER) {
-          userid = ZTMESSAGE.REGUSER;
-        }
-
+        if (!userid && ZTMESSAGE.REGUSER) userid = ZTMESSAGE.REGUSER;
         if (!userid) {
           req.error(401, "No autenticado. Incluye el token JWT en el header Authorization");
           return;
         }
 
-        // 🔹 Pasar body + userid al servicio
-        const newMessage = await createMessageService(ZTMESSAGE, userid);
+        // ✅ Obtener dbType desde query params (default mongo)
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+
+
+        const newMessage = await createMessageService(ZTMESSAGE, userid, dbType);
         return newMessage;
       } catch (error) {
         console.error("❌ Error en controlador createMessage:", error);
@@ -69,25 +68,30 @@ export default class MessagesClass extends cds.ApplicationService {
       }
     });
 
+
     /**
-     * 🟢 Actualizar mensaje
+     * 🟢 Actualizar mensaje  const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+
      */
     this.on("updateMessage", async (req) => {
       try {
         const { MSGID, LONGCONTENT, USERID } = req.data;
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
         if (!MSGID || !LONGCONTENT || !USERID) {
           req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
           return;
         }
 
-        const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID);
+        const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID, dbType);
+
         return JSON.stringify(updatedMessage); // Retornamos string o el objeto según prefieras
       } catch (error) {
-        console.error("Error en controlador updateMessage:", error);
-        req.error(500, error.message);
+        console.error("❌ Error en controlador updateMessage:", error);
+        req.error(500, error.message || "Error al actualizar mensaje");
       }
     });
+
 
     this.on("markMessagesRead", async (req) => {
       try {
@@ -96,13 +100,15 @@ export default class MessagesClass extends cds.ApplicationService {
           req.error(400, "Se espera un array 'READ_RECEIPTS'");
           return;
         }
-        // Llamamos al servicio separado
+
         const result = await markMessagesReadService(READ_RECEIPTS);
         return JSON.stringify(result);
       } catch (error) {
-        req.error(500, error.message);
+        console.error("❌ Error en controlador markMessagesRead:", error);
+        req.error(500, error.message || "Error al marcar mensajes como leídos");
       }
     });
+
 
     this.on("getAllMessageStatus", async (req) => {
       try {
