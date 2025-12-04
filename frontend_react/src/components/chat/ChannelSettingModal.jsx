@@ -15,7 +15,7 @@ import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } f
 import { useChat } from '../../context/ChatContext';
 
 const ChannelSettingsModal = ({ open, onClose, channelId }) => {
-  const { channelsForSidebar, editChannel, deleteChannel } = useChat();
+  const { channelsForSidebar, updateChannelDetails, deleteChannel } = useChat();
 
   // --- Estados del formulario ---
   const [channelName, setChannelName] = useState('');
@@ -47,7 +47,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
 
     try {
       setLoading(true);
-      await editChannel(channelId, { name: channelName, description });
+      await updateChannelDetails(channelId, channelName, description);
       alert('Canal actualizado correctamente');
       onClose(); 
     } catch (error) {
