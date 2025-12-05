@@ -56,5 +56,6 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         RECEIPTS: array of String,
         CHANNELS: array of String,
         CONTENT: String,
+        LINK: String,
     ) returns String;
 }
