@@ -61,7 +61,6 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
     if (dbType === "mongo") {
       const messages = await Message.find({
         CHANNELID: channelId,
-        DELETED: false
       }).sort({ REGDATE: 1, REGTIME: 1 }); // Orden cronológico
 
       return messages;
@@ -82,7 +81,6 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
             SELECT *
             FROM c
             WHERE c.CHANNELID = @channelId
-              AND c.DELETED = false
             ORDER BY c.REGDATE ASC, c.REGTIME ASC
           `,
           parameters: [{ name: "@channelId", value: channelId }]
