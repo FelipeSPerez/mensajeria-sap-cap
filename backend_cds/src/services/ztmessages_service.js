@@ -362,8 +362,7 @@ export const deleteMessageService = async (msgid) => {
     const formattedTime = now.toTimeString().slice(0, 5);
 
     // Actualizar contenido del mensaje
-    message.LONGCONTENT = "Este mensaje fue eliminado";
-    message.DELETED = false; // modificar luego porque si pongo true no aparece en la consulta principal
+    message.DELETED = true; // modificar luego porque si pongo true no aparece en la consulta principal
     message.MODDATE = formattedDate;
     message.MODTIME = formattedTime;
 

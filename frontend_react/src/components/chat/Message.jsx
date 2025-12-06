@@ -58,6 +58,11 @@ export function Message({
   const timeAlignment = isMine ? 'text-right' : 'text-left';
   const bubbleRadius = replyTo ? 'rounded-b-xl' : 'rounded-xl';
 
+  //Varaibles de estado para borrado 
+  const isDeleted = msg.DELETED === true;
+  const deletedBubbleColor = 'bg-gray-800 opacity-60';
+  const deletedTextStyle = 'italic text-gray-400';
+
   // --- Funciones para Guardar/Cancelar con el teclado ---
   const handleKeyDown = (e) => {
     // Guardar con Enter
@@ -104,7 +109,7 @@ export function Message({
         )}
 
         {/* --- Burbuja de Mensaje Principal (¡AQUÍ ESTÁ EL CAMBIO!) --- */}
-        <div className={`p-3 text-white ${bubbleColor} ${bubbleRadius}`}>
+        <div className={`p-3 text-white ${isDeleted ? deletedBubbleColor : bubbleColor} ${bubbleRadius}`}>
           
           {isEditing ? (
             /* --- MODO EDICIÓN --- */
