@@ -186,8 +186,15 @@ export const ChatProvider = ({ children }) => {
         senderName = "Sistema";
       }
       
+      const displayContent = msg.DELETED
+      ? "Este Mensaje Fue eliminado"
+      : msg.LONGCONTENT;
+
+
+
       return {
         ...msg,
+        LONGCONTENT: displayContent,
         senderName,
         modifierName: modifier?.USERNAME || msg.MODUSER,
         isMine: sender?.USERID === currentUserId,
@@ -496,6 +503,7 @@ export const ChatProvider = ({ children }) => {
   const deleteMessage = useCallback(async (msgId) => {
     if (!msgId) return;
 
+
     try {
       // Llamar al backend
       const result = await chatService.deleteMessage(msgId);
@@ -504,7 +512,7 @@ export const ChatProvider = ({ children }) => {
       setMessages((prev) =>
         prev.map((msg) =>
           msg.MSGID === msgId
-            ? { ...msg, LONGCONTENT: "Este mensaje fue eliminado", DELETED: true }
+            ? {...msg,DELETED: true}
             : msg
         )
       );
