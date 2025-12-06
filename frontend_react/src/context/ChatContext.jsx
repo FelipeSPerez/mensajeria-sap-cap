@@ -462,19 +462,31 @@ export const ChatProvider = ({ children }) => {
 
   // 3. Editar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba updateChannelDetails, aquí lo renombramos a editChannel
-  const updateChannelDetails = useCallback(async (channelId, name, description) => {
+  const updateChannelDetails = useCallback(
+  async (channelId, name, description) => {
     if (!channelId || !name.trim()) return;
 
     try {
-      // 1. Llamar al servicio
+      // 1. Llamar al servicio para actualizar el canal
       await chatService.updateChannel(channelId, { name, description });
+
+      // 2. Recargar resumen de canales actualizado
+      const updatedSummary = await chatService.getChannelsSummary();
+      setChannelsSummary(updatedSummary || []);
+
+      // 3. Opcional: si el canal actualizado es el seleccionado, refrescar mensajes o info
+      if (selectedChannelId === channelId) {
+        // setMessages(await chatService.getMessages(channelId));
+      }
 
       return true;
     } catch (err) {
       console.error("❌ Error en updateChannelDetails:", err);
       throw err;
     }
-  }, []);
+  },
+  [selectedChannelId]
+);
 
   // 4. Eliminar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba deleteChannel, aquí lo renombramos a removeChannel

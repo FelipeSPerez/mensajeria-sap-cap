@@ -172,28 +172,76 @@ export const createChannelService = async (data, dbType) => {
 
 // Actualizar canal
 
-export const updateChannelService = async (id, data, userId) => {
+export const updateChannelService = async (id, data, userId, dbType) => {
   try {
-    const channel = await Channel.findOne({ CHANNELID: id });
-    if (!channel) throw new Error("Canal no encontrado");
-
     const now = new Date();
     const MODDATE = now.toISOString().split("T")[0];
     const MODTIME = now.toTimeString().slice(0, 5);
 
-    channel.CHANNELNAME = data.CHANNELNAME ?? channel.CHANNELNAME;
-    channel.DESCRIPTION = data.DESCRIPTION ?? channel.DESCRIPTION;
-    channel.MODUSER = userId;
-    channel.MODDATE = MODDATE;
-    channel.MODTIME = MODTIME;
+    /* ------------------------------------------------------------------
+     * 🔹 MONGO DB  
+     * ------------------------------------------------------------------
+     */
+    if (dbType === "mongo") {
+      const channel = await Channel.findOne({ CHANNELID: id });
+      if (!channel) throw new Error("Canal no encontrado");
 
-    await channel.save();
-    return channel;
+      channel.CHANNELNAME = data.CHANNELNAME ?? channel.CHANNELNAME;
+      channel.DESCRIPTION = data.DESCRIPTION ?? channel.DESCRIPTION;
+      channel.MODUSER = userId;
+      channel.MODDATE = MODDATE;
+      channel.MODTIME = MODTIME;
+
+      await channel.save();
+      return { message: "Canal actualizado correctamente", channel };
+    }
+
+    /* ------------------------------------------------------------------
+     * 🔹 COSMOS DB  
+     * ------------------------------------------------------------------
+     */
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
+
+      const container = cosmos.database.container("ZTCHANNELS");
+
+      // Buscar canal
+      const { resources: channels } = await container.items
+        .query({
+          query: "SELECT * FROM c WHERE c.CHANNELID=@id",
+          parameters: [{ name: "@id", value: id }]
+        })
+        .fetchAll();
+
+      if (!channels || channels.length === 0) throw new Error("Canal no encontrado");
+
+      const channel = channels[0];
+
+      // Actualizar valores
+      channel.CHANNELNAME = data.CHANNELNAME ?? channel.CHANNELNAME;
+      channel.DESCRIPTION = data.DESCRIPTION ?? channel.DESCRIPTION;
+      channel.MODUSER = userId;
+      channel.MODDATE = MODDATE;
+      channel.MODTIME = MODTIME;
+
+      // Guardar cambios en Cosmos
+      await container.items.upsert(channel);
+
+      return { message: "Canal actualizado correctamente (Cosmos)", channel };
+    }
+
+    /* ------------------------------------------------------------------
+     * ❓ DBTYPE desconocido  
+     * ------------------------------------------------------------------
+     */
+    return { message: "DBTYPE no reconocido" };
   } catch (error) {
-    console.error(" Error en updateChannelService:", error);
+    console.error("Error en updateChannelService:", error);
     throw error;
   }
 };
+
 
 
 // Eliminar canal 

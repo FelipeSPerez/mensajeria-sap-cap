@@ -28,7 +28,8 @@ service ChannelsRoutes @(path: '/api/v1/channels') {
       CHANNELNAME: String;
       DESCRIPTION: String;
     },
-    USERID: String
+    USERID: String,
+    DBTYPE: String
   ) returns String;
 
   action deleteChannel(
