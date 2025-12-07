@@ -75,14 +75,26 @@ export default class ChannelsClass extends cds.ApplicationService {
 
     // Actualizar canal 
     this.on("updateChannel", async (req) => {
-      try {
-        const { CHANNELID, ZTCHANNEL, USERID } = req.data;
-        const updated = await updateChannelService(CHANNELID, ZTCHANNEL, USERID);
-        return updated;
-      } catch (error) {
-        req.error(500, error.message);
-      }
-    });
+  try {
+    const { CHANNELID, ZTCHANNEL, USERID } = req.data;
+
+    // Detectar base de datos igual que en deleteChannel
+    const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+
+    if (!USERID) {
+      req.error(400, "Falta el parámetro USERID para validar permisos");
+      return;
+    }
+
+    // Pasamos dbType al servicio
+    const updated = await updateChannelService(CHANNELID, ZTCHANNEL, USERID, dbType);
+
+    return updated;
+  } catch (error) {
+    console.error("Error en controlador updateChannel:", error);
+    req.error(500, error.message);
+  }
+});
 
     //Eliminar canal 
     this.on("deleteChannel", async (req) => {

@@ -69,7 +69,9 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
     // ----------------------------
     // 🔹 Cosmos DB
     // ----------------------------
+    
     if (dbType === "cosmos") {
+      
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
 
@@ -81,12 +83,15 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
             SELECT *
             FROM c
             WHERE c.CHANNELID = @channelId
-            ORDER BY c.REGDATE ASC, c.REGTIME ASC
           `,
           parameters: [{ name: "@channelId", value: channelId }]
         })
         .fetchAll();
-
+      messages.sort((a, b) => {
+        const A = `${a.REGDATE} ${a.REGTIME}`;
+        const B = `${b.REGDATE} ${b.REGTIME}`;
+        return A.localeCompare(B);
+      }); 
       return messages;
     }
 
@@ -209,6 +214,8 @@ export const createMessageService = async (data, userID, dbType) => {
         REGUSER,
         REGDATE: formattedDate,
         REGTIME: formattedTime,
+        ACTIVED: true,
+        DELETED: false,
       };
 
       const { resource: savedMsg } = await messageContainer.items.create(newMsg);
@@ -276,7 +283,7 @@ export const createMessageService = async (data, userID, dbType) => {
 /**
  * Actualizar un mensaje (Edición)
  */
-export const updateMessageService = async (msgId, newContent, userId, dbType ) => {
+export const updateMessageService = async (msgId, newContent, userId, dbType) => {
   try {
     if (!msgId || !newContent || !userId) {
       throw new Error("Faltan parámetros obligatorios: MSGID, LONGCONTENT o USERID");

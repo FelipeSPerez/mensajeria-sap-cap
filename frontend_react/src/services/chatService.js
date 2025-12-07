@@ -475,8 +475,10 @@ export const removeUserFromChannel = async (channelId, userId) => {
 export const updateChannel = async (channelId, channelData) => {
   try {
     //Por query
+    const activeDB = localStorage.getItem("activeDB") || "mongo";
+
     const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/channels/updateChannel", {
+    const response = await apiClient.post(`/api/v1/channels/updateChannel?dbType=${activeDB}`, {
       CHANNELID: channelId,
       ZTCHANNEL: {
         CHANNELNAME: channelData.name,
