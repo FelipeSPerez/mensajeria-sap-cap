@@ -159,14 +159,14 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getMessagesByChannel", async (req) => {
       try {
-        const { CHANNELID, dbType } = req.data; // dbType se pasa por body
+        const { CHANNELID, DBTYPE } = req.data; // dbType se pasa por body
 
         if (!CHANNELID) {
           req.error(400, "Falta el parámetro CHANNELID");
           return;
         }
 
-        const messages = await getMessagesByChannelService(CHANNELID, dbType || "mongo");
+        const messages = await getMessagesByChannelService(CHANNELID, DBTYPE);
         return JSON.stringify(messages);
 
       } catch (error) {
