@@ -155,6 +155,8 @@ export const createChannelService = async (data, dbType) => {
         REGUSER,
         REGDATE,
         REGTIME,
+        ACTIVED: true,
+        DELETED: false,
       };
 
       const { resource } = await container.items.create(newDoc);
@@ -456,11 +458,20 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
       const inClause = channelIDs.map(id => `'${id}'`).join(",");
       console.log("IN Clause:", inClause);
 
-      const { resources: channels } = await channelContainer.items
-        .query({
-          query: `SELECT * FROM c WHERE c.CHANNELID IN (${inClause})`
-        })
-        .fetchAll();
+      const validChannelIDs = channelIDs.filter(id => id && id.toString().trim() !== "");
+if (validChannelIDs.length === 0) return [];
+
+const { resources: channels } = await channelContainer.items
+  .query({
+    query: `
+      SELECT *
+      FROM c
+      WHERE c.CHANNELID IN (${inClause})
+        AND c.ACTIVED = true
+        AND c.DELETED = false
+    `
+  })
+  .fetchAll();
 
       console.log("Canales obtenidos en Cosmos:", channels.length);
       return channels;
