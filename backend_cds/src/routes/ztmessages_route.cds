@@ -23,7 +23,11 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         DBTYPE: String,
     ) returns String;
     
-    action deleteMessage() returns String;
+    action deleteMessage(
+        MSGID: String,
+        USERID: String,
+        DBTYPE: String,
+    ) returns String;
 
     action markMessagesRead(
         READ_RECEIPTS: array of {
