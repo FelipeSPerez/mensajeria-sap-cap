@@ -142,17 +142,25 @@ export default class MessagesClass extends cds.ApplicationService {
 
     //Delete message
     this.on("deleteMessage", async (req) => {
-      try {
-        const { msgid } = req._.req.query; // leer query param
-        if (!msgid) req.error(400, "Falta el query param msgid");
+  try {
+    const { MSGID, USERID } = req.data;
+    const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-        const result = await deleteMessageService(msgid);
-        return { message: result };
-      } catch (error) {
-        console.error("❌ Error en controlador deleteMessage:", error);
-        req.error(500, error.message || "Error al eliminar mensaje");
-      }
-    });
+    // Validar que haya usuario
+    if (!USERID) {
+      req.error(400, "Falta el parámetro USERID para validar permisos");
+      return;
+    }
+
+    // Llamar al servicio que elimina el mensaje
+    const result = await deleteMessageService(MSGID, USERID, dbType);
+    return result;
+  } catch (error) {
+    console.error("Error en controlador deleteMessage:", error);
+    req.error(500, error.message);
+  }
+});
+
 
     /**
      * 🟢 Obtener mensajes de un canal específico

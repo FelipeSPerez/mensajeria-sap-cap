@@ -353,54 +353,79 @@ export const updateMessageService = async (msgId, newContent, userId, dbType) =>
   }
 };
 
-export const deleteMessageService = async (msgid) => {
+// services/deleteMessageService.js
+
+export const deleteMessageService = async (MSGID, USERID, dbType) => {
   try {
-    const message = await Message.findOne({ MSGID: msgid });
+    if (!MSGID) throw new Error("MSGID es obligatorio");
+    if (!USERID) throw new Error("USERID es obligatorio");
 
-    if (!message) {
-      throw new Error("Mensaje no encontrado");
-    }
-
-    // Fecha/hora actual
     const now = new Date();
     const formattedDate = now.toISOString().split("T")[0];
     const formattedTime = now.toTimeString().slice(0, 5);
 
-    // Actualizar contenido del mensaje
-    message.DELETED = true; // modificar luego porque si pongo true no aparece en la consulta principal
-    message.MODDATE = formattedDate;
-    message.MODTIME = formattedTime;
+    // ------------------------
+    // 🔹 MONGO
+    // ------------------------
+    if (dbType === "mongo") {
+      const message = await Message.findOne({ MSGID });
+      if (!message) throw new Error("Mensaje no encontrado");
 
-    await message.save();
+      if (message.REGUSER !== USERID) {
+        throw new Error("⛔ Permiso denegado: Solo el autor del mensaje puede eliminarlo.");
+      }
 
-    // Actualizar relaciones también (borrado lógico)
-    await MessageUser.updateMany({ MSGID: msgid }, { $set: { DELETED: true } });
+      message.DELETED = true;
+      message.MODUSER = USERID;
+      message.MODDATE = formattedDate;
+      message.MODTIME = formattedTime;
 
-    // 🔹 Notificar por socket a todos los miembros del canal
-    const channelMembers = await ChannelUser.find({
-      CHANNELID: message.CHANNELID,
-      ACTIVED: true,
-      DELETED: false,
-    });
+      await message.save();
 
-    channelMembers.forEach((member) => {
-      socketManager.sendToUser(member.USERID, "deletemessage", {
-        msgId: msgid,
-        chatId: message.CHANNELID,
-        longcontent: "Este mensaje fue eliminado",
-      });
-    });
+      return `Mensaje ${MSGID} eliminado correctamente`;
+    }
 
-    return {
-      success: true,
-      msgid,
-      message: "Mensaje marcado como eliminado",
-    };
+    // ------------------------
+    // 🔹 COSMOS
+    // ------------------------
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
+
+      const container = cosmos.database.container("ZTMESSAGES");
+
+      const { resources: messages } = await container.items
+        .query({
+          query: "SELECT * FROM c WHERE c.MSGID=@id",
+          parameters: [{ name: "@id", value: MSGID }],
+        })
+        .fetchAll();
+
+      if (!messages || messages.length === 0) throw new Error("Mensaje no encontrado");
+
+      const message = messages[0];
+
+      if (message.REGUSER !== USERID) {
+        throw new Error("⛔ Permiso denegado: Solo el autor del mensaje puede eliminarlo.");
+      }
+
+      message.DELETED = true;
+      message.MODUSER = USERID;
+      message.MODDATE = formattedDate;
+      message.MODTIME = formattedTime;
+
+      await container.items.upsert(message);
+
+      return `Mensaje ${MSGID} eliminado correctamente (Cosmos)`;
+    }
+
+    throw new Error(`DBTYPE no soportado: ${dbType}`);
   } catch (error) {
     console.error("❌ Error en deleteMessageService:", error);
-    throw new Error(error.message);
+    throw error;
   }
 };
+
 
 export const getMensajesSistema = async (USERID) => {
   try {

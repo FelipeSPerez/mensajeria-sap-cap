@@ -604,7 +604,25 @@ export const updateMessage = async (msgId, newContent) => {
 // Eliminar mensaje
 export const deleteMessage = async (msgId) => {
   try {
-    const response = await apiClient.post(`/api/v1/messages/deleteMessage?msgid=${msgId}`);
+    // 1️⃣ Verificar usuario autenticado
+    const currentUser = getCurrentUser();
+    if (!currentUser?.userid) {
+      throw new Error("Usuario no autenticado");
+    }
+
+    // 2️⃣ Determinar base de datos activa
+    const activeDB = isMongoActive() ? "mongo" : "cosmos";
+
+    // 3️⃣ Llamar al backend para eliminar el mensaje
+    const response = await apiClient.post(
+      `/api/v1/messages/deleteMessage?dbType=${activeDB}`,
+      {
+        MSGID: msgId,
+        USERID: currentUser.userid,
+      }
+    );
+
+    // 4️⃣ Parsear y retornar la respuesta
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al eliminar mensaje:", error);
