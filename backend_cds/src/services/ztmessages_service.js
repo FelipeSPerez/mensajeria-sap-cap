@@ -5,6 +5,7 @@ import ChannelUser from "../models/mongodb/ztchannels_users.js";
 import { socketManager } from "../socket/socketManager.js";
 import { getCosmosDB } from "../config/connectToCosmosDB.js";
 import crypto from "crypto";
+
 /**
  * 🟢 Obtener todos los mensajes
  */
@@ -29,7 +30,7 @@ export const getAllMessagesService = async (dbType = "mongo") => {
 
       const { resources: messages } = await container.items
         .query({
-          query: `SELECT * FROM c`
+          query: `SELECT * FROM c`,
         })
         .fetchAll();
 
@@ -69,9 +70,8 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
     // ----------------------------
     // 🔹 Cosmos DB
     // ----------------------------
-    
+
     if (dbType === "cosmos") {
-      
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
 
@@ -84,14 +84,14 @@ export const getMessagesByChannelService = async (channelId, dbType = "mongo") =
             FROM c
             WHERE c.CHANNELID = @channelId
           `,
-          parameters: [{ name: "@channelId", value: channelId }]
+          parameters: [{ name: "@channelId", value: channelId }],
         })
         .fetchAll();
       messages.sort((a, b) => {
         const A = `${a.REGDATE} ${a.REGTIME}`;
         const B = `${b.REGDATE} ${b.REGTIME}`;
         return A.localeCompare(B);
-      }); 
+      });
       return messages;
     }
 
@@ -176,7 +176,7 @@ export const createMessageService = async (data, userID, dbType) => {
         }
       });
 
-      await Promise.all([...relationPromises, ...statusPromises.map(p => p.save())]);
+      await Promise.all([...relationPromises, ...statusPromises.map((p) => p.save())]);
 
       return {
         _id: saved._id.toString(),
@@ -407,27 +407,25 @@ export const getMensajesSistema = async (USERID) => {
     // 🔹 Consultas paralelas: mensajes del usuario en SISTEMA y sus IDs en ZTMESSAGES_USERS
     const [allSistemaMessages, userMessageIds] = await Promise.all([
       Message.find({ CHANNELID: "SISTEMA" }).sort({ REGDATE: 1, REGTIME: 1 }),
-      MessageUser.find({ USERID, ACTIVED: true, DELETED: false }).distinct('MSGID')
+      MessageUser.find({ USERID, ACTIVED: true, DELETED: false }).distinct("MSGID"),
     ]);
 
     // 🔹 Filtrar en memoria los mensajes que pertenecen al usuario
-    const notificaciones = allSistemaMessages.filter(msg =>
-      userMessageIds.includes(msg.MSGID)
-    );
+    const notificaciones = allSistemaMessages.filter((msg) => userMessageIds.includes(msg.MSGID));
 
     if (notificaciones.length > 0) {
       const mensajes_ids = notificaciones.map((m) => m.MSGID);
 
       const notificacionesSinLeer = await MessageStatus.find({
         MSGID: { $in: mensajes_ids },
-        STATUSID: "SENT"
+        STATUSID: "SENT",
       });
       // 🔹 Tercera consulta: obtener mensajes con estado READ
       const mensajesLeidos = await MessageStatus.find({
         MSGID: { $in: mensajes_ids },
         USERID,
-        STATUSID: "READ"
-      }).distinct('MSGID');
+        STATUSID: "READ",
+      }).distinct("MSGID");
 
       // 🔹 Calcular sin leer: total - leídos
       const sinLeer = mensajes_ids.length - mensajesLeidos.length;
@@ -452,64 +450,155 @@ export const getMensajesSistema = async (USERID) => {
   }
 };
 
-export const markMensajesSistemaRead = async (USERID) => {
-  try {
-    // 🔹 Obtener IDs de mensajes del usuario en canal SISTEMA
-    const userMessageIds = await MessageUser.find({
-      USERID,
-      ACTIVED: true,
-      DELETED: false
-    }).distinct('MSGID');
+//====================================================================================
 
-    if (userMessageIds.length > 0) {
-      // 🔹 Filtrar solo mensajes del canal SISTEMA
+/**
+ * Marca los mensajes del canal SISTEMA como leídos para un usuario.
+ * Compatible con MongoDB y Cosmos DB.
+ */
+export const markMensajesSistemaRead = async (USERID, dbType = "mongo") => {
+  try {
+    if (!USERID) throw new Error("Falta USERID");
+
+    const now = new Date();
+    const formattedDate = now.toISOString().split("T")[0];
+    const formattedTime = now.toTimeString().slice(0, 5);
+
+    // =============================
+    // 🔹 MONGO (ORIGINAL)
+    // =============================
+    if (dbType === "mongo") {
+      const userMessageIds = await MessageUser.find({
+        USERID,
+        ACTIVED: true,
+        DELETED: false,
+      }).distinct("MSGID");
+
+      if (!userMessageIds.length) return { success: true, dbType };
+
       const sistemaMessages = await Message.find({
         MSGID: { $in: userMessageIds },
-        CHANNELID: "SISTEMA"
-      }).distinct('MSGID');
+        CHANNELID: "SISTEMA",
+      }).distinct("MSGID");
 
-      if (sistemaMessages.length > 0) {
-        // 🔹 Verificar cuáles ya tienen estado READ
-        const mensajesYaLeidos = await MessageStatus.find({
-          MSGID: { $in: sistemaMessages },
-          USERID,
-          STATUSID: "READ"
-        }).distinct('MSGID');
+      if (!sistemaMessages.length) return { success: true, dbType };
 
-        // 🔹 Crear registros READ solo para los que aún no tienen
-        const mensajesPorMarcar = sistemaMessages.filter(
-          msgId => !mensajesYaLeidos.includes(msgId)
+      const mensajesYaLeidos = await MessageStatus.find({
+        MSGID: { $in: sistemaMessages },
+        USERID,
+        STATUSID: "READ",
+      }).distinct("MSGID");
+
+      const mensajesPorMarcar = sistemaMessages.filter((msgId) => !mensajesYaLeidos.includes(msgId));
+
+      if (mensajesPorMarcar.length > 0) {
+        const statusPromises = mensajesPorMarcar.map((msgId) =>
+          new MessageStatus({
+            MSGID: msgId,
+            USERID,
+            REGUSER: USERID,
+            STATUSID: "READ",
+            REGDATE: formattedDate,
+            REGTIME: formattedTime,
+          }).save()
         );
-
-        if (mensajesPorMarcar.length > 0) {
-          const now = new Date();
-          const formattedDate = now.toISOString().split("T")[0];
-          const formattedTime = now.toTimeString().slice(0, 5);
-
-          const statusPromises = mensajesPorMarcar.map((msgId) =>
-            new MessageStatus({
-              MSGID: msgId,
-              USERID,
-              REGUSER: USERID,
-              STATUSID: "READ",
-              REGDATE: formattedDate,
-              REGTIME: formattedTime,
-            }).save()
-          );
-
-          await Promise.all(statusPromises);
-        }
+        await Promise.all(statusPromises);
       }
+
+      return { success: true, dbType };
     }
 
-    return {
-      success: true,
-    };
+    // =============================
+    // 🔹 COSMOS DB
+    // =============================
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
+
+      const db = cosmos.database;
+      const msgContainer = db.container("ZTMESSAGES");
+      const statusContainer = db.container("ZTMESSAGES_STATUS");
+      const userMsgContainer = db.container("ZTMESSAGES_USERS");
+
+      // 1️⃣ Obtener mensajes del usuario activos
+      const { resources: userMessages } = await userMsgContainer.items
+        .query({
+          query: `
+            SELECT c.MSGID FROM c
+            WHERE c.USERID = @userId
+              AND c.ACTIVED = true
+              AND c.DELETED = false
+          `,
+          parameters: [{ name: "@userId", value: USERID }],
+        })
+        .fetchAll();
+
+      if (!userMessages.length) return { success: true, dbType };
+
+      const userMsgIds = userMessages.map((m) => m.MSGID);
+
+      // 2️⃣ Filtrar los del canal SISTEMA
+      const { resources: sistemaMessages } = await msgContainer.items
+        .query({
+          query: `
+            SELECT c.MSGID FROM c
+            WHERE c.CHANNELID = "SISTEMA"
+              AND ARRAY_CONTAINS(@ids, c.MSGID)
+          `,
+          parameters: [{ name: "@ids", value: userMsgIds }],
+        })
+        .fetchAll();
+
+      if (!sistemaMessages.length) return { success: true, dbType };
+
+      const sistemaMsgIds = sistemaMessages.map((m) => m.MSGID);
+
+      // 3️⃣ Verificar cuáles ya tienen STATUS READ
+      const { resources: leidos } = await statusContainer.items
+        .query({
+          query: `
+            SELECT c.MSGID FROM c
+            WHERE c.USERID = @userId
+              AND c.STATUSID = "READ"
+              AND ARRAY_CONTAINS(@ids, c.MSGID)
+          `,
+          parameters: [
+            { name: "@userId", value: USERID },
+            { name: "@ids", value: sistemaMsgIds },
+          ],
+        })
+        .fetchAll();
+
+      const leidosIds = leidos.map((m) => m.MSGID);
+      const porMarcar = sistemaMsgIds.filter((id) => !leidosIds.includes(id));
+
+      // 4️⃣ Crear nuevos estados READ
+      if (porMarcar.length > 0) {
+        const promises = porMarcar.map((msgId) =>
+          statusContainer.items.create({
+            id: crypto.randomUUID(),
+            MSGID: msgId,
+            USERID,
+            REGUSER: USERID,
+            STATUSID: "READ",
+            REGDATE: formattedDate,
+            REGTIME: formattedTime,
+          })
+        );
+        await Promise.all(promises);
+      }
+
+      return { success: true, dbType };
+    }
+
+    throw new Error(`Tipo de base de datos no soportado: ${dbType}`);
   } catch (error) {
     console.error("❌ Error en markMensajesSistemaRead:", error);
     throw new Error(error.message);
   }
 };
+
+//===============================================================================
 
 export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
   try {

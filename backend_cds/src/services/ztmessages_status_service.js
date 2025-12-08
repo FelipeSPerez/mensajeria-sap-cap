@@ -9,75 +9,162 @@ import { getCosmosDB } from "../config/connectToCosmosDB.js";
  * ✨ NUEVO: Crea un nuevo registro con estado READ en lugar de actualizar el existente
  * ✅ Verifica que no exista ya un registro READ antes de crear uno nuevo
  */
-export const markMessagesReadService = async (readReceipts) => {
+import crypto from "crypto";
+
+export const markMessagesReadService = async (readReceipts, dbType = "mongo") => {
   try {
-    if (!readReceipts || readReceipts.length === 0) return;
+    if (!readReceipts || readReceipts.length === 0)
+      return { success: true, count: 0, message: "Sin mensajes a procesar" };
 
     const now = new Date();
     const formattedDate = now.toISOString().split("T")[0];
     const formattedTime = now.toTimeString().slice(0, 5);
 
-    // 🔹 Para cada mensaje, obtener el REGUSER original
-    const messageIds = readReceipts.map(r => r.MSGID);
-    const messages = await Message.find({
-      $or: [
-        { MSGID: { $in: messageIds } },
-        { _id: { $in: messageIds } }
-      ]
-    }).lean();
-
-    // Crear un mapa MSGID -> REGUSER para facilitar el acceso
-    const msgIdToRegUser = {};
-    messages.forEach(msg => {
-      const id = msg.MSGID || msg._id.toString();
-      msgIdToRegUser[id] = msg.REGUSER;
-    });
-
-    // 🔹 Verificar qué mensajes ya tienen un registro READ para evitar duplicados
-    const existingReadStatuses = await MessageStatus.find({
-      $or: readReceipts.map(r => ({
-        MSGID: r.MSGID,
-        USERID: r.USERID,
-        STATUSID: "READ"
-      }))
-    }).lean();
-
-    // Crear un Set con las combinaciones que ya existen
-    const existingReadKeys = new Set(
-      existingReadStatuses.map(s => `${s.MSGID}-${s.USERID}`)
-    );
-
-    // 🔹 Filtrar solo los mensajes que NO tienen registro READ
-    const receiptsToProcess = readReceipts.filter(receipt =>
-      !existingReadKeys.has(`${receipt.MSGID}-${receipt.USERID}`)
-    );
-
-    if (receiptsToProcess.length === 0) {
-      return { success: true, count: 0, message: "Todos los mensajes ya estaban marcados como leídos" };
+    // ==================================================
+    // 🔍 Detección automática del tipo de DB
+    // ==================================================
+    const firstMsgId = readReceipts[0]?.MSGID;
+    if (dbType === "mongo" && typeof firstMsgId === "string" && firstMsgId.includes("-")) {
+      dbType = "cosmos";
     }
 
-    // 🔹 Crear nuevos registros con estado READ solo para los que no existen
-    const newStatusRecords = receiptsToProcess.map((receipt) => {
-      const regUser = msgIdToRegUser[receipt.MSGID];
+    // ==================================================
+    // 🔹 MONGODB
+    // ==================================================
+    if (dbType === "mongo") {
+      const messageIds = readReceipts.map((r) => r.MSGID);
 
-      return new MessageStatus({
-        MSGID: receipt.MSGID,
-        USERID: receipt.USERID,
-        REGUSER: regUser || 'SYSTEM', // Fallback por seguridad
-        STATUSID: "READ",
-        REGDATE: formattedDate,
-        REGTIME: formattedTime
+      // Buscar mensajes en Mongo (usa MSGID o _id)
+      const messages = await Message.find({
+        $or: [{ MSGID: { $in: messageIds } }, { _id: { $in: messageIds } }],
+      }).lean();
+
+      // Crear mapa MSGID -> REGUSER
+      const msgIdToRegUser = {};
+      messages.forEach((msg) => {
+        const id = msg.MSGID || msg._id.toString();
+        msgIdToRegUser[id] = msg.REGUSER;
       });
-    });
 
-    // 🔹 Guardar todos los nuevos registros en paralelo
-    await Promise.all(newStatusRecords.map(record => record.save()));
+      // Buscar los READ existentes
+      const existingStatuses = await MessageStatus.find({
+        $or: readReceipts.map((r) => ({
+          MSGID: r.MSGID,
+          USERID: r.USERID,
+          STATUSID: "READ",
+        })),
+      }).lean();
 
-    return { success: true, count: receiptsToProcess.length };
+      const existingKeys = new Set(existingStatuses.map((s) => `${s.MSGID}-${s.USERID}`));
 
+      // Filtrar solo los nuevos
+      const toInsert = readReceipts.filter((r) => !existingKeys.has(`${r.MSGID}-${r.USERID}`));
+
+      if (toInsert.length === 0) {
+        return {
+          success: true,
+          count: 0,
+          message: "Todos los mensajes ya estaban marcados como leídos",
+          dbType,
+        };
+      }
+
+      // Insertar nuevos registros
+      const newStatusRecords = toInsert.map((r) => {
+        const regUser = msgIdToRegUser[r.MSGID];
+        return new MessageStatus({
+          MSGID: r.MSGID,
+          USERID: r.USERID,
+          REGUSER: regUser || "SYSTEM",
+          STATUSID: "READ",
+          REGDATE: formattedDate,
+          REGTIME: formattedTime,
+        });
+      });
+
+      await Promise.all(newStatusRecords.map((r) => r.save()));
+
+      return { success: true, count: newStatusRecords.length, dbType };
+    }
+
+    // ==================================================
+    // 🔹 COSMOS DB
+    // ==================================================
+    if (dbType === "cosmos") {
+      const cosmos = getCosmosDB();
+      if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
+
+      const db = cosmos.database;
+      const msgContainer = db.container("ZTMESSAGES");
+      const statusContainer = db.container("ZTMESSAGES_STATUS");
+
+      // Obtener los REGUSER de los mensajes
+      const messageIds = readReceipts.map((r) => r.MSGID);
+      const { resources: messages } = await msgContainer.items
+        .query({
+          query: `
+            SELECT c.MSGID, c.REGUSER
+            FROM c
+            WHERE ARRAY_CONTAINS(@ids, c.MSGID)
+          `,
+          parameters: [{ name: "@ids", value: messageIds }],
+        })
+        .fetchAll();
+
+      const msgIdToRegUser = {};
+      messages.forEach((m) => {
+        msgIdToRegUser[m.MSGID] = m.REGUSER;
+      });
+
+      // Obtener los que ya están READ
+      const { resources: existingStatuses } = await statusContainer.items
+        .query({
+          query: `
+            SELECT c.MSGID, c.USERID
+            FROM c
+            WHERE c.STATUSID = "READ"
+              AND ARRAY_CONTAINS(@ids, c.MSGID)
+          `,
+          parameters: [{ name: "@ids", value: messageIds }],
+        })
+        .fetchAll();
+
+      const existingKeys = new Set(existingStatuses.map((s) => `${s.MSGID}-${s.USERID}`));
+
+      // Filtrar los nuevos
+      const toInsert = readReceipts.filter((r) => !existingKeys.has(`${r.MSGID}-${r.USERID}`));
+
+      if (toInsert.length === 0) {
+        return {
+          success: true,
+          count: 0,
+          message: "Todos los mensajes ya estaban marcados como leídos",
+          dbType,
+        };
+      }
+
+      // Crear en Cosmos
+      const inserts = toInsert.map((r) =>
+        statusContainer.items.create({
+          id: crypto.randomUUID(),
+          MSGID: r.MSGID,
+          USERID: r.USERID,
+          REGUSER: msgIdToRegUser[r.MSGID] || "SYSTEM",
+          STATUSID: "READ",
+          REGDATE: formattedDate,
+          REGTIME: formattedTime,
+        })
+      );
+
+      await Promise.all(inserts);
+
+      return { success: true, count: inserts.length, dbType };
+    }
+
+    throw new Error(`Tipo de base de datos no soportado: ${dbType}`);
   } catch (error) {
     console.error("❌ Error en markMessagesReadService:", error);
-    throw error;
+    throw new Error(error.message);
   }
 };
 
@@ -91,10 +178,10 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
     // ===========================================================
     if (DBTYPE === "mongo") {
       const statuses = await MessageStatus.find({}).lean();
-      return statuses.map(s => ({
+      return statuses.map((s) => ({
         MSGID: s.MSGID,
         USERID: s.USERID,
-        STATUSID: s.STATUSID
+        STATUSID: s.STATUSID,
       }));
     }
 
@@ -110,7 +197,7 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
       // Traer todos los registros
       const { resources: statuses } = await statusContainer.items
         .query({
-          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`
+          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`,
         })
         .fetchAll();
 
@@ -121,7 +208,6 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
     // 🔥 Cualquier otro tipo → devolver vacío
     // ===========================================================
     return [];
-
   } catch (error) {
     console.error("❌ Error en getAllMessageStatusService:", error);
     throw error;
@@ -136,12 +222,14 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
     if (DBTYPE === "mongo") {
       const statuses = await MessageStatus.find({
         MSGID: MSGID,
-        STATUSID: "READ"
-      }).populate({
-        path: "USERID",
-        foreignField: "userid",
-        localField: "USERID",
-      }).lean();
+        STATUSID: "READ",
+      })
+        .populate({
+          path: "USERID",
+          foreignField: "userid",
+          localField: "USERID",
+        })
+        .lean();
       return statuses;
     }
 
@@ -159,7 +247,7 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
       // Traer todos los registros
       const { resources: statuses } = await statusContainer.items
         .query({
-          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`
+          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`,
         })
         .fetchAll();
 
@@ -170,7 +258,6 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
     // 🔥 Cualquier otro tipo → devolver vacío
     // ===========================================================
     return [];
-
   } catch (error) {
     console.error("❌ Error en getAllView:", error);
     throw error;
@@ -190,10 +277,10 @@ export const getUnreadCountByChannelService = async (userId, channelId) => {
     // 1. Obtener todos los mensajes del canal
     const channelMessages = await Message.find({
       CHANNELID: channelId,
-      DELETED: false
+      DELETED: false,
     }).lean();
 
-    const allMessageIds = channelMessages.map(m => m.MSGID || m._id.toString());
+    const allMessageIds = channelMessages.map((m) => m.MSGID || m._id.toString());
 
     if (allMessageIds.length === 0) {
       return 0;
@@ -203,11 +290,11 @@ export const getUnreadCountByChannelService = async (userId, channelId) => {
     const readStatuses = await MessageStatus.find({
       MSGID: { $in: allMessageIds },
       USERID: userId,
-      STATUSID: "READ"
-    }).distinct('MSGID');
+      STATUSID: "READ",
+    }).distinct("MSGID");
 
     // 3. Contar mensajes que NO están en la lista de leídos
-    const unreadCount = allMessageIds.filter(msgId => !readStatuses.includes(msgId)).length;
+    const unreadCount = allMessageIds.filter((msgId) => !readStatuses.includes(msgId)).length;
 
     return unreadCount;
   } catch (error) {

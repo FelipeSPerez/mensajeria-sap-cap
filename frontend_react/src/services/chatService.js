@@ -78,7 +78,6 @@ apiClient.interceptors.response.use(
  */
 export const login = async (email, alias) => {
   try {
-
     const response = await apiClient.post("/api/v1/auth/login", { email, alias });
 
     const data = parseResponse(response.data);
@@ -157,7 +156,6 @@ export const getUserProfilePic = async (userid) => {
       {
         usuario: {
           USERID: userid,
-
         },
       },
       {
@@ -345,7 +343,6 @@ export const updateExternalUser = async (userid, userData) => {
 
 export const getAllChannels = async () => {
   try {
-
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
@@ -373,7 +370,6 @@ export const getAllChannels = async () => {
  */
 export const getChannelsSummary = async () => {
   try {
-
     const currentUser = getCurrentUser();
 
     if (!currentUser || !currentUser.userid) {
@@ -397,29 +393,23 @@ export const createChannel = async (channelData) => {
   try {
     const activeDB = localStorage.getItem("activeDB") || "mongo";
 
-    const response = await apiClient.post(
-      `/api/v1/channels/createChannel?dbType=${activeDB}`,
-      {
-        ZTCHANNEL: {
-          CHANNELNAME: channelData.channelname,
-          DESCRIPTION: channelData.description || "",
-          REGUSER: channelData.creatorId
-        }
-      }
-    ); //done
+    const response = await apiClient.post(`/api/v1/channels/createChannel?dbType=${activeDB}`, {
+      ZTCHANNEL: {
+        CHANNELNAME: channelData.channelname,
+        DESCRIPTION: channelData.description || "",
+        REGUSER: channelData.creatorId,
+      },
+    }); //done
 
     return parseResponse(response.data);
-
   } catch (error) {
     console.error("❌ Error al crear canal:", error);
     throw error;
   }
 };
 
-
 export const getChannelMembers = async (channelId) => {
   try {
-
     const response = await apiClient.post("/api/v1/channel-members/getChannelMembers", {
       CHANNELID: channelId,
       DBTYPE: isMongoActive() ? "mongo" : "cosmos",
@@ -433,13 +423,12 @@ export const getChannelMembers = async (channelId) => {
 
 export const addUserToChannel = async (channelId, userId) => {
   try {
-
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/channel-members/addUserToChannel", {
       CHANNELID: channelId,
       USERID: userId,
       REGUSER: currentUser?.userid || "SYSTEM",
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",  //Done
+      DBTYPE: isMongoActive() ? "mongo" : "cosmos", //Done
     });
     return parseResponse(response.data);
   } catch (error) {
@@ -454,14 +443,11 @@ export const removeUserFromChannel = async (channelId, userId) => {
     const currentUser = getCurrentUser();
 
     // Pasamos dbType por query params
-    const response = await apiClient.post(
-      `/api/v1/channel-members/removeUserFromChannel?dbType=${activeDB}`,
-      {
-        CHANNELID: channelId,
-        USERID: userId,
-        MODUSER: currentUser?.userid || "SYSTEM",
-      }
-    );
+    const response = await apiClient.post(`/api/v1/channel-members/removeUserFromChannel?dbType=${activeDB}`, {
+      CHANNELID: channelId,
+      USERID: userId,
+      MODUSER: currentUser?.userid || "SYSTEM",
+    });
 
     return parseResponse(response.data);
   } catch (error) {
@@ -469,7 +455,6 @@ export const removeUserFromChannel = async (channelId, userId) => {
     throw error;
   }
 };
-
 
 // Editar nombre/descripción del canal
 export const updateChannel = async (channelId, channelData) => {
@@ -504,13 +489,10 @@ export const deleteChannel = async (channelId) => {
     const activeDB = isMongoActive() ? "mongo" : "cosmos";
 
     // Pasamos DBTYPE por query params
-    const response = await apiClient.post(
-      `/api/v1/channels/deleteChannel?dbType=${activeDB}`,
-      {
-        CHANNELID: channelId,
-        USERID: currentUser.userid,
-      }
-    );
+    const response = await apiClient.post(`/api/v1/channels/deleteChannel?dbType=${activeDB}`, {
+      CHANNELID: channelId,
+      USERID: currentUser.userid,
+    });
 
     return parseResponse(response.data);
   } catch (error) {
@@ -519,12 +501,10 @@ export const deleteChannel = async (channelId) => {
   }
 };
 
-
 // ==================== MENSAJES ====================
 
 export const getMessagesByChannel = async (channelId) => {
   try {
-
     const response = await apiClient.post("/api/v1/messages/getMessagesByChannel", {
       CHANNELID: channelId,
       DBTYPE: isMongoActive() ? "mongo" : "cosmos",
@@ -533,7 +513,7 @@ export const getMessagesByChannel = async (channelId) => {
   } catch (error) {
     console.error("❌ Error al obtener mensajes del canal:", error);
     throw error;
-  }  //Done
+  } //Done
 };
 
 export const createMessage = async (channelId, content) => {
@@ -542,16 +522,13 @@ export const createMessage = async (channelId, content) => {
     const currentUser = getCurrentUser();
 
     // Pasamos DBTYPE por query params
-    const response = await apiClient.post(
-      `/api/v1/messages/createMessage?dbType=${activeDB}`,
-      {
-        ZTMESSAGE: {
-          CHANNELID: channelId,
-          LONGCONTENT: content,
-          REGUSER: currentUser?.userid || "SYSTEM",
-        },
-      }
-    );
+    const response = await apiClient.post(`/api/v1/messages/createMessage?dbType=${activeDB}`, {
+      ZTMESSAGE: {
+        CHANNELID: channelId,
+        LONGCONTENT: content,
+        REGUSER: currentUser?.userid || "SYSTEM",
+      },
+    });
 
     return parseResponse(response.data);
   } catch (error) {
@@ -560,19 +537,17 @@ export const createMessage = async (channelId, content) => {
   }
 };
 
-
 export const markMessagesAsRead = async (messageIds) => {
   try {
-
     const currentUser = getCurrentUser();
     const readReceipts = messageIds.map((msgId) => ({
       MSGID: msgId,
       USERID: currentUser?.userid,
     }));
 
-    const response = await apiClient.post("/api/v1/messages/markMessagesRead", {
-      READ_RECEIPTS: readReceipts,
-    });
+    // El backend decidirá si usa Mongo o Cosmos automáticamente
+    const response = await apiClient.post("/api/v1/messages/markMessagesRead", { READ_RECEIPTS: readReceipts });
+
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al marcar mensajes como leídos:", error);
@@ -582,7 +557,6 @@ export const markMessagesAsRead = async (messageIds) => {
 
 export const updateMessage = async (msgId, newContent) => {
   try {
-
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
       throw new Error("Usuario no autenticado");
@@ -592,7 +566,6 @@ export const updateMessage = async (msgId, newContent) => {
       MSGID: msgId,
       LONGCONTENT: newContent,
       USERID: currentUser.userid,
-
     });
     return parseResponse(response.data);
   } catch (error) {
@@ -617,9 +590,7 @@ export const getAllMessages = async () => {
     const activeDB = localStorage.getItem("activeDB") || "mongo";
 
     // Pasamos DBTYPE por query params
-    const response = await apiClient.post(
-      `/api/v1/messages/getAllMessages?DBTYPE=${activeDB}`
-    );
+    const response = await apiClient.post(`/api/v1/messages/getAllMessages?DBTYPE=${activeDB}`);
 
     return parseResponse(response.data);
   } catch (error) {
@@ -628,15 +599,12 @@ export const getAllMessages = async () => {
   }
 };
 
-
 export const getAllMessageStatus = async () => {
   try {
     const activeDB = localStorage.getItem("activeDB") || "mongo";
 
     // Pasamos DBTYPE por query params
-    const response = await apiClient.post(
-      `/api/v1/messages/getAllMessageStatus?DBTYPE=${activeDB}`
-    );
+    const response = await apiClient.post(`/api/v1/messages/getAllMessageStatus?DBTYPE=${activeDB}`);
 
     return parseResponse(response.data);
   } catch (error) {
@@ -650,9 +618,7 @@ export const getAllView = async (MSGID) => {
     const activeDB = localStorage.getItem("activeDB") || "mongo";
 
     // Pasamos DBTYPE por query params
-    const response = await apiClient.post(
-      `/api/v1/messages/getAllView?DBTYPE=${activeDB}&MSGID=${MSGID}`
-    );
+    const response = await apiClient.post(`/api/v1/messages/getAllView?DBTYPE=${activeDB}&MSGID=${MSGID}`);
 
     return parseResponse(response.data);
   } catch (error) {
@@ -661,10 +627,8 @@ export const getAllView = async (MSGID) => {
   }
 };
 
-
 export const getMensajesSistema = async () => {
   try {
-
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/messages/getMensajesSistema", { USERID: currentUser.userid });
     return parseResponse(response.data);
@@ -676,7 +640,6 @@ export const getMensajesSistema = async () => {
 
 export const markMensajesSistemaRead = async () => {
   try {
-
     const currentUser = getCurrentUser();
     const response = await apiClient.post("/api/v1/messages/markMensajesSistemaRead", { USERID: currentUser.userid });
     return parseResponse(response.data);
