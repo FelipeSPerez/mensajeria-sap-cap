@@ -4,7 +4,7 @@ import { getCosmosDB } from "../config/connectToCosmosDB.js";
 /**
  * 🟢 Obtener miembros de un canal
  */
-export const getChannelMembersService = async (channelID, dbType ) => {
+export const getChannelMembersService = async (channelID, dbType) => {
   try {
     if (!channelID) {
       throw new Error("Falta el parámetro CHANNELID");
@@ -17,14 +17,14 @@ export const getChannelMembersService = async (channelID, dbType ) => {
       const members = await ChannelUser.find({
         CHANNELID: channelID,
         ACTIVED: true,
-        DELETED: false
+        DELETED: false,
       });
 
-      return members.map(m => ({
+      return members.map((m) => ({
         CHANNELID: m.CHANNELID,
         USERID: m.USERID,
         REGDATE: m.REGDATE,
-        REGTIME: m.REGTIME
+        REGTIME: m.REGTIME,
       }));
     }
 
@@ -47,16 +47,16 @@ export const getChannelMembersService = async (channelID, dbType ) => {
               AND c.ACTIVED = true
               AND c.DELETED = false
           `,
-          parameters: [{ name: "@channelID", value: channelID }]
+          parameters: [{ name: "@channelID", value: channelID }],
         })
         .fetchAll();
 
       // Retornamos tal cual como en Mongo
-      return members.map(m => ({
+      return members.map((m) => ({
         CHANNELID: m.CHANNELID,
         USERID: m.USERID,
         REGDATE: m.REGDATE,
-        REGTIME: m.REGTIME
+        REGTIME: m.REGTIME,
       }));
     }
 
@@ -110,7 +110,7 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
         USERID: userID,
         REGUSER: regUser,
         REGDATE,
-        REGTIME
+        REGTIME,
       });
 
       await newRelation.save();
@@ -118,7 +118,7 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
     }
 
     // -----------------------
-    // 🔹 COSMOS DB
+    // 🔹 COSMOS DB (CORREGIDO)
     // -----------------------
     if (dbType === "cosmos") {
       const cosmos = getCosmosDB();
@@ -132,8 +132,8 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
           query: `SELECT * FROM c WHERE c.CHANNELID=@channelID AND c.USERID=@userID`,
           parameters: [
             { name: "@channelID", value: channelID },
-            { name: "@userID", value: userID }
-          ]
+            { name: "@userID", value: userID },
+          ],
         })
         .fetchAll();
 
@@ -144,18 +144,18 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
       }
 
       if (exists && exists.DELETED) {
-        // Reactivar relación
+        // ✅ Reactivar relación con UPSERT (en lugar de replace)
         exists.DELETED = false;
         exists.ACTIVED = true;
         exists.MODUSER = regUser;
         exists.MODDATE = REGDATE;
         exists.MODTIME = REGTIME;
 
-        const { resource } = await container.item(exists.id, exists.id).replace(exists);
+        await container.items.upsert(exists);
         return { message: "Usuario reactivado en el canal" };
       }
 
-      // Crear nueva relación
+      // ✅ Crear nueva relación
       const newRelation = {
         id: crypto.randomUUID(), // requerido por Cosmos
         CHANNELID: channelID,
@@ -164,24 +164,23 @@ export const addUserToChannelService = async (channelID, userID, regUser, dbType
         REGDATE,
         REGTIME,
         ACTIVED: true,
-        DELETED: false
+        DELETED: false,
       };
 
-      const { resource } = await container.items.create(newRelation);
+      await container.items.create(newRelation);
       return { message: "Usuario agregado correctamente al canal" };
     }
 
     throw new Error(`Tipo de base de datos no soportado: ${dbType}`);
-
   } catch (error) {
     console.error("❌ Error en addUserToChannelService:", error);
     throw new Error(error.message);
   }
 };
 
-  //Eliminar usuario del canal 
- 
-export const removeUserFromChannelService = async (channelID, userID, modUser, dbType ) => {
+//Eliminar usuario del canal
+
+export const removeUserFromChannelService = async (channelID, userID, modUser, dbType) => {
   try {
     if (!channelID || !userID || !modUser) {
       throw new Error("Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
@@ -226,7 +225,7 @@ export const removeUserFromChannelService = async (channelID, userID, modUser, d
       const { resources: channels } = await channelContainer.items
         .query({
           query: `SELECT * FROM c WHERE c.CHANNELID=@channelID`,
-          parameters: [{ name: "@channelID", value: channelID }]
+          parameters: [{ name: "@channelID", value: channelID }],
         })
         .fetchAll();
 
@@ -246,8 +245,8 @@ export const removeUserFromChannelService = async (channelID, userID, modUser, d
           query: `SELECT * FROM c WHERE c.CHANNELID=@channelID AND c.USERID=@userID`,
           parameters: [
             { name: "@channelID", value: channelID },
-            { name: "@userID", value: userID }
-          ]
+            { name: "@userID", value: userID },
+          ],
         })
         .fetchAll();
 
