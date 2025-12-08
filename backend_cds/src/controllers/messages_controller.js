@@ -74,23 +74,39 @@ export default class MessagesClass extends cds.ApplicationService {
 
      */
     this.on("updateMessage", async (req) => {
-      try {
-        const { MSGID, LONGCONTENT, USERID } = req.data;
-        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+  try {
+    const { MSGID, LONGCONTENT, USERID } = req.data;
 
-        if (!MSGID || !LONGCONTENT || !USERID) {
-          req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
-          return;
-        }
+    // Detectar base de datos desde query (Mongo o Cosmos)
+    const dbType =
+      (req.query?.dbType ||
+        req._?.req?.query?.dbType ||
+        "mongo")
+        .toLowerCase();
 
-        const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID, dbType);
+    // Validación de parámetros
+    if (!MSGID || !LONGCONTENT || !USERID) {
+      req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
+      return;
+    }
 
-        return JSON.stringify(updatedMessage); // Retornamos string o el objeto según prefieras
-      } catch (error) {
-        console.error("❌ Error en controlador updateMessage:", error);
-        req.error(500, error.message || "Error al actualizar mensaje");
-      }
-    });
+    // Llamar al servicio
+    const updatedMessage = await updateMessageService(
+      MSGID,
+      LONGCONTENT,
+      USERID,
+      dbType
+    );
+
+    // Responder
+    return JSON.stringify(updatedMessage);
+
+  } catch (error) {
+    console.error("❌ Error en controlador updateMessage:", error);
+    req.error(500, error.message || "Error al actualizar mensaje");
+  }
+});
+
 
 
     this.on("markMessagesRead", async (req) => {
