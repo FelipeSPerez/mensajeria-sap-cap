@@ -369,35 +369,34 @@ export const ChatProvider = ({ children }) => {
 
   // Función para ACTUALIZAR MENSAJE
   const updateMessage = useCallback(
-    async (msgId, newText) => {
-      if (!newText.trim() || !currentUserId) return;
+  async (msgId, newText) => {
+    if (!newText.trim() || !currentUserId) return;
 
-      try {
-        // Llamar al servicio para actualizar en backend
-        const updatedMsg = await chatService.updateMessage(msgId, newText);
+    try {
+      // 1. Actualizar en backend
+      await chatService.updateMessage(msgId, newText);
 
-        // Actualizar estado local con los datos del backend
-        setMessages((prevMessages) =>
-          prevMessages.map((msg) => {
-            if (msg.MSGID !== msgId) {
-              return msg;
-            }
+      // 2. Actualizar estado local SIN usar la respuesta del backend
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) => {
+          if (msg.MSGID !== msgId) return msg;
 
-            return {
-              ...msg,
-              LONGCONTENT: updatedMsg.LONGCONTENT,
-              MODUSER: updatedMsg.MODUSER,
-              MODDATE: updatedMsg.MODDATE,
-              MODTIME: updatedMsg.MODTIME,
-            };
-          })
-        );
-      } catch (err) {
-        console.error("❌ Error al actualizar mensaje:", err);
-      }
-    },
-    [currentUserId]
-  );
+          return {
+            ...msg,
+            LONGCONTENT: newText,        // ← ← IMPORTANTE
+            MODUSER: currentUserId,
+            MODDATE: new Date().toISOString().split("T")[0],
+            MODTIME: new Date().toTimeString().slice(0, 5),
+          };
+        })
+      );
+    } catch (err) {
+      console.error("❌ Error al actualizar mensaje:", err);
+    }
+  },
+  [currentUserId]
+);
+
 
   // Función para ACTUALIZAR MENSAJE
   const updateMessageSocket = useCallback(

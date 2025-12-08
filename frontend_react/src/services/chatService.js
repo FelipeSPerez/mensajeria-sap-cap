@@ -555,19 +555,31 @@ export const markMessagesAsRead = async (messageIds) => {
   }
 };
 
+// Actualizar mensaje (Mongo + Cosmos)
 export const updateMessage = async (msgId, newContent) => {
   try {
+    //  Verificar usuario autenticado
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
       throw new Error("Usuario no autenticado");
     }
 
-    const response = await apiClient.post("/api/v1/messages/updateMessage", {
-      MSGID: msgId,
-      LONGCONTENT: newContent,
-      USERID: currentUser.userid,
-    });
+    //  Determinar base de datos activa
+    const activeDB = isMongoActive() ? "mongo" : "cosmos";
+
+    //  Llamar al backend para ACTUALIZAR el mensaje
+    const response = await apiClient.post(
+      `/api/v1/messages/updateMessage?dbType=${activeDB}`,
+      {
+        MSGID: msgId,
+        LONGCONTENT: newContent,
+        USERID: currentUser.userid,
+      }
+    );
+
+    // Parsear y retornar la respuesta
     return parseResponse(response.data);
+
   } catch (error) {
     console.error("❌ Error al actualizar mensaje:", error);
     throw error;
@@ -577,16 +589,16 @@ export const updateMessage = async (msgId, newContent) => {
 // Eliminar mensaje
 export const deleteMessage = async (msgId) => {
   try {
-    // 1️⃣ Verificar usuario autenticado
+    // Verificar usuario autenticado
     const currentUser = getCurrentUser();
     if (!currentUser?.userid) {
       throw new Error("Usuario no autenticado");
     }
 
-    // 2️⃣ Determinar base de datos activa
+    //  Determinar base de datos activa
     const activeDB = isMongoActive() ? "mongo" : "cosmos";
 
-    // 3️⃣ Llamar al backend para eliminar el mensaje
+    //  Llamar al backend para eliminar el mensaje
     const response = await apiClient.post(
       `/api/v1/messages/deleteMessage?dbType=${activeDB}`,
       {
@@ -595,7 +607,7 @@ export const deleteMessage = async (msgId) => {
       }
     );
 
-    // 4️⃣ Parsear y retornar la respuesta
+    //  Parsear y retornar la respuesta
     return parseResponse(response.data);
   } catch (error) {
     console.error("❌ Error al eliminar mensaje:", error);

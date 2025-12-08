@@ -283,75 +283,78 @@ export const createMessageService = async (data, userID, dbType) => {
 /**
  * Actualizar un mensaje (Edición)
  */
-export const updateMessageService = async (msgId, newContent, userId, dbType) => {
+export const updateMessageService = async (MSGID, LONGCONTENT, USERID, dbType) => {
   try {
-    if (!msgId || !newContent || !userId) {
-      throw new Error("Faltan parámetros obligatorios: MSGID, LONGCONTENT o USERID");
-    }
+    if (!MSGID) throw new Error("MSGID es obligatorio");
+    if (!LONGCONTENT) throw new Error("LONGCONTENT es obligatorio");
+    if (!USERID) throw new Error("USERID es obligatorio");
 
+    const now = new Date();
+    const formattedDate = now.toISOString().split("T")[0];
+    const formattedTime = now.toTimeString().slice(0, 5);
+
+    // ------------------------
+    // 🔹 MONGO
+    // ------------------------
     if (dbType === "mongo") {
-      // 🔹 MongoDB (original)
-      const message = await Message.findOne({ MSGID: msgId });
+      const message = await Message.findOne({ MSGID });
       if (!message) throw new Error("Mensaje no encontrado");
 
-      if (message.REGUSER !== userId) {
-        throw new Error("No tienes permiso para editar este mensaje");
+      if (message.REGUSER !== USERID) {
+        throw new Error("⛔ Permiso denegado: Solo el autor del mensaje puede editarlo.");
       }
 
-      const now = new Date();
-      const formattedDate = now.toISOString().split("T")[0];
-      const formattedTime = now.toTimeString().slice(0, 5);
-
-      message.LONGCONTENT = newContent;
-      message.MODUSER = userId;
+      message.LONGCONTENT = LONGCONTENT;
+      message.MODUSER = USERID;
       message.MODDATE = formattedDate;
       message.MODTIME = formattedTime;
 
       await message.save();
-      return message;
+
+      return `Mensaje ${MSGID} actualizado correctamente`;
     }
 
+    // ------------------------
+    // 🔹 COSMOS
+    // ------------------------
     if (dbType === "cosmos") {
-      // 🔹 Cosmos DB
       const cosmos = getCosmosDB();
-      if (!cosmos) throw new Error("CosmosDB no está conectado");
+      if (!cosmos) throw new Error("CosmosDB no está inicializado");
 
       const container = cosmos.database.container("ZTMESSAGES");
 
-      // Buscar mensaje por MSGID
-      const { resources } = await container.items
+      const { resources: messages } = await container.items
         .query({
-          query: `SELECT * FROM c WHERE c.MSGID=@msgId`,
-          parameters: [{ name: "@msgId", value: msgId }],
+          query: "SELECT * FROM c WHERE c.MSGID=@id",
+          parameters: [{ name: "@id", value: MSGID }],
         })
         .fetchAll();
 
-      if (!resources || resources.length === 0) throw new Error("Mensaje no encontrado");
+      if (!messages || messages.length === 0) throw new Error("Mensaje no encontrado");
 
-      const message = resources[0];
+      const message = messages[0];
 
-      if (message.REGUSER !== userId) {
-        throw new Error("No tienes permiso para editar este mensaje");
+      if (message.REGUSER !== USERID) {
+        throw new Error("⛔ Permiso denegado: Solo el autor del mensaje puede editarlo.");
       }
 
-      const now = new Date();
-      message.LONGCONTENT = newContent;
-      message.MODUSER = userId;
-      message.MODDATE = now.toISOString().split("T")[0];
-      message.MODTIME = now.toTimeString().slice(0, 5);
+      message.LONGCONTENT = LONGCONTENT;
+      message.MODUSER = USERID;
+      message.MODDATE = formattedDate;
+      message.MODTIME = formattedTime;
 
-      // Actualizar documento en Cosmos
-      const { resource: updatedMessage } = await container.item(message.id, message.id).replace(message);
+      await container.items.upsert(message);
 
-      return updatedMessage;
+      return `Mensaje ${MSGID} actualizado correctamente (Cosmos)`;
     }
 
     throw new Error(`DBTYPE no soportado: ${dbType}`);
   } catch (error) {
     console.error("❌ Error en updateMessageService:", error);
-    throw new Error(error.message || "Error al actualizar mensaje");
+    throw error;
   }
 };
+
 
 // services/deleteMessageService.js
 
