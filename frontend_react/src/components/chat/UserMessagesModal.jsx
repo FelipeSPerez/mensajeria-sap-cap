@@ -52,14 +52,28 @@ const UserMessagesModal = ({ open, onClose }) => {
           const user = userMap.get(msg.REGUSER);
           const channel = channelMap.get(msg.CHANNELID);
           return {
-            msgId: msg.MSGID || msg._id || `${msg.CHANNELID}-${msg.REGDATE}-${msg.REGTIME}`,
+            msgId:
+              msg.MSGID ||
+              msg._id ||
+              `${msg.CHANNELID}-${msg.REGDATE}-${msg.REGTIME}`,
             reguser: msg.REGUSER,
-            userDisplay: user ? (user.USERNAME || user.ALIAS || msg.REGUSER) : msg.REGUSER,
-            channelName: channel ? (channel.CHANNELNAME || channel.channelname || msg.CHANNELID) : msg.CHANNELID,
+            userDisplay: user
+              ? user.USERNAME || user.ALIAS || msg.REGUSER
+              : msg.REGUSER,
+            channelName: channel
+              ? channel.CHANNELNAME || channel.channelname || msg.CHANNELID
+              : msg.CHANNELID,
             message: msg.LONGCONTENT || msg.MESSAGE || "",
             date: msg.REGDATE || "",
             time: msg.REGTIME || "",
           };
+        });
+
+        // 🔽 ORDENAR DEL MÁS RECIENTE AL MÁS ANTIGUO
+        enriched.sort((a, b) => {
+          const dateA = new Date(`${a.date}T${a.time || "00:00"}`);
+          const dateB = new Date(`${b.date}T${b.time || "00:00"}`);
+          return dateB - dateA; // más reciente primero
         });
 
         if (mounted) {
@@ -247,7 +261,8 @@ const UserMessagesModal = ({ open, onClose }) => {
             </Button>
 
             <div style={styles.smallMuted}>
-              Página <strong style={{ color: "white" }}>{page}</strong> de <strong style={{ color: "white" }}>{totalPages}</strong>
+              Página <strong style={{ color: "white" }}>{page}</strong> de{" "}
+              <strong style={{ color: "white" }}>{totalPages}</strong>
             </div>
 
             <Button
