@@ -355,7 +355,6 @@ export const updateMessageService = async (MSGID, LONGCONTENT, USERID, dbType) =
   }
 };
 
-
 // services/deleteMessageService.js
 
 export const deleteMessageService = async (MSGID, USERID, dbType) => {
@@ -428,7 +427,6 @@ export const deleteMessageService = async (MSGID, USERID, dbType) => {
     throw error;
   }
 };
-
 
 export const getMensajesSistema = async (USERID) => {
   try {
@@ -628,7 +626,7 @@ export const markMensajesSistemaRead = async (USERID, dbType = "mongo") => {
 
 //===============================================================================
 
-export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
+export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK) => {
   try {
     const now = new Date();
     const formattedDate = now.toISOString().split("T")[0];
@@ -642,6 +640,7 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
         REGUSER: "SISTEMA",
         REGDATE: formattedDate,
         REGTIME: formattedTime,
+        LINK: LINK,
       });
 
       const saved = await newMessage.save();
@@ -695,6 +694,7 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
         msgId: savedMessage._id,
         time: formattedTime,
         date: formattedDate,
+        LINK: LINK,
       });
     }
 
@@ -721,6 +721,7 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT) => {
               msgId: savedMessage._id,
               time: formattedTime,
               date: formattedDate,
+              LINK: LINK,
             },
             "message"
           );

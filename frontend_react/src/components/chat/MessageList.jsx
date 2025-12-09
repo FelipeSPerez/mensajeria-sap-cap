@@ -57,6 +57,8 @@ export function MessageList({ selectedChannelId }) {
     }
   };
 
+  const [openLink, setOpenLink] = useState();
+
   return (
     <>
       {" "}
@@ -74,6 +76,7 @@ export function MessageList({ selectedChannelId }) {
         onSelectDetails={handleSelectDetails}
         onSelectEdit={handleSelectEdit}
         onSelectDelete={handleSelectDelete}
+        openLink={openLink}
       />
       {/* Tu lista de mensajes (con una prop nueva) */}
       <div ref={listContainerRef} className="flex-1 p-4 space-y-4 overflow-y-auto">
@@ -98,6 +101,7 @@ export function MessageList({ selectedChannelId }) {
             }}
             // --- 6. NUEVA PROP para el menú ---
             onOpenMenu={handleOpenMenu}
+            setOpenLink={setOpenLink}
           />
         ))}
       </div>

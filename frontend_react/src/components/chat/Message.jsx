@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Button, Input, Avatar } from '@ui5/webcomponents-react';
-import { getUserProfilePic } from '../../services/chatService';
+import React, { useState, useEffect } from "react";
+import { Button, Input, Avatar } from "@ui5/webcomponents-react";
+import { getCurrentUser, getUserProfilePic } from "../../services/chatService";
 
 // (Asegúrate de tener los Assets de íconos en main.jsx)
 // O importa los que necesitas aquí:
-import '@ui5/webcomponents-icons/dist/edit.js';
-import '@ui5/webcomponents-icons/dist/overflow.js';
+import "@ui5/webcomponents-icons/dist/edit.js";
+import "@ui5/webcomponents-icons/dist/overflow.js";
 /*
  * Props que recibe (¡Actualizado!):
  * - msgId, longcontent, senderName, regtime, isMine, replyTo
@@ -14,33 +14,23 @@ import '@ui5/webcomponents-icons/dist/overflow.js';
  * - onCancelEdit: (fn) Para cancelar
  * - onSaveEdit: (fn) Para guardar
  */
-export function Message({ 
+export function Message({
   msg, // Objeto de mensaje completo
   isEditing,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
-  onOpenMenu // Nueva función
+  onOpenMenu, // Nueva función
+  setOpenLink,
 }) {
-
-  const { 
-    MSGID,
-    REGUSER,
-    LONGCONTENT, 
-    REGTIME,
-    REGDATE, 
-    senderName, 
-    modifierName,
-    isMine, 
-    replyTo 
-  } = msg;
+  const { MSGID, REGUSER, LONGCONTENT, REGTIME, REGDATE, senderName, modifierName, isMine, replyTo, LINK } = msg;
   const [editText, setEditText] = useState(LONGCONTENT);
   const [profilePicUrl, setProfilePicUrl] = useState(null);
 
   // Cargar foto de perfil del remitente
   useEffect(() => {
     if (REGUSER) {
-      getUserProfilePic(REGUSER).then(url => {
+      getUserProfilePic(REGUSER).then((url) => {
         setProfilePicUrl(url);
       });
     }
@@ -53,52 +43,43 @@ export function Message({
   }, [isEditing, LONGCONTENT]);
 
   // --- Lógica de Estilos (sin cambios) ---
-  const containerAlignment = isMine ? 'justify-end' : 'justify-start';
-  const bubbleColor = isMine ? 'bg-blue-600' : 'bg-gray-700';
-  const timeAlignment = isMine ? 'text-right' : 'text-left';
-  const bubbleRadius = replyTo ? 'rounded-b-xl' : 'rounded-xl';
+  const containerAlignment = isMine ? "justify-end" : "justify-start";
+  const bubbleColor = isMine ? "bg-blue-600" : "bg-gray-700";
+  const timeAlignment = isMine ? "text-right" : "text-left";
+  const bubbleRadius = replyTo ? "rounded-b-xl" : "rounded-xl";
 
-  //Varaibles de estado para borrado 
+  //Varaibles de estado para borrado
   const isDeleted = msg.DELETED === true;
-  const deletedBubbleColor = 'bg-gray-800 opacity-60';
-  const deletedTextStyle = 'italic text-gray-400';
+  const deletedBubbleColor = "bg-gray-800 opacity-60";
+  const deletedTextStyle = "italic text-gray-400";
 
   // --- Funciones para Guardar/Cancelar con el teclado ---
   const handleKeyDown = (e) => {
     // Guardar con Enter
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       onSaveEdit(editText);
     }
     // Cancelar con Escape
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onCancelEdit();
     }
   };
 
   return (
     <div className={`group flex w-full my-2 px-4 gap-2 ${containerAlignment}`}>
-      
       {/* Avatar del remitente (solo para mensajes de otros) */}
       {!isMine && (
         <div className="shrink-0">
-          <Avatar 
-            size="XS" 
-            icon={profilePicUrl ? undefined : "person-placeholder"}
-          >
-            {profilePicUrl && (
-              <img src={profilePicUrl} alt={senderName} />
-            )}
+          <Avatar size="XS" icon={profilePicUrl ? undefined : "person-placeholder"}>
+            {profilePicUrl && <img src={profilePicUrl} alt={senderName} />}
           </Avatar>
         </div>
       )}
 
       <div className="flex flex-col max-w-xs md:max-w-md">
-        
         {/* Nombre del remitente (sin cambios) */}
-        {!isMine && (
-          <span className="text-xs text-gray-400 mb-1 ml-2">{senderName}</span>
-        )}
+        {!isMine && <span className="text-xs text-gray-400 mb-1 ml-2">{senderName}</span>}
 
         {/* Bloque de Respuesta (sin cambios) */}
         {replyTo && (
@@ -110,7 +91,6 @@ export function Message({
 
         {/* --- Burbuja de Mensaje Principal (¡AQUÍ ESTÁ EL CAMBIO!) --- */}
         <div className={`p-3 text-white ${isDeleted ? deletedBubbleColor : bubbleColor} ${bubbleRadius}`}>
-          
           {isEditing ? (
             /* --- MODO EDICIÓN --- */
             <div className="space-y-2">
@@ -118,26 +98,25 @@ export function Message({
                 value={editText}
                 onInput={(e) => setEditText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                style={{ width: '100%' }} // Input de UI5 necesita ancho
+                style={{ width: "100%" }} // Input de UI5 necesita ancho
               />
               <div className="flex justify-end space-x-2">
-                <Button onClick={onCancelEdit} className="text-white">Cancelar</Button>
+                <Button onClick={onCancelEdit} className="text-white">
+                  Cancelar
+                </Button>
                 <Button design="Emphasized" onClick={() => onSaveEdit(editText)}>
                   Guardar
                 </Button>
               </div>
             </div>
-
           ) : (
-            
             /* --- MODO VISTA (NORMAL) --- */
             <div className="flex items-start justify-between space-x-2">
               {/* El texto del mensaje */}
-              <p className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>
+              <p className="text-sm" style={{ whiteSpace: "pre-wrap" }}>
                 {LONGCONTENT}
               </p>
             </div>
-            
           )}
         </div>
 
@@ -149,11 +128,14 @@ export function Message({
       {/* --- 3. NUEVO BOTÓN DE 3 PUNTOS --- */}
       {/* Se muestra en 'hover', y solo si NO estamos editando */}
       {!isEditing && (
-        <Button 
-          icon="overflow" 
+        <Button
+          icon="overflow"
           design="Transparent"
           // Pasa el 'event.target' (el botón) y el 'msg' al orquestador
-          onClick={(e) => onOpenMenu(e.currentTarget, msg)} 
+          onClick={(e) => {
+            onOpenMenu(e.currentTarget, msg);
+            setOpenLink(LINK);
+          }}
           className="text-white invisible group-hover:visible m-2"
         />
       )}

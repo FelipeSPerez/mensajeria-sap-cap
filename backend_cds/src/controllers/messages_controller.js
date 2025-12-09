@@ -250,9 +250,9 @@ export default class MessagesClass extends cds.ApplicationService {
     });
 
     this.on("sendNotificacionSistema", async (req) => {
-      const { RECEIPTS, CHANNELS, CONTENT } = req.data;
+      const { RECEIPTS, CHANNELS, CONTENT, LINK } = req.data;
 
-      console.log("RECEIPTS", RECEIPTS, "CHANNELS", CHANNELS, "CONTENT", CONTENT);
+      console.log("RECEIPTS", RECEIPTS, "CHANNELS", CHANNELS, "CONTENT", CONTENT, "LINK", LINK);
 
       if (!CONTENT) {
         req.error(400, "Faltan parámetros: CONTENT (requerido)");
@@ -264,7 +264,12 @@ export default class MessagesClass extends cds.ApplicationService {
         return;
       }
 
-      const resultado = await sendNotificacionSistema(RECEIPTS, CHANNELS, CONTENT);
+      if (!LINK) {
+        req.error(400, "Faltan parámetros: LINK (requerido)");
+        return;
+      }
+
+      const resultado = await sendNotificacionSistema(RECEIPTS, CHANNELS, CONTENT, LINK);
       return JSON.stringify({ resultado });
     });
 
