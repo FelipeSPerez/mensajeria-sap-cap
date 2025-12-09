@@ -25,7 +25,8 @@ export default class ExternalUsersClass extends cds.ApplicationService {
           PHONENUMBER: user.PHONENUMBER,
           ALIAS: user.ALIAS,
           CEDIID: user.CEDIID,
-          COMPANYID: user.COMPANYID
+          COMPANYID: user.COMPANYID,
+          roleid: user.ROLES?.[0]?.ROLEID || null, // Extraer ROLEID del primer rol
         }));
         
         return JSON.stringify(simplifiedUsers);

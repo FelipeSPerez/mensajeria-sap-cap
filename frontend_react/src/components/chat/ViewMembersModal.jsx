@@ -22,13 +22,28 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
   // 1. Obtener datos y funciones del contexto
   const { users, currentUserId, channelsForSidebar, leaveChannel, addMember } = useChat();
   
-  // 2. Identificar al Creador (Admin)
+  // 2. Identificar al Creador (para UI) y verificar si el usuario actual es Admin
   const currentChannel = channelsForSidebar.find(c => c.id === channelId);
-  
-  // Aseguramos que existan antes de usarlos
   const creatorId = currentChannel?.creatorId;
-  const isCreator = currentUserId === creatorId; 
   const channelName = currentChannel ? currentChannel.channelname : 'Cargando...';
+  
+  // Helper para extraer rol del ROLEID (formato: "ROL.MODULO")
+  const getUserRole = (userId) => {
+    const user = users.find(u => u.USERID === userId);
+    if (!user || !user.roleid) {
+      console.log(`⚠️ Usuario ${userId} no tiene roleid:`, user);
+      return null;
+    }
+    const parts = user.roleid.split('.');
+    const rol = parts[0] || null;
+    console.log(`✅ Usuario ${userId} tiene rol: ${rol} (roleid: ${user.roleid})`);
+    return rol; // Retorna solo el ROL (jefe, usuario, etc.)
+  };
+  
+  // Verificar si el usuario actual tiene rol ADMIN
+  const currentUserRole = getUserRole(currentUserId);
+  const isAdmin = currentUserRole === 'jefe';
+  const isCreator = currentUserId === creatorId;
 
   // --- ESTADOS ---
   const [searchTerm, setSearchTerm] = useState('');
@@ -127,7 +142,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
 
   // 1. Selección para Eliminar (Solo Admin)
   const handleMemberClick = (e) => {
-    if (!isCreator) return;
+    if (!isAdmin) return; // Solo usuarios con rol ADMIN pueden seleccionar
     const clickedItem = e.detail.item;
     const userId = clickedItem.dataset.id; 
     if (userId === currentUserId) return;
@@ -214,7 +229,10 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
 
   // Helper visual
   const getStatusText = (memberId, alias) => {
-    if (memberId === creatorId) return "👑 Administrador";
+    const memberRole = getUserRole(memberId);
+    if (memberRole === 'jefe' && memberId === creatorId) return "👑📌 Administrador y Creador"
+    if (memberRole === 'jefe') return "👑 Administrador";
+    if (memberId === creatorId) return "📌 Creador";
     if (memberId === currentUserId) return "(Tú)";
     return `@${alias}`;
   };
@@ -243,7 +261,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
           design="Footer"
           startContent={
             // Botón Eliminar (Solo Admin + Tab Miembros + Selección)
-            (activeTab === 'miembros' && isCreator && selectedToKick.length > 0) ? (
+            (activeTab === 'miembros' && isAdmin && selectedToKick.length > 0) ? (
                 <Button 
                     icon="delete" 
                     design="Negative" 
