@@ -19,17 +19,19 @@ const NotificationBell = () => {
   // Conectar con ChatContext para obtener resumen de canales
   const { channelsForSidebar, selectChannel } = useChat();
 
-  // Generar lista de notificaciones a partir del resumen de canales
+  // 🔹 Generar lista de notificaciones solo si hay mensajes no leídos
   const notifications = useMemo(() => {
-    const all = (channelsForSidebar || []).map((c) => ({
-      id: c.id,
-      title: c.channelname,
-      message: c.lastMessage || "",
-      time: c.timestamp || "",
-      unreadCount: c.unreadCount || 0,
-      type: c.id && c.id.startsWith("system_") ? "system" : "message",
-      channelId: c.id,
-    }));
+    const all = (channelsForSidebar || [])
+      .filter((c) => c.unreadCount > 0) // ✅ Solo canales con mensajes nuevos
+      .map((c) => ({
+        id: c.id,
+        title: c.channelname,
+        message: c.lastMessage || "",
+        time: c.timestamp || "",
+        unreadCount: c.unreadCount || 0,
+        type: c.id && c.id.startsWith("system_") ? "system" : "message",
+        channelId: c.id,
+      }));
 
     return {
       all,
@@ -37,8 +39,6 @@ const NotificationBell = () => {
       message: all.filter((n) => n.type === "message"),
     };
   }, [channelsForSidebar]);
-
-//  const unreadTotal = useMemo(() => notifications.all.reduce((s, n) => s + (n.unreadCount || 0), 0), [notifications]);
 
   // 🔹 Configurar el listener del botón
   useEffect(() => {
@@ -103,40 +103,44 @@ const NotificationBell = () => {
         <ui5-button design="Transparent">
           <ui5-icon name="bell"></ui5-icon>
         </ui5-button>
-        <div
-          style={{
-            position: "absolute",
-            top: "-6px",
-            right: "-6px",
-            backgroundColor: "#dc2626",
-            color: "white",
-            borderRadius: "50%",
-            width: "20px",
-            height: "20px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "10px",
-            fontWeight: "bold",
-            pointerEvents: "none",
-          }}
-        >
-          {notifications.all.length}
-        </div>
+
+        {/* ✅ Muestra el contador solo si hay notificaciones */}
+        {notifications.all.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              top: "-6px",
+              right: "-6px",
+              backgroundColor: "#dc2626",
+              color: "white",
+              borderRadius: "50%",
+              width: "20px",
+              height: "20px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "10px",
+              fontWeight: "bold",
+              pointerEvents: "none",
+            }}
+          >
+            {notifications.all.length}
+          </div>
+        )}
       </div>
 
       {/* 🧾 Panel de notificaciones */}
       {open &&
         createPortal(
           <div
-              ref={panelRef}
+            ref={panelRef}
             style={{
               position: "fixed",
               top: `${position.top}px`,
               right: `${position.right}px`,
               width: "420px",
-                    backgroundColor: "white",
-                    border: "1px solid #e5e7eb",
+              backgroundColor: "white",
+              border: "1px solid #e5e7eb",
               borderRadius: "12px",
               boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
               zIndex: 9999,
@@ -153,89 +157,123 @@ const NotificationBell = () => {
             >
               <ui5-tab data-key="all" text="Todas">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                  <ui5-list>
-                    {[...notifications.all].reverse().map((n) => (
-                      <ui5-li
-                        key={n.id}
-                        description={n.time}
-                        additional-text={n.message}
-                        style={{
-                          padding: "14px 16px",
-                          borderBottom: "1px solid #f3f4f6",
-                        }}
-                        onClick={async () => {
-                          // Al hacer click en la notificación, seleccionamos el canal
-                          if (n.channelId) {
-                            setOpen(false);
-                            await selectChannel(n.channelId);
-                            // Intentar marcar mensajes como leídos en backend
-                            try {
-                              const msgs = await chatService.getMessagesByChannel(n.channelId);
-                              const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
-                              if (ids.length > 0) await chatService.markMessagesAsRead(ids);
-                            } catch (err) {
-                              console.error('Error marcando mensajes leídos:', err);
+                  {notifications.all.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "24px",
+                        textAlign: "center",
+                        color: "#6b7280",
+                      }}
+                    >
+                      No hay mensajes nuevos.
+                    </div>
+                  ) : (
+                    <ui5-list>
+                      {[...notifications.all].reverse().map((n) => (
+                        <ui5-li
+                          key={n.id}
+                          description={n.time}
+                          additional-text={n.message}
+                          style={{
+                            padding: "14px 16px",
+                            borderBottom: "1px solid #f3f4f6",
+                          }}
+                          onClick={async () => {
+                            if (n.channelId) {
+                              setOpen(false);
+                              await selectChannel(n.channelId);
+                              try {
+                                const msgs = await chatService.getMessagesByChannel(n.channelId);
+                                const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
+                                if (ids.length > 0) await chatService.markMessagesAsRead(ids);
+                              } catch (err) {
+                                console.error("Error marcando mensajes leídos:", err);
+                              }
                             }
-                          }
-                        }}
-                      >
-                        {n.title}
-                      </ui5-li>
-                    ))}
-                  </ui5-list>
+                          }}
+                        >
+                          {n.title}
+                        </ui5-li>
+                      ))}
+                    </ui5-list>
+                  )}
                 </div>
               </ui5-tab>
 
               <ui5-tab data-key="system" text="Sistema">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                  <ui5-list>
-                    {[...notifications.system].reverse().map((n) => (
-                      <ui5-li
-                        key={n.id}
-                        description={n.time}
-                        additional-text={n.message}
-                        style={{
-                          padding: "14px 16px",
-                          borderBottom: "1px solid #f3f4f6",
-                        }}
-                      >
-                        {n.title}
-                      </ui5-li>
-                    ))}
-                  </ui5-list>
+                  {notifications.system.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "24px",
+                        textAlign: "center",
+                        color: "#6b7280",
+                      }}
+                    >
+                      No hay mensajes nuevos del sistema.
+                    </div>
+                  ) : (
+                    <ui5-list>
+                      {[...notifications.system].reverse().map((n) => (
+                        <ui5-li
+                          key={n.id}
+                          description={n.time}
+                          additional-text={n.message}
+                          style={{
+                            padding: "14px 16px",
+                            borderBottom: "1px solid #f3f4f6",
+                          }}
+                        >
+                          {n.title}
+                        </ui5-li>
+                      ))}
+                    </ui5-list>
+                  )}
                 </div>
               </ui5-tab>
 
               <ui5-tab data-key="message" text="Mensajes">
                 <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                  <ui5-list>
-                    {[...notifications.message].reverse().map((n) => (
-                      <ui5-li
-                        key={n.id}
-                        description={n.time}
-                        additional-text={n.message}
-                        style={{
-                          padding: "14px 16px",
-                          borderBottom: "1px solid #f3f4f6",
-                        }}
-                        onClick={async () => {
-                          if (n.channelId) {
-                            setOpen(false);
-                            await selectChannel(n.channelId);
-                            try {
-                              const msgs = await chatService.getMessagesByChannel(n.channelId);
-                              const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
-                              if (ids.length > 0) await chatService.markMessagesAsRead(ids);
-                            } catch (err) {
-                              console.error('Error marcando mensajes leídos:', err);
+                  {notifications.message.length === 0 ? (
+                    <div
+                      style={{
+                        padding: "24px",
+                        textAlign: "center",
+                        color: "#6b7280",
+                      }}
+                    >
+                      No hay mensajes nuevos.
+                    </div>
+                  ) : (
+                    <ui5-list>
+                      {[...notifications.message].reverse().map((n) => (
+                        <ui5-li
+                          key={n.id}
+                          description={n.time}
+                          additional-text={n.message}
+                          style={{
+                            padding: "14px 16px",
+                            borderBottom: "1px solid #f3f4f6",
+                          }}
+                          onClick={async () => {
+                            if (n.channelId) {
+                              setOpen(false);
+                              await selectChannel(n.channelId);
+                              try {
+                                const msgs = await chatService.getMessagesByChannel(n.channelId);
+                                const ids = (msgs || []).map((m) => m.MSGID).filter(Boolean);
+                                if (ids.length > 0) await chatService.markMessagesAsRead(ids);
+                              } catch (err) {
+                                console.error("Error marcando mensajes leídos:", err);
+                              }
                             }
-                          }
-                        }}
-                      >
-                        {n.title}
-                      </ui5-li>
-                    ))}
-                  </ui5-list>
+                          }}
+                        >
+                          {n.title}
+                        </ui5-li>
+                      ))}
+                    </ui5-list>
+                  )}
                 </div>
               </ui5-tab>
             </ui5-tabcontainer>
