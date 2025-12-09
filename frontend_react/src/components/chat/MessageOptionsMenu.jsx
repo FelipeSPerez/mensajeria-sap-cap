@@ -21,6 +21,7 @@ export function MessageOptionsMenu({
   onSelectDetails,
   onSelectEdit,
   onSelectDelete,
+  openLink,
 }) {
   // 3. Esta función ahora llama a la prop correspondiente
   const handleActionSelect = (action) => {
