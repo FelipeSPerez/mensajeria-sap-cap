@@ -17,7 +17,15 @@ import { getCurrentUser, enrichCurrentUserData } from "../../services/chatServic
 import { ChannelItem } from "../chat/ChannelItem";
 
 // 2. Acepta 'selectChannel' y 'selectedChannelId' de App.jsx
-const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChannel, selectedChannelId }) => {
+const Sidebar = ({
+  children,
+  searchValue,
+  onSearchChange,
+  onAddClick,
+  selectChannel,
+  selectedChannelId,
+  notificacionesSinLeer,
+}) => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
@@ -97,7 +105,7 @@ const Sidebar = ({ children, searchValue, onSearchChange, onAddClick, selectChan
             channelname={"SISTEMA"}
             lastMessage={""}
             timestamp={"21/12/2024"}
-            unreadCount={1}
+            unreadCount={notificacionesSinLeer}
             avatarInitials={"ST"}
             isActive={"SISTEMA" === selectedChannelId}
             onClick={() => selectChannel("SISTEMA")}
