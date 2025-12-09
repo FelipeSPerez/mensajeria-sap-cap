@@ -224,11 +224,11 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
         MSGID: MSGID,
         STATUSID: "READ",
       })
-        .populate({
-          path: "USERID",
-          foreignField: "userid",
-          localField: "USERID",
-        })
+        // .populate({
+        //   path: "USERID",
+        //   foreignField: "userid",
+        //   localField: "USERID",
+        // })
         .lean();
       return statuses;
     }
@@ -238,8 +238,6 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
     // ===========================================================
     if (DBTYPE === "cosmos") {
       console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
-
-      return [];
 
       const cosmos = getCosmosDB();
       const statusContainer = cosmos.container("ZTMESSAGES_STATUS");
