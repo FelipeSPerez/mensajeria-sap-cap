@@ -41,6 +41,7 @@ function App() {
     channelsForSidebar,
     selectChannel,
     recibirMessage,
+    setMessages,
     updateMessageSocket,
     deleteMessageSocket,
   } = useChat();
@@ -125,6 +126,8 @@ function App() {
       NotificationPop("SISTEMA:", message.longcontent);
       if (!isSystemChannel) {
         setNotificacionesSinLeer((prev) => prev + 1);
+      } else {
+        setMessages((prev) => [...prev, message]);
       }
     };
 

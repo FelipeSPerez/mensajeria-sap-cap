@@ -42,7 +42,7 @@ export const ChatProvider = ({ children }) => {
     const initializeApp = async () => {
       try {
         setIsLoading(true);
-        
+
         // Resetear el canal seleccionado al cambiar de base de datos
         setSelectedChannelId(null);
         setMessages([]);
@@ -183,18 +183,14 @@ export const ChatProvider = ({ children }) => {
     return channelMessages.map((msg) => {
       const sender = getUserById(msg.REGUSER, users);
       const modifier = msg.MODUSER ? getUserById(msg.MODUSER, users) : null;
-      
+
       // 🔹 Si el usuario es SISTEMA o no se encuentra, mostrar "Sistema"
       let senderName = sender?.USERNAME || "Desconocido";
       if (msg.REGUSER === "SISTEMA" || !sender) {
         senderName = "Sistema";
       }
-      
-      const displayContent = msg.DELETED
-      ? "Este Mensaje Fue eliminado"
-      : msg.LONGCONTENT;
 
-
+      const displayContent = msg.DELETED ? "Este Mensaje Fue eliminado" : msg.LONGCONTENT;
 
       return {
         ...msg,
@@ -220,11 +216,8 @@ export const ChatProvider = ({ children }) => {
 
           // 🔹 Actualizar el contador de SISTEMA sin duplicar
           setChannelsSummary((prev) => {
-            const sinSistema = prev.filter(ch => ch.CHANNELNAME !== "SISTEMA");
-            return [
-              ...sinSistema,
-              { CHANNELNAME: "SISTEMA", lastMessage: resultado.ultimoMensaje, unreadCount: 0 },
-            ];
+            const sinSistema = prev.filter((ch) => ch.CHANNELNAME !== "SISTEMA");
+            return [...sinSistema, { CHANNELNAME: "SISTEMA", lastMessage: resultado.ultimoMensaje, unreadCount: 0 }];
           });
         } catch (error) {
           console.error("❌ Error al seleccionar canal:", error.toString());
@@ -373,34 +366,33 @@ export const ChatProvider = ({ children }) => {
 
   // Función para ACTUALIZAR MENSAJE
   const updateMessage = useCallback(
-  async (msgId, newText) => {
-    if (!newText.trim() || !currentUserId) return;
+    async (msgId, newText) => {
+      if (!newText.trim() || !currentUserId) return;
 
-    try {
-      // 1. Actualizar en backend
-      await chatService.updateMessage(msgId, newText);
+      try {
+        // 1. Actualizar en backend
+        await chatService.updateMessage(msgId, newText);
 
-      // 2. Actualizar estado local SIN usar la respuesta del backend
-      setMessages((prevMessages) =>
-        prevMessages.map((msg) => {
-          if (msg.MSGID !== msgId) return msg;
+        // 2. Actualizar estado local SIN usar la respuesta del backend
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) => {
+            if (msg.MSGID !== msgId) return msg;
 
-          return {
-            ...msg,
-            LONGCONTENT: newText,        // ← ← IMPORTANTE
-            MODUSER: currentUserId,
-            MODDATE: new Date().toISOString().split("T")[0],
-            MODTIME: new Date().toTimeString().slice(0, 5),
-          };
-        })
-      );
-    } catch (err) {
-      console.error("❌ Error al actualizar mensaje:", err);
-    }
-  },
-  [currentUserId]
-);
-
+            return {
+              ...msg,
+              LONGCONTENT: newText, // ← ← IMPORTANTE
+              MODUSER: currentUserId,
+              MODDATE: new Date().toISOString().split("T")[0],
+              MODTIME: new Date().toTimeString().slice(0, 5),
+            };
+          })
+        );
+      } catch (err) {
+        console.error("❌ Error al actualizar mensaje:", err);
+      }
+    },
+    [currentUserId]
+  );
 
   // Función para ACTUALIZAR MENSAJE
   const updateMessageSocket = useCallback(
@@ -466,30 +458,30 @@ export const ChatProvider = ({ children }) => {
   // 3. Editar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba updateChannelDetails, aquí lo renombramos a editChannel
   const updateChannelDetails = useCallback(
-  async (channelId, name, description) => {
-    if (!channelId || !name.trim()) return;
+    async (channelId, name, description) => {
+      if (!channelId || !name.trim()) return;
 
-    try {
-      // 1. Llamar al servicio para actualizar el canal
-      await chatService.updateChannel(channelId, { name, description });
+      try {
+        // 1. Llamar al servicio para actualizar el canal
+        await chatService.updateChannel(channelId, { name, description });
 
-      // 2. Recargar resumen de canales actualizado
-      const updatedSummary = await chatService.getChannelsSummary();
-      setChannelsSummary(updatedSummary || []);
+        // 2. Recargar resumen de canales actualizado
+        const updatedSummary = await chatService.getChannelsSummary();
+        setChannelsSummary(updatedSummary || []);
 
-      // 3. Opcional: si el canal actualizado es el seleccionado, refrescar mensajes o info
-      if (selectedChannelId === channelId) {
-        // setMessages(await chatService.getMessages(channelId));
+        // 3. Opcional: si el canal actualizado es el seleccionado, refrescar mensajes o info
+        if (selectedChannelId === channelId) {
+          // setMessages(await chatService.getMessages(channelId));
+        }
+
+        return true;
+      } catch (err) {
+        console.error("❌ Error en updateChannelDetails:", err);
+        throw err;
       }
-
-      return true;
-    } catch (err) {
-      console.error("❌ Error en updateChannelDetails:", err);
-      throw err;
-    }
-  },
-  [selectedChannelId]
-);
+    },
+    [selectedChannelId]
+  );
 
   // 4. Eliminar Canal (Requerido por ChannelSettingsModal)
   // En tu rama anterior se llamaba deleteChannel, aquí lo renombramos a removeChannel
@@ -518,19 +510,12 @@ export const ChatProvider = ({ children }) => {
   const deleteMessage = useCallback(async (msgId) => {
     if (!msgId) return;
 
-
     try {
       // Llamar al backend
       const result = await chatService.deleteMessage(msgId);
 
       // Actualizar estado local cambiando el contenido del mensaje
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.MSGID === msgId
-            ? {...msg,DELETED: true}
-            : msg
-        )
-      );
+      setMessages((prev) => prev.map((msg) => (msg.MSGID === msgId ? { ...msg, DELETED: true } : msg)));
 
       return result;
     } catch (err) {
@@ -542,9 +527,7 @@ export const ChatProvider = ({ children }) => {
   const deleteMessageSocket = useCallback((msgId) => {
     setMessages((prev) =>
       prev.map((msg) =>
-        msg.MSGID === msgId
-          ? { ...msg, LONGCONTENT: "Este mensaje fue eliminado", DELETED: true }
-          : msg
+        msg.MSGID === msgId ? { ...msg, LONGCONTENT: "Este mensaje fue eliminado", DELETED: true } : msg
       )
     );
   }, []);
@@ -569,6 +552,7 @@ export const ChatProvider = ({ children }) => {
       selectChannel,
       sendMessage,
       recibirMessage,
+      setMessages,
       updateMessageSocket,
       deleteMessage,
       deleteMessageSocket,
@@ -591,6 +575,7 @@ export const ChatProvider = ({ children }) => {
       updateMessage,
       sendMessage,
       recibirMessage,
+      setMessages,
       updateMessageSocket,
       deleteMessage,
       deleteMessageSocket,
