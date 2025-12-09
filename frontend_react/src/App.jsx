@@ -16,7 +16,7 @@ import ViewMembersModal from "./components/chat/ViewMembersModal";
 import { useChat } from "./context/ChatContext";
 import NotificationPop from "./components/common/NotificationPop";
 import UserMessagesModal from "./components/chat/UserMessagesModal";
-import { getCurrentUser, updateMessage } from "./services/chatService";
+import { getCurrentUser, updateMessage, getMensajesSistema } from "./services/chatService";
 import { useSocket } from "./context/SocketContext";
 
 import UserActivityTable from "./components/reports/UserActivityTable";
@@ -91,8 +91,9 @@ function App() {
   useEffect(() => {
     const fetchCountNotificacionesSistema = async () => {
       try {
-        const resultado = await chatService.getMensajesSistema();
-        setNotificacionesSinLeer(resultado?.notificaciones?.length || 0);
+        const resultado = await getMensajesSistema();
+        console.log(resultado?.sinLeer || null);
+        setNotificacionesSinLeer(resultado?.sinLeer || 0);
       } catch (error) {
         console.error("❌ Error al obtener la cantidad de notificaciones de sistema sin leer", error);
       }
