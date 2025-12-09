@@ -22,25 +22,32 @@ import { useSocket } from "./context/SocketContext";
 import UserActivityTable from "./components/reports/UserActivityTable";
 import { useDatabase } from "./context/DatabaseContext";
 
-
 function App() {
   const { socket } = useSocket();
-  const [notification, setNotification] = useState(null);
   // --- ESTADOS ---
   const [search, setSearch] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
   const [isUserMessagesOpen, setIsUserMessagesOpen] = useState(false);
+  const [notificacionesSinLeer, setNotificacionesSinLeer] = useState(0);
 
   // 2. NUEVO ESTADO para la tabla dinámica (actividad)
   const [isActivityReportOpen, setIsActivityReportOpen] = useState(false);
   // --- CONTEXTO ---
   // 1. Obtenemos 'selectChannel' del contexto
-  const { selectedChannelId, channelsForSidebar, selectChannel, recibirMessage, updateMessageSocket, deleteMessageSocket } = useChat();
+  const {
+    selectedChannelId,
+    channelsForSidebar,
+    selectChannel,
+    recibirMessage,
+    updateMessageSocket,
+    deleteMessageSocket,
+  } = useChat();
 
   // 2. LÓGICA PARA EL HEADER Y PARA "SOLO LECTURA"
-  const isSystemChannel = selectedChannelId && (selectedChannelId.startsWith("system_") || selectedChannelId === "SISTEMA");
+  const isSystemChannel =
+    selectedChannelId && (selectedChannelId.startsWith("system_") || selectedChannelId === "SISTEMA");
   let channelData;
 
   if (isSystemChannel) {
@@ -81,6 +88,19 @@ function App() {
   const handleOpenUserMessages = () => setIsUserMessagesOpen(true);
   const handleOpenActivityReport = () => setIsActivityReportOpen(true);
 
+  useEffect(() => {
+    const fetchCountNotificacionesSistema = async () => {
+      try {
+        const resultado = await chatService.getMensajesSistema();
+        setNotificacionesSinLeer(resultado?.notificaciones?.length || 0);
+      } catch (error) {
+        console.error("❌ Error al obtener la cantidad de notificaciones de sistema sin leer", error);
+      }
+    };
+
+    fetchCountNotificacionesSistema();
+  }, []);
+
   //sockets
   useEffect(() => {
     const receiveMessage = (message) => {
@@ -118,6 +138,7 @@ function App() {
       return () => {
         socket.off("message", receiveMessage);
         socket.off("editmessage", receiveEditedMessage);
+        socket.off("nueva_notificacion_sistema", receiveNotificacionSistema);
         socket.off("deletemessage", receiveDeletedMessage);
       };
     }
@@ -134,6 +155,7 @@ function App() {
             onAddClick={handleAddClick}
             selectChannel={selectChannel}
             selectedChannelId={selectedChannelId}
+            notificacionesSinLeer={notificacionesSinLeer}
           >
             <ChannelList
               searchTerm={search}
