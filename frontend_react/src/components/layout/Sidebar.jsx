@@ -24,6 +24,7 @@ const Sidebar = ({
   onAddClick,
   selectChannel,
   selectedChannelId,
+  setNotificacionesSinLeer,
   notificacionesSinLeer,
 }) => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -108,7 +109,10 @@ const Sidebar = ({
             unreadCount={notificacionesSinLeer}
             avatarInitials={"ST"}
             isActive={"SISTEMA" === selectedChannelId}
-            onClick={() => selectChannel("SISTEMA")}
+            onClick={() => {
+              selectChannel("SISTEMA");
+              setNotificacionesSinLeer(0);
+            }}
             onSettingsClick={() => {}}
             onViewMembersClick={() => {}}
             isDirect={true} // Pasa el nuevo flag
