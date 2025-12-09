@@ -92,7 +92,6 @@ function App() {
     const fetchCountNotificacionesSistema = async () => {
       try {
         const resultado = await getMensajesSistema();
-        console.log(resultado?.sinLeer || null);
         setNotificacionesSinLeer(resultado?.sinLeer || 0);
       } catch (error) {
         console.error("❌ Error al obtener la cantidad de notificaciones de sistema sin leer", error);
