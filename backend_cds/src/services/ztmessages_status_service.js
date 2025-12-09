@@ -192,7 +192,8 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
       console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
 
       const cosmos = getCosmosDB();
-      const statusContainer = cosmos.container("ZTMESSAGES_STATUS");
+      const db = cosmos.database;
+      const statusContainer = db.container("ZTMESSAGES_STATUS");
 
       // Traer todos los registros
       const { resources: statuses } = await statusContainer.items
@@ -240,7 +241,8 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
       console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
 
       const cosmos = getCosmosDB();
-      const statusContainer = cosmos.container("ZTMESSAGES_STATUS");
+      const db = cosmos.database;
+      const statusContainer = db.container("ZTMESSAGES_STATUS");
 
       // Traer todos los registros
       const { resources: statuses } = await statusContainer.items
