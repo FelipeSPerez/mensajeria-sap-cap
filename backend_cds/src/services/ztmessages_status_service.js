@@ -247,7 +247,8 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
       // Traer todos los registros
       const { resources: statuses } = await statusContainer.items
         .query({
-          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c`,
+          query: `SELECT c.MSGID, c.USERID, c.STATUSID FROM c WHERE c.STATUSID = "READ AND c.MSGID = @ID"`,
+          parameters: [{ name: "@ID", value: MSGID }],
         })
         .fetchAll();
 
