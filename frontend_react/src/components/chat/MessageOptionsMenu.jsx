@@ -79,7 +79,7 @@ export function MessageOptionsMenu({
             style={{ justifyContent: "start" }}
             onClick={() => {
               const separator = openLink.includes("?") ? "&" : "?";
-              const url = `${openLink}${separator}userid=${user.userid}`;
+              const url = `${openLink}${user.userid}`;
               window.open(url, "_blank", "noopener,noreferrer");
             }}
           >
