@@ -42,6 +42,10 @@ export const ChatProvider = ({ children }) => {
     const initializeApp = async () => {
       try {
         setIsLoading(true);
+        
+        // Resetear el canal seleccionado al cambiar de base de datos
+        setSelectedChannelId(null);
+        setMessages([]);
 
         // Verificar autenticación (token de .env.local se inyecta automáticamente)
         const user = chatService.getCurrentUser();
