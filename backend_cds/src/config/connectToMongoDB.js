@@ -29,6 +29,8 @@ import { DB_CONNECTION_STRING, DB_NAME } from "./dotenvXConfig.js";
           TYPE_ERROR: "DATABASE",
         },
       }),
+    }).then(() => {
+      console.log("Se envió el error de DB");
     });
 
     throw error;

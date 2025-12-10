@@ -704,9 +704,6 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK)
     if (CHANNELS?.length > 0) {
       await Promise.all(
         CHANNELS.map(async (CHANNELID) => {
-          const savedMessageSis = await createMessage("SISTEMA");
-          const userIdsSis = await createUserRelations(savedMessageSis._id.toString(), RECEIPTS);
-
           const savedMessage = await createMessage(CHANNELID, "CHANNEL");
           const channelMembers = await ChannelUser.find({
             CHANNELID,
@@ -716,6 +713,9 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK)
 
           const userIds = channelMembers.map((member) => member.USERID);
           await createUserRelations(savedMessage._id.toString(), userIds);
+
+          const savedMessageSis = await createMessage("SISTEMA");
+          const userIdsSis = await createUserRelations(savedMessageSis._id.toString(), userIds);
 
           sendSocketNotifications(
             userIds,
