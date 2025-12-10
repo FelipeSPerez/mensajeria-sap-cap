@@ -25,7 +25,15 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getAllMessages", async (req) => {
       try {
-        const dbType = req.query?.dbType || "mongo"; // Se pasa por query params
+        const dbType =
+  (
+    req.query?.DBTYPE ||      // MAYÚSCULAS
+    req.query?.dbType ||      // minúsculas
+    req._?.req?.query?.DBTYPE ||
+    req._?.req?.query?.dbType ||
+    req.data?.DBTYPE ||       // body
+    "mongo"
+  ).toLowerCase();
 
         const messages = await getAllMessagesService(dbType);
         return messages?.length ? messages : [];
