@@ -6,17 +6,13 @@ import {
   getChannelByIdService,
   updateChannelService,
   deleteChannelService,
-  getChannelsSummaryService
+  getChannelsSummaryService,
 } from "../services/ztchannels_service.js";
 
-import {
-  addUserToChannelService,
-  removeUserFromChannelService
-} from "../services/ztchannels_users_service.js";
+import { addUserToChannelService, removeUserFromChannelService } from "../services/ztchannels_users_service.js";
 
 export default class ChannelsClass extends cds.ApplicationService {
   init() {
-
     //Obtener todos los canales
     this.on("getAllChannels", async (req) => {
       try {
@@ -37,8 +33,7 @@ export default class ChannelsClass extends cds.ApplicationService {
       }
     });
 
-
-    //Obtener canal por ID 
+    //Obtener canal por ID
     this.on("getChannelById", async (req) => {
       try {
         const { CHANNELID } = req.data;
@@ -49,7 +44,7 @@ export default class ChannelsClass extends cds.ApplicationService {
       }
     });
 
-    //Crear canal 
+    //Crear canal
     this.on("createChannel", async (req) => {
       try {
         const { ZTCHANNEL } = req.data;
@@ -62,41 +57,38 @@ export default class ChannelsClass extends cds.ApplicationService {
         // Leer dbType desde query params, por defecto "mongo"
         const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-
         const newChannel = await createChannelService(ZTCHANNEL, dbType);
         return newChannel;
-
       } catch (error) {
         console.error("Error en createChannel controlador:", error);
         req.error(500, error.message);
       }
     });
 
-
-    // Actualizar canal 
+    // Actualizar canal
     this.on("updateChannel", async (req) => {
-  try {
-    const { CHANNELID, ZTCHANNEL, USERID } = req.data;
+      try {
+        const { CHANNELID, ZTCHANNEL, USERID } = req.data;
 
-    // Detectar base de datos igual que en deleteChannel
-    const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        // Detectar base de datos igual que en deleteChannel
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-    if (!USERID) {
-      req.error(400, "Falta el parámetro USERID para validar permisos");
-      return;
-    }
+        if (!USERID) {
+          req.error(400, "Falta el parámetro USERID para validar permisos");
+          return;
+        }
 
-    // Pasamos dbType al servicio
-    const updated = await updateChannelService(CHANNELID, ZTCHANNEL, USERID, dbType);
+        // Pasamos dbType al servicio
+        const updated = await updateChannelService(CHANNELID, ZTCHANNEL, USERID, dbType);
 
-    return updated;
-  } catch (error) {
-    console.error("Error en controlador updateChannel:", error);
-    req.error(500, error.message);
-  }
-});
+        return updated;
+      } catch (error) {
+        console.error("Error en controlador updateChannel:", error);
+        req.error(500, error.message);
+      }
+    });
 
-    //Eliminar canal 
+    //Eliminar canal
     this.on("deleteChannel", async (req) => {
       try {
         const { CHANNELID, USERID } = req.data;
@@ -115,7 +107,6 @@ export default class ChannelsClass extends cds.ApplicationService {
       }
     });
 
-
     this.on("addUserToChannel", async (req) => {
       try {
         const { CHANNELID, USERID, REGUSER } = req.data;
@@ -127,7 +118,7 @@ export default class ChannelsClass extends cds.ApplicationService {
       }
     });
 
-    //Eliminar usuario de canal 
+    //Eliminar usuario de canal
     this.on("removeUserFromChannel", async (req) => {
       try {
         const { CHANNELID, USERID, MODUSER } = req.data;
@@ -143,7 +134,7 @@ export default class ChannelsClass extends cds.ApplicationService {
     this.on("getChannelsSummary", async (req) => {
       try {
         const userID = req.data?.USERID;
-        const DBTYPE = req.data?.DBTYPE;   // ⬅️ NUEVO
+        const DBTYPE = req.data?.DBTYPE; // ⬅️ NUEVO
 
         if (!userID) {
           req.error(400, "Falta el parámetro USERID");
@@ -158,6 +149,5 @@ export default class ChannelsClass extends cds.ApplicationService {
         req.error(500, error.message);
       }
     });
-
   }
-};
+}

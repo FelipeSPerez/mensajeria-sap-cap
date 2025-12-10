@@ -17,7 +17,6 @@ import {
 } from "../services/ztmessages_status_service.js";
 import { extractUserIdFromToken } from "../middlewares/auth_middleware.js";
 
-
 export default class MessagesClass extends cds.ApplicationService {
   init() {
     /**
@@ -25,15 +24,14 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getAllMessages", async (req) => {
       try {
-        const dbType =
-  (
-    req.query?.DBTYPE ||      // MAYÚSCULAS
-    req.query?.dbType ||      // minúsculas
-    req._?.req?.query?.DBTYPE ||
-    req._?.req?.query?.dbType ||
-    req.data?.DBTYPE ||       // body
-    "mongo"
-  ).toLowerCase();
+        const dbType = (
+          req.query?.DBTYPE || // MAYÚSCULAS
+          req.query?.dbType || // minúsculas
+          req._?.req?.query?.DBTYPE ||
+          req._?.req?.query?.dbType ||
+          req.data?.DBTYPE || // body
+          "mongo"
+        ).toLowerCase();
 
         const messages = await getAllMessagesService(dbType);
         return messages?.length ? messages : [];
@@ -42,7 +40,6 @@ export default class MessagesClass extends cds.ApplicationService {
         req.error(500, "Error al obtener los mensajes");
       }
     });
-
 
     /**
      * 🟢 Crear un nuevo mensaje
@@ -67,7 +64,6 @@ export default class MessagesClass extends cds.ApplicationService {
         // ✅ Obtener dbType desde query params (default mongo)
         const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-
         const newMessage = await createMessageService(ZTMESSAGE, userid, dbType);
         return newMessage;
       } catch (error) {
@@ -76,46 +72,33 @@ export default class MessagesClass extends cds.ApplicationService {
       }
     });
 
-
     /**
      * 🟢 Actualizar mensaje  const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
      */
     this.on("updateMessage", async (req) => {
-  try {
-    const { MSGID, LONGCONTENT, USERID } = req.data;
+      try {
+        const { MSGID, LONGCONTENT, USERID } = req.data;
 
-    // Detectar base de datos desde query (Mongo o Cosmos)
-    const dbType =
-      (req.query?.dbType ||
-        req._?.req?.query?.dbType ||
-        "mongo")
-        .toLowerCase();
+        // Detectar base de datos desde query (Mongo o Cosmos)
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-    // Validación de parámetros
-    if (!MSGID || !LONGCONTENT || !USERID) {
-      req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
-      return;
-    }
+        // Validación de parámetros
+        if (!MSGID || !LONGCONTENT || !USERID) {
+          req.error(400, "Faltan datos: MSGID, LONGCONTENT o USERID");
+          return;
+        }
 
-    // Llamar al servicio
-    const updatedMessage = await updateMessageService(
-      MSGID,
-      LONGCONTENT,
-      USERID,
-      dbType
-    );
+        // Llamar al servicio
+        const updatedMessage = await updateMessageService(MSGID, LONGCONTENT, USERID, dbType);
 
-    // Responder
-    return JSON.stringify(updatedMessage);
-
-  } catch (error) {
-    console.error("❌ Error en controlador updateMessage:", error);
-    req.error(500, error.message || "Error al actualizar mensaje");
-  }
-});
-
-
+        // Responder
+        return JSON.stringify(updatedMessage);
+      } catch (error) {
+        console.error("❌ Error en controlador updateMessage:", error);
+        req.error(500, error.message || "Error al actualizar mensaje");
+      }
+    });
 
     this.on("markMessagesRead", async (req) => {
       try {
@@ -132,7 +115,6 @@ export default class MessagesClass extends cds.ApplicationService {
         req.error(500, error.message || "Error al marcar mensajes como leídos");
       }
     });
-
 
     this.on("getAllMessageStatus", async (req) => {
       try {
@@ -153,7 +135,7 @@ export default class MessagesClass extends cds.ApplicationService {
         const DBTYPE = req.req.query?.DBTYPE || "mongo";
         const MSGID = req.req.query?.MSGID;
 
-        console.log(MSGID)
+        console.log(MSGID);
 
         const statuses = await getAllViewService(DBTYPE, MSGID);
         return JSON.stringify(statuses);
@@ -163,28 +145,26 @@ export default class MessagesClass extends cds.ApplicationService {
       }
     });
 
-
     //Delete message
     this.on("deleteMessage", async (req) => {
-  try {
-    const { MSGID, USERID } = req.data;
-    const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+      try {
+        const { MSGID, USERID } = req.data;
+        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
 
-    // Validar que haya usuario
-    if (!USERID) {
-      req.error(400, "Falta el parámetro USERID para validar permisos");
-      return;
-    }
+        // Validar que haya usuario
+        if (!USERID) {
+          req.error(400, "Falta el parámetro USERID para validar permisos");
+          return;
+        }
 
-    // Llamar al servicio que elimina el mensaje
-    const result = await deleteMessageService(MSGID, USERID, dbType);
-    return result;
-  } catch (error) {
-    console.error("Error en controlador deleteMessage:", error);
-    req.error(500, error.message);
-  }
-});
-
+        // Llamar al servicio que elimina el mensaje
+        const result = await deleteMessageService(MSGID, USERID, dbType);
+        return result;
+      } catch (error) {
+        console.error("Error en controlador deleteMessage:", error);
+        req.error(500, error.message);
+      }
+    });
 
     /**
      * 🟢 Obtener mensajes de un canal específico
@@ -200,13 +180,11 @@ export default class MessagesClass extends cds.ApplicationService {
 
         const messages = await getMessagesByChannelService(CHANNELID, DBTYPE);
         return JSON.stringify(messages);
-
       } catch (error) {
         console.error("❌ Error en getMessagesByChannel:", error);
         req.error(500, error.message);
       }
     });
-
 
     /**
      * 🟢 Obtener conteo de mensajes no leídos por canal

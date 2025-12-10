@@ -24,7 +24,6 @@ export const getAllMessagesService = async (dbType) => {
     // 🔹 Cosmos DB
     // ----------------------------
     if (dbType == "cosmos") {
-
       console.log(dbType);
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
@@ -728,6 +727,16 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK)
             },
             "message"
           );
+
+          sendSocketNotifications(userIds, {
+            longcontent: CONTENT,
+            chatId: "SISTEMA",
+            userId: "SISTEMA",
+            msgId: savedMessage._id,
+            time: formattedTime,
+            date: formattedDate,
+            LINK: LINK,
+          });
         })
       );
     }
