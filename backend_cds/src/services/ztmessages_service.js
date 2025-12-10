@@ -715,7 +715,7 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK)
           await createUserRelations(savedMessage._id.toString(), userIds);
 
           const savedMessageSis = await createMessage("SISTEMA");
-          const userIdsSis = await createUserRelations(savedMessageSis._id.toString(), userIds);
+          await createUserRelations(savedMessageSis._id.toString(), userIds);
 
           sendSocketNotifications(
             userIds,
@@ -731,7 +731,7 @@ export const sendNotificacionSistema = async (RECEIPTS, CHANNELS, CONTENT, LINK)
             "message"
           );
 
-          sendSocketNotifications(userIdsSis, {
+          sendSocketNotifications(userIds, {
             longcontent: CONTENT,
             chatId: "SISTEMA",
             userId: "SISTEMA",
