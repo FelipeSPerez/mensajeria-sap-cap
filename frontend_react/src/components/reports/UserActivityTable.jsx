@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  // Eliminamos componentes de tabla de UI5 para usar HTML nativo y tener control del colSpan
   Label,
   Input,
   Button,
@@ -29,13 +28,11 @@ const UserActivityTable = ({ open, onClose }) => {
   const [rawData, setRawData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Filtros
   const [search, setSearch] = useState('');
   const [sortDesc, setSortDesc] = useState(true);
 
-  // Expandir filas
-  const [expandedUsers, setExpandedUsers] = useState({}); // { userId: true }
-  const [expandedChannels, setExpandedChannels] = useState({}); // { "userId-channelId": true }
+  const [expandedUsers, setExpandedUsers] = useState({});
+  const [expandedChannels, setExpandedChannels] = useState({});
 
   const [visibleColIds, setVisibleColIds] = useState(['name', 'email', 'alias', 'total', 'last']);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -56,37 +53,52 @@ const UserActivityTable = ({ open, onClose }) => {
       };
       load();
     } else {
-        // Reset al cerrar
-        setExpandedUsers({});
-        setExpandedChannels({});
-        setSearch('');
+      // Reset al cerrar
+      setExpandedUsers({});
+      setExpandedChannels({});
+      setSearch('');
     }
   }, [open]);
 
   // --- PROCESAMIENTO Y BÚSQUEDA ---
   const processedData = useMemo(() => {
-    let result = [...rawData];
+    let baseArray = Array.isArray(rawData) ? rawData : rawData?.usersReport || [];
+    let result = [...baseArray];
 
     if (search.trim()) {
       const lowerSearch = search.toLowerCase();
+
       result = result.filter(user => {
-        const inUser =
-          user.userInfo.name?.toLowerCase().includes(lowerSearch) ||
-          user.userInfo.email?.toLowerCase().includes(lowerSearch);
-        
-        const inChannels = user.channels.some(ch => 
-            ch.channelName.toLowerCase().includes(lowerSearch)
-        );
+        // 1️⃣ Buscar en campos del usuario
+        const inUser = Object.values(user.userInfo || {}).some(val =>
+          val?.toString().toLowerCase().includes(lowerSearch)
+        ) || user.totalMessages.toString().includes(lowerSearch)
+          || user.lastActivity.toLowerCase().includes(lowerSearch);
+
+        // 2️⃣ Buscar en canales y mensajes
+        const inChannels = user.channels?.some(ch => {
+          const channelMatch = ch.channelName.toLowerCase().includes(lowerSearch)
+            || ch.messagesCount.toString().includes(lowerSearch)
+            || ch.lastActivity.toLowerCase().includes(lowerSearch);
+
+          const inMessages = ch.messages?.some(msg =>
+            msg.content.toLowerCase().includes(lowerSearch) ||
+            msg.date.toLowerCase().includes(lowerSearch) ||
+            msg.time.toLowerCase().includes(lowerSearch)
+          );
+
+          return channelMatch || inMessages;
+        });
 
         return inUser || inChannels;
       });
     }
 
-    result.sort((a, b) => {
-      return sortDesc
-        ? b.totalMessages - a.totalMessages
-        : a.totalMessages - b.totalMessages;
-    });
+    // Ordenar
+    result.sort((a, b) => sortDesc
+      ? b.totalMessages - a.totalMessages
+      : a.totalMessages - b.totalMessages
+    );
 
     return result;
   }, [rawData, search, sortDesc]);
@@ -101,17 +113,13 @@ const UserActivityTable = ({ open, onClose }) => {
   };
 
   const handleColumnToggle = (colId) => {
-    setVisibleColIds(prev => {
-      if (prev.includes(colId)) return prev.filter(id => id !== colId);
-      return [...prev, colId];
-    });
+    setVisibleColIds(prev => prev.includes(colId) ? prev.filter(id => id !== colId) : [...prev, colId]);
   };
 
   const getValue = (obj, path) => path.split('.').reduce((acc, k) => acc && acc[k], obj);
 
   if (!open) return null;
 
-  // Calculamos cuántas columnas hay en total (Columnas visibles + Columna de flecha)
   const totalColumns = visibleColIds.length + 1;
 
   return (
@@ -129,7 +137,6 @@ const UserActivityTable = ({ open, onClose }) => {
       }
     >
       <div className="h-full flex flex-col bg-zinc-900 p-2 text-white overflow-hidden">
-        
         {/* HEADER TOOLBAR */}
         <div className="flex justify-between items-center mb-4 flex-shrink-0">
           <div className="flex items-center gap-2">
@@ -153,7 +160,7 @@ const UserActivityTable = ({ open, onClose }) => {
           </div>
         </div>
 
-        {/* --- TABLA NIVEL 1: USUARIOS (HTML NATIVO) --- */}
+        {/* --- TABLA NIVEL 1: USUARIOS --- */}
         <div className="flex-1 overflow-auto bg-zinc-800 rounded-lg border border-zinc-700 relative">
           {loading ? (
             <div className="flex justify-center items-center h-full absolute inset-0 z-10 bg-zinc-800/80">
@@ -165,10 +172,7 @@ const UserActivityTable = ({ open, onClose }) => {
                 <tr>
                   <th className="px-4 py-3 w-12 text-center">#</th>
                   {USER_COLUMNS.filter(c => visibleColIds.includes(c.id)).map(col => (
-                    <th 
-                        key={col.id} 
-                        className={`px-4 py-3 font-semibold ${col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left'}`}
-                    >
+                    <th key={col.id} className={`px-4 py-3 font-semibold ${col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left'}`}>
                       {col.label}
                     </th>
                   ))}
@@ -177,126 +181,103 @@ const UserActivityTable = ({ open, onClose }) => {
               <tbody className="divide-y divide-zinc-700">
                 {processedData.map((user) => {
                   const isUserExpanded = !!expandedUsers[user._id];
-                  
                   return (
                     <React.Fragment key={user._id}>
                       {/* FILA DE USUARIO */}
-                      <tr 
-                        className={`hover:bg-zinc-700/50 transition-colors cursor-pointer ${isUserExpanded ? 'bg-zinc-700/30' : ''}`}
-                        onClick={() => toggleUserRow(user._id)}
-                      >
+                      <tr className={`hover:bg-zinc-700/50 transition-colors cursor-pointer ${isUserExpanded ? 'bg-zinc-700/30' : ''}`}
+                          onClick={() => toggleUserRow(user._id)}>
                         <td className="px-4 py-3 text-center">
-                          <Icon 
-                            name={isUserExpanded ? "navigation-down-arrow" : "navigation-right-arrow"} 
-                            className="text-zinc-400"
-                          />
+                          <Icon name={isUserExpanded ? "navigation-down-arrow" : "navigation-right-arrow"} className="text-zinc-400" />
                         </td>
                         {USER_COLUMNS.filter(c => visibleColIds.includes(c.id)).map(col => (
-                          <td 
-                            key={`${user._id}-${col.id}`} 
-                            className={`px-4 py-3 ${col.id === 'total' ? 'font-bold text-white' : ''} ${col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left'}`}
-                          >
+                          <td key={`${user._id}-${col.id}`} className={`px-4 py-3 ${col.id === 'total' ? 'font-bold text-white' : ''} ${col.align === 'center' ? 'text-center' : col.align === 'right' ? 'text-right' : 'text-left'}`}>
                             {getValue(user, col.path)}
                           </td>
                         ))}
                       </tr>
 
-                      {/* --- CONTENEDOR DE EXPANSIÓN (NIVEL 2 Y 3) --- */}
+                      {/* CONTENEDOR DE EXPANSIÓN */}
                       {isUserExpanded && (
                         <tr className="bg-zinc-900/50">
-                          {/* ✅ AQUÍ ESTÁ EL ARREGLO: colSpan={totalColumns} permite que ocupe TODO el ancho */}
                           <td colSpan={totalColumns} className="p-0 border-b border-zinc-700">
-                            
                             <div className="w-full p-4 pl-12 border-l-4 border-blue-500 box-border">
-                               
-                               <div className="mb-3 text-sm font-semibold text-blue-400 flex items-center gap-2">
-                                  <Icon name="group" />
-                                  Canales activos de {user.userInfo.name} ({user.channels.length})
-                               </div>
+                              <div className="mb-3 text-sm font-semibold text-blue-400 flex items-center gap-2">
+                                <Icon name="group" />
+                                Canales activos de {user.userInfo.name} ({user.channels.length})
+                              </div>
 
-                               {/* --- NIVEL 2: TABLA DE CANALES --- */}
-                               <div className="overflow-hidden rounded-md border border-zinc-700 bg-zinc-800">
-                                 <table className="w-full text-sm text-left text-zinc-300">
-                                    <thead className="text-xs uppercase bg-zinc-900 text-zinc-500 border-b border-zinc-700">
-                                        <tr>
-                                            <th className="px-4 py-2 w-10"></th>
-                                            <th className="px-4 py-2">Nombre del Canal</th>
-                                            <th className="px-4 py-2 text-center">Mensajes</th>
-                                            <th className="px-4 py-2 text-right">Última Actividad</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-zinc-700/50">
-                                        {user.channels.map(channel => {
-                                            const uniqueKey = `${user._id}-${channel.channelId}`;
-                                            const isChannelExpanded = !!expandedChannels[uniqueKey];
+                              {/* TABLA DE CANALES */}
+                              <div className="overflow-hidden rounded-md border border-zinc-700 bg-zinc-800">
+                                <table className="w-full text-sm text-left text-zinc-300">
+                                  <thead className="text-xs uppercase bg-zinc-900 text-zinc-500 border-b border-zinc-700">
+                                    <tr>
+                                      <th className="px-4 py-2 w-10"></th>
+                                      <th className="px-4 py-2">Nombre del Canal</th>
+                                      <th className="px-4 py-2 text-center">Mensajes</th>
+                                      <th className="px-4 py-2 text-right">Última Actividad</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-zinc-700/50">
+                                    {user.channels.map(channel => {
+                                      const uniqueKey = `${user._id}-${channel.channelId}`;
+                                      const isChannelExpanded = !!expandedChannels[uniqueKey];
 
-                                            return (
-                                                <React.Fragment key={uniqueKey}>
-                                                    {/* Fila del Canal */}
-                                                    <tr 
-                                                      className="hover:bg-zinc-700/40 cursor-pointer transition-colors"
-                                                      onClick={() => toggleChannelRow(uniqueKey)}
-                                                    >
-                                                        <td className="px-4 py-3 text-center">
-                                                          <Icon 
-                                                              name={isChannelExpanded ? "navigation-down-arrow" : "navigation-right-arrow"} 
-                                                              className="text-blue-400"
-                                                          />
-                                                        </td>
-                                                        <td className="px-4 py-3 font-medium text-white">
-                                                            {channel.channelName}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-center">
-                                                            <span className="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-blue-600 rounded-full min-w-[24px]">
-                                                                {channel.messagesCount}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-4 py-3 text-right text-zinc-400 font-mono text-xs">
-                                                            {channel.lastActivity}
-                                                        </td>
-                                                    </tr>
+                                      return (
+                                        <React.Fragment key={uniqueKey}>
+                                          {/* Fila del Canal */}
+                                          <tr className="hover:bg-zinc-700/40 cursor-pointer transition-colors"
+                                              onClick={() => toggleChannelRow(uniqueKey)}>
+                                            <td className="px-4 py-3 text-center">
+                                              <Icon name={isChannelExpanded ? "navigation-down-arrow" : "navigation-right-arrow"} className="text-blue-400" />
+                                            </td>
+                                            <td className="px-4 py-3 font-medium text-white">{channel.channelName}</td>
+                                            <td className="px-4 py-3 text-center">
+                                              <span className="inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-blue-600 rounded-full min-w-[24px]">
+                                                {channel.messagesCount}
+                                              </span>
+                                            </td>
+                                            <td className="px-4 py-3 text-right text-zinc-400 font-mono text-xs">{channel.lastActivity}</td>
+                                          </tr>
 
-                                                    {/* --- NIVEL 3: DETALLE DE MENSAJES --- */}
-                                                    {isChannelExpanded && (
-                                                        <tr className="bg-black/20 shadow-inner">
-                                                            <td colSpan={4} className="p-0">
-                                                                <div className="p-3 pl-12 pr-4 border-t border-zinc-700/50">
-                                                                    <div className="text-[10px] font-bold text-zinc-500 uppercase mb-2 tracking-wider">Historial de mensajes</div>
-                                                                    <table className="w-full text-xs text-left text-zinc-400 border-separate border-spacing-0">
-                                                                        <thead>
-                                                                            <tr>
-                                                                                <th className="py-2 px-2 w-2/3 border-b border-zinc-700/50">Contenido</th>
-                                                                                <th className="py-2 px-2 text-right border-b border-zinc-700/50">Hora</th>
-                                                                                <th className="py-2 px-2 text-right border-b border-zinc-700/50">Fecha</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody>
-                                                                            {channel.messages.map((msg, idx) => (
-                                                                                <tr key={`${uniqueKey}-msg-${idx}`} className="group">
-                                                                                    <td className="py-2 px-2 text-zinc-300 font-mono break-all group-hover:bg-white/5 rounded-l transition-colors">
-                                                                                        {msg.content}
-                                                                                    </td>
-                                                                                    <td className="py-2 px-2 text-right group-hover:bg-white/5 transition-colors">{msg.time}</td>
-                                                                                    <td className="py-2 px-2 text-right group-hover:bg-white/5 rounded-r transition-colors">{msg.date}</td>
-                                                                                </tr>
-                                                                            ))}
-                                                                            {channel.messages.length === 0 && (
-                                                                                <tr>
-                                                                                    <td colSpan={3} className="py-4 text-center italic text-zinc-600">Sin mensajes registrados</td>
-                                                                                </tr>
-                                                                            )}
-                                                                        </tbody>
-                                                                    </table>
-                                                                </div>
-                                                            </td>
+                                          {/* DETALLE DE MENSAJES */}
+                                          {isChannelExpanded && (
+                                            <tr className="bg-black/20 shadow-inner">
+                                              <td colSpan={4} className="p-0">
+                                                <div className="p-3 pl-12 pr-4 border-t border-zinc-700/50">
+                                                  <div className="text-[10px] font-bold text-zinc-500 uppercase mb-2 tracking-wider">Historial de mensajes</div>
+                                                  <table className="w-full text-xs text-left text-zinc-400 border-separate border-spacing-0">
+                                                    <thead>
+                                                      <tr>
+                                                        <th className="py-2 px-2 w-2/3 border-b border-zinc-700/50">Contenido</th>
+                                                        <th className="py-2 px-2 text-right border-b border-zinc-700/50">Hora</th>
+                                                        <th className="py-2 px-2 text-right border-b border-zinc-700/50">Fecha</th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                      {channel.messages.map((msg, idx) => (
+                                                        <tr key={`${uniqueKey}-msg-${idx}`} className="group">
+                                                          <td className="py-2 px-2 text-zinc-300 font-mono break-all group-hover:bg-white/5 rounded-l transition-colors">{msg.content}</td>
+                                                          <td className="py-2 px-2 text-right group-hover:bg-white/5 transition-colors">{msg.time}</td>
+                                                          <td className="py-2 px-2 text-right group-hover:bg-white/5 rounded-r transition-colors">{msg.date}</td>
                                                         </tr>
-                                                    )}
-                                                </React.Fragment>
-                                            );
-                                        })}
-                                    </tbody>
-                                 </table>
-                               </div>
+                                                      ))}
+                                                      {channel.messages.length === 0 && (
+                                                        <tr>
+                                                          <td colSpan={3} className="py-4 text-center italic text-zinc-600">Sin mensajes registrados</td>
+                                                        </tr>
+                                                      )}
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          )}
+                                        </React.Fragment>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
 
                             </div>
                           </td>

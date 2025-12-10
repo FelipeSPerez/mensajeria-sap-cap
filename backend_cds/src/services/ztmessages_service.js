@@ -9,12 +9,13 @@ import crypto from "crypto";
 /**
  * 🟢 Obtener todos los mensajes
  */
-export const getAllMessagesService = async (dbType = "mongo") => {
+export const getAllMessagesService = async (dbType) => {
   try {
     // ----------------------------
     // 🔹 MongoDB (original)
     // ----------------------------
-    if (dbType === "mongo") {
+    if (dbType == "mongo") {
+      console.log(dbType);
       const messages = await Message.find({});
       return messages;
     }
@@ -22,7 +23,9 @@ export const getAllMessagesService = async (dbType = "mongo") => {
     // ----------------------------
     // 🔹 Cosmos DB
     // ----------------------------
-    if (dbType === "cosmos") {
+    if (dbType == "cosmos") {
+
+      console.log(dbType);
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
 
