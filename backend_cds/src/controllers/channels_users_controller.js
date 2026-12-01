@@ -1,4 +1,5 @@
 import cds from "@sap/cds";
+import { getDbType } from "../config/dbType.js";
 
 import {
   addUserToChannelService,
@@ -11,14 +12,15 @@ export default class ChannelsUsersClass extends cds.ApplicationService {
     /** 🟢 Obtener miembros de un canal */
     this.on("getChannelMembers", async (req) => {
       try {
-        const { CHANNELID, DBTYPE } = req.data; // dbType ahora viene en body
+        const { CHANNELID } = req.data;
+        const dbType = getDbType(req);
 
         if (!CHANNELID) {
           req.error(400, "Falta el parámetro CHANNELID");
           return;
         }
 
-        const members = await getChannelMembersService(CHANNELID, DBTYPE || "mongo");
+        const members = await getChannelMembersService(CHANNELID, dbType);
         return JSON.stringify(members);
 
       } catch (error) {
@@ -31,14 +33,15 @@ export default class ChannelsUsersClass extends cds.ApplicationService {
     /** 🟢 Agregar usuario a canal */
     this.on("addUserToChannel", async (req) => {
       try {
-        const { CHANNELID, USERID, REGUSER, DBTYPE } = req.data;
+        const { CHANNELID, USERID, REGUSER } = req.data;
+        const dbType = getDbType(req);
 
         if (!CHANNELID || !USERID || !REGUSER) {
           req.error(400, "Faltan campos obligatorios: CHANNELID, USERID o REGUSER");
           return;
         }
 
-        const result = await addUserToChannelService(CHANNELID, USERID, REGUSER, DBTYPE);
+        const result = await addUserToChannelService(CHANNELID, USERID, REGUSER, dbType);
         return result;
 
       } catch (error) {
@@ -52,7 +55,7 @@ export default class ChannelsUsersClass extends cds.ApplicationService {
     this.on("removeUserFromChannel", async (req) => {
       try {
         const { CHANNELID, USERID, MODUSER } = req.data;
-        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        const dbType = getDbType(req);
         if (!CHANNELID || !USERID || !MODUSER) {
           req.error(400, "Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
           return;

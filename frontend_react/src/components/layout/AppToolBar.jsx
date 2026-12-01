@@ -4,13 +4,7 @@ import DatabaseMenu from "../common/DataBaseMenu";
 import NotificationBell from "../common/NotificationPanel";
 import { PermissionBtn } from "../common/PermissionButton";
 
-const AppToolbar = ({ 
-  onSelectMondongo, 
-  onSelectCosmos, 
-  activeDB,
-  onOpenUserMessages,
-  onOpenActivityReport 
-}) => {
+const AppToolbar = ({ onOpenUserMessages, onOpenActivityReport }) => {
   return (
     <Bar
       design="Header"
@@ -25,9 +19,6 @@ const AppToolbar = ({
           </FlexBox>
 
           <DatabaseMenu
-            onSelectMondongo={onSelectMondongo}
-            onSelectCosmos={onSelectCosmos}
-            activeDB={activeDB}
             onOpenUserMessages={onOpenUserMessages}
             onOpenActivityReport={onOpenActivityReport}
           />

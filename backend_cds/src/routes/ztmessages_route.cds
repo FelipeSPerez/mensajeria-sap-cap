@@ -1,10 +1,10 @@
-// using { zt } from '../models/ztmodels';
-
 @impl: 'src/controllers/messages_controller.js'
 
 service MessagesRoutes @(path: '/api/v1/messages') {
 
-    action getAllView() returns String;
+    action getAllView(
+        MSGID: String
+    ) returns String;
 
     action createMessage(
         ZTMESSAGE: {
@@ -20,13 +20,11 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         MSGID: String,
         LONGCONTENT: String,
         USERID: String,
-        DBTYPE: String,
     ) returns String;
     
     action deleteMessage(
         MSGID: String,
         USERID: String,
-        DBTYPE: String,
     ) returns String;
 
     action markMessagesRead(
@@ -40,7 +38,6 @@ service MessagesRoutes @(path: '/api/v1/messages') {
 
     action getMessagesByChannel(
         CHANNELID: String,
-        DBTYPE: String,
     ) returns String;
 
     action getUnreadCountByChannel(

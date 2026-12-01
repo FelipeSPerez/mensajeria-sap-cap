@@ -1,14 +1,8 @@
 import axios from "axios";
-const isMongoActive = () => {
-  return (localStorage.getItem("activeDB") || "mongo") === "mongo";
-};
 // URL base del backend
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3020";
 // Microservicio de usuarios (otro equipo); el navegador lo llama directo
 const USERS_API_URL = import.meta.env.VITE_USERS_API_URL;
-
-// Token de desarrollo (generado con: node scripts/get-token.js)
-const DEV_TOKEN = import.meta.env.VITE_DEV_TOKEN;
 
 // Helper para parsear respuestas que pueden venir como string o ya como objeto
 // También maneja formato OData de CDS: { "@odata.context": "...", "value": ... }
@@ -51,14 +45,11 @@ const apiClient = axios.create({
   timeout: 15000,
 });
 
-// Interceptor para agregar token automáticamente a todas las peticiones
-apiClient.interceptors.request.use(
-  (config) => {
-    // Ya no necesitamos token JWT, solo USERID del localStorage
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+// Base de datos elegida por el usuario (ver DatabaseContext); el backend la lee del header
+apiClient.interceptors.request.use((config) => {
+  config.headers["X-DB-Type"] = localStorage.getItem("activeDB") || "mongo";
+  return config;
+});
 
 // Interceptor para manejar errores de autenticación
 apiClient.interceptors.response.use(
@@ -333,7 +324,6 @@ export const getAllChannels = async () => {
 
     const response = await apiClient.post("/api/v1/channels/getAllChannels", {
       USERID: currentUser.userid,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos", //DOne
     });
 
     return parseResponse(response.data);
@@ -360,7 +350,6 @@ export const getChannelsSummary = async () => {
 
     const response = await apiClient.post("/api/v1/channels/getChannelsSummary", {
       USERID: currentUser.userid,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos", //DOne
     });
 
     return parseResponse(response.data);
@@ -372,9 +361,7 @@ export const getChannelsSummary = async () => {
 
 export const createChannel = async (channelData) => {
   try {
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
-
-    const response = await apiClient.post(`/api/v1/channels/createChannel?dbType=${activeDB}`, {
+    const response = await apiClient.post("/api/v1/channels/createChannel", {
       ZTCHANNEL: {
         CHANNELNAME: channelData.channelname,
         DESCRIPTION: channelData.description || "",
@@ -393,7 +380,6 @@ export const getChannelMembers = async (channelId) => {
   try {
     const response = await apiClient.post("/api/v1/channel-members/getChannelMembers", {
       CHANNELID: channelId,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",
     });
     return parseResponse(response.data);
   } catch (error) {
@@ -409,7 +395,6 @@ export const addUserToChannel = async (channelId, userId) => {
       CHANNELID: channelId,
       USERID: userId,
       REGUSER: currentUser?.userid || "SYSTEM",
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos", //Done
     });
     return parseResponse(response.data);
   } catch (error) {
@@ -420,11 +405,9 @@ export const addUserToChannel = async (channelId, userId) => {
 // Salir de un canal (Eliminar mi usuario)
 export const removeUserFromChannel = async (channelId, userId) => {
   try {
-    const activeDB = isMongoActive() ? "mongo" : "cosmos";
     const currentUser = getCurrentUser();
 
-    // Pasamos dbType por query params
-    const response = await apiClient.post(`/api/v1/channel-members/removeUserFromChannel?dbType=${activeDB}`, {
+    const response = await apiClient.post("/api/v1/channel-members/removeUserFromChannel", {
       CHANNELID: channelId,
       USERID: userId,
       MODUSER: currentUser?.userid || "SYSTEM",
@@ -441,10 +424,9 @@ export const removeUserFromChannel = async (channelId, userId) => {
 export const updateChannel = async (channelId, channelData) => {
   try {
     //Por query
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
 
     const currentUser = getCurrentUser();
-    const response = await apiClient.post(`/api/v1/channels/updateChannel?dbType=${activeDB}`, {
+    const response = await apiClient.post("/api/v1/channels/updateChannel", {
       CHANNELID: channelId,
       ZTCHANNEL: {
         CHANNELNAME: channelData.name,
@@ -467,10 +449,8 @@ export const deleteChannel = async (channelId) => {
       throw new Error("Usuario no autenticado");
     }
 
-    const activeDB = isMongoActive() ? "mongo" : "cosmos";
 
-    // Pasamos DBTYPE por query params
-    const response = await apiClient.post(`/api/v1/channels/deleteChannel?dbType=${activeDB}`, {
+    const response = await apiClient.post("/api/v1/channels/deleteChannel", {
       CHANNELID: channelId,
       USERID: currentUser.userid,
     });
@@ -488,7 +468,6 @@ export const getMessagesByChannel = async (channelId) => {
   try {
     const response = await apiClient.post("/api/v1/messages/getMessagesByChannel", {
       CHANNELID: channelId,
-      DBTYPE: isMongoActive() ? "mongo" : "cosmos",
     });
     return parseResponse(response.data);
   } catch (error) {
@@ -499,11 +478,9 @@ export const getMessagesByChannel = async (channelId) => {
 
 export const createMessage = async (channelId, content) => {
   try {
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
     const currentUser = getCurrentUser();
 
-    // Pasamos DBTYPE por query params
-    const response = await apiClient.post(`/api/v1/messages/createMessage?dbType=${activeDB}`, {
+    const response = await apiClient.post("/api/v1/messages/createMessage", {
       ZTMESSAGE: {
         CHANNELID: channelId,
         LONGCONTENT: content,
@@ -546,11 +523,10 @@ export const updateMessage = async (msgId, newContent) => {
     }
 
     //  Determinar base de datos activa
-    const activeDB = isMongoActive() ? "mongo" : "cosmos";
 
     //  Llamar al backend para ACTUALIZAR el mensaje
     const response = await apiClient.post(
-      `/api/v1/messages/updateMessage?dbType=${activeDB}`,
+      "/api/v1/messages/updateMessage",
       {
         MSGID: msgId,
         LONGCONTENT: newContent,
@@ -577,11 +553,10 @@ export const deleteMessage = async (msgId) => {
     }
 
     //  Determinar base de datos activa
-    const activeDB = isMongoActive() ? "mongo" : "cosmos";
 
     //  Llamar al backend para eliminar el mensaje
     const response = await apiClient.post(
-      `/api/v1/messages/deleteMessage?dbType=${activeDB}`,
+      "/api/v1/messages/deleteMessage",
       {
         MSGID: msgId,
         USERID: currentUser.userid,
@@ -598,10 +573,7 @@ export const deleteMessage = async (msgId) => {
 
 export const getAllMessages = async () => {
   try {
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
-
-    // Pasamos DBTYPE por query params
-    const response = await apiClient.post(`/api/v1/messages/getAllMessages?DBTYPE=${activeDB}`);
+    const response = await apiClient.post("/api/v1/messages/getAllMessages");
 
     return parseResponse(response.data);
   } catch (error) {
@@ -612,10 +584,7 @@ export const getAllMessages = async () => {
 
 export const getAllView = async (MSGID) => {
   try {
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
-
-    // Pasamos DBTYPE por query params
-    const response = await apiClient.post(`/api/v1/messages/getAllView?DBTYPE=${activeDB}&MSGID=${MSGID}`);
+    const response = await apiClient.post("/api/v1/messages/getAllView", { MSGID });
 
     return parseResponse(response.data);
   } catch (error) {

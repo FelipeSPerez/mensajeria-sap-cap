@@ -1,7 +1,6 @@
 // src/services/ztmessages_status_service.js
 import MessageStatus from "../models/mongodb/ztmessages_status.js";
 import Message from "../models/mongodb/ztmessages.js";
-import ztusers from "../models/mongodb/ztusers.js";
 import { getCosmosDB } from "../config/connectToCosmosDB.js";
 
 /**

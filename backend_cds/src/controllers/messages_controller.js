@@ -1,4 +1,5 @@
 import cds from "@sap/cds";
+import { getDbType } from "../config/dbType.js";
 import {
   createMessageService,
   getAllMessagesService,
@@ -24,14 +25,7 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getAllMessages", async (req) => {
       try {
-        const dbType = (
-          req.query?.DBTYPE || // MAYÚSCULAS
-          req.query?.dbType || // minúsculas
-          req._?.req?.query?.DBTYPE ||
-          req._?.req?.query?.dbType ||
-          req.data?.DBTYPE || // body
-          "mongo"
-        ).toLowerCase();
+        const dbType = getDbType(req);
 
         const messages = await getAllMessagesService(dbType);
         return messages?.length ? messages : [];
@@ -60,9 +54,7 @@ export default class MessagesClass extends cds.ApplicationService {
           req.error(401, "No autenticado. Incluye el token JWT en el header Authorization");
           return;
         }
-
-        // ✅ Obtener dbType desde query params (default mongo)
-        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        const dbType = getDbType(req);
 
         const newMessage = await createMessageService(ZTMESSAGE, userid, dbType);
         return newMessage;
@@ -73,15 +65,12 @@ export default class MessagesClass extends cds.ApplicationService {
     });
 
     /**
-     * 🟢 Actualizar mensaje  const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
-
+     * 🟢 Actualizar mensaje
      */
     this.on("updateMessage", async (req) => {
       try {
         const { MSGID, LONGCONTENT, USERID } = req.data;
-
-        // Detectar base de datos desde query (Mongo o Cosmos)
-        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        const dbType = getDbType(req);
 
         // Validación de parámetros
         if (!MSGID || !LONGCONTENT || !USERID) {
@@ -118,10 +107,9 @@ export default class MessagesClass extends cds.ApplicationService {
 
     this.on("getAllMessageStatus", async (req) => {
       try {
-        // Leer dbType desde query params
-        const DBTYPE = req.query?.DBTYPE || "mongo";
+        const dbType = getDbType(req);
 
-        const statuses = await getAllMessageStatusService(DBTYPE);
+        const statuses = await getAllMessageStatusService(dbType);
         return JSON.stringify(statuses);
       } catch (error) {
         console.error("❌ Error en getAllMessageStatus:", error);
@@ -131,12 +119,10 @@ export default class MessagesClass extends cds.ApplicationService {
 
     this.on("getAllView", async (req) => {
       try {
-        // Leer dbType desde query params
-        const DBTYPE = req.req.query?.DBTYPE || "mongo";
-        const MSGID = req.req.query?.MSGID;
+        const { MSGID } = req.data;
+        const dbType = getDbType(req);
 
-
-        const statuses = await getAllViewService(DBTYPE, MSGID);
+        const statuses = await getAllViewService(dbType, MSGID);
         return JSON.stringify(statuses);
       } catch (error) {
         console.error("❌ Error en getAllMessageStatus:", error);
@@ -148,7 +134,7 @@ export default class MessagesClass extends cds.ApplicationService {
     this.on("deleteMessage", async (req) => {
       try {
         const { MSGID, USERID } = req.data;
-        const dbType = (req.query?.dbType || req._?.req?.query?.dbType || "mongo").toLowerCase();
+        const dbType = getDbType(req);
 
         // Validar que haya usuario
         if (!USERID) {
@@ -170,14 +156,15 @@ export default class MessagesClass extends cds.ApplicationService {
      */
     this.on("getMessagesByChannel", async (req) => {
       try {
-        const { CHANNELID, DBTYPE } = req.data; // dbType se pasa por body
+        const { CHANNELID } = req.data;
+        const dbType = getDbType(req);
 
         if (!CHANNELID) {
           req.error(400, "Falta el parámetro CHANNELID");
           return;
         }
 
-        const messages = await getMessagesByChannelService(CHANNELID, DBTYPE);
+        const messages = await getMessagesByChannelService(CHANNELID, dbType);
         return JSON.stringify(messages);
       } catch (error) {
         console.error("❌ Error en getMessagesByChannel:", error);

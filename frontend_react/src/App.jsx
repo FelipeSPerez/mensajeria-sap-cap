@@ -20,7 +20,6 @@ import { getCurrentUser, updateMessage, getMensajesSistema } from "./services/ch
 import { useSocket } from "./context/SocketContext";
 
 import UserActivityTable from "./components/reports/UserActivityTable";
-import { useDatabase } from "./context/DatabaseContext";
 
 function App() {
   const { socket } = useSocket();
@@ -82,10 +81,6 @@ function App() {
     setIsMembersModalOpen(true);
   };
 
-  // ... (Handlers de la DB, si los tienes) ...
-  const { activeDB, setActiveDB } = useDatabase();
-  const handleSelectMondongo = () => setActiveDB("mongo");
-  const handleSelectCosmos = () => setActiveDB("cosmos");
   const handleOpenUserMessages = () => setIsUserMessagesOpen(true);
   const handleOpenActivityReport = () => setIsActivityReportOpen(true);
 
@@ -168,11 +163,8 @@ function App() {
         toolbar={
           <AppToolbar
             className=""
-            onSelectMondongo={handleSelectMondongo}
-            onSelectCosmos={handleSelectCosmos}
             onOpenUserMessages={handleOpenUserMessages}
             onOpenActivityReport={handleOpenActivityReport} // <--- Pasamos el handler
-            activeDB={activeDB}
           />
         }
         header={

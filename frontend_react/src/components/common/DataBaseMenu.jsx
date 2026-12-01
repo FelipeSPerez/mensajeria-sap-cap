@@ -1,31 +1,22 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { Button, Popover, Button as PopoverButton } from "@ui5/webcomponents-react";
+import { useDatabase } from "../../context/DatabaseContext";
 
 // Import icons
 import "@ui5/webcomponents-icons/dist/menu.js";
 import "@ui5/webcomponents-icons/dist/database.js";
 import "@ui5/webcomponents-icons/dist/table-view.js";
 import "@ui5/webcomponents-icons/dist/customer-history.js";
-function DatabaseMenu({ onSelectMondongo, onSelectCosmos, onOpenUserMessages,onOpenActivityReport }) {
+function DatabaseMenu({ onOpenUserMessages, onOpenActivityReport }) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [activeDB, setActiveDB] = useState("mongo");
+  const { activeDB, setActiveDB } = useDatabase();
   const buttonRef = useRef(null);
-
-  useEffect(() => {
-    const savedDB = localStorage.getItem("activeDB") || "mongo";
-    setActiveDB(savedDB);
-  }, []);
 
   const handleMenuClick = () => setIsPopoverOpen(true);
   const handleClose = () => setIsPopoverOpen(false);
 
   const handleActionSelect = (dbSelected) => {
-    localStorage.setItem("activeDB", dbSelected);
     setActiveDB(dbSelected);
-
-    if (dbSelected === "mongo" && onSelectMondongo) onSelectMondongo("mongo");
-    if (dbSelected === "cosmos" && onSelectCosmos) onSelectCosmos("cosmos");
-
     setIsPopoverOpen(false);
   };
 return (
