@@ -1,0 +1,46 @@
+[
+  {
+    "USERID": "U001",
+    "USERNAME": "Ana Torres",
+    "ALIAS": "ana",
+    "EMAIL": "ana@example.com",
+    "PHONENUMBER": "3110000001",
+    "BIRTHDATE": "1990-03-14",
+    "CEDIID": "1",
+    "COMPANYID": "1",
+    "ROLES": [{ "ROLEID": "jefe.MENSAJERIA" }]
+  },
+  {
+    "USERID": "U002",
+    "USERNAME": "Bruno Díaz",
+    "ALIAS": "bruno",
+    "EMAIL": "bruno@example.com",
+    "PHONENUMBER": "3110000002",
+    "BIRTHDATE": "1995-07-02",
+    "CEDIID": "1",
+    "COMPANYID": "1",
+    "ROLES": [{ "ROLEID": "usuario.MENSAJERIA" }]
+  },
+  {
+    "USERID": "U003",
+    "USERNAME": "Carla Méndez",
+    "ALIAS": "carla",
+    "EMAIL": "carla@example.com",
+    "PHONENUMBER": "3110000003",
+    "BIRTHDATE": "1998-11-21",
+    "CEDIID": "1",
+    "COMPANYID": "1",
+    "ROLES": [{ "ROLEID": "usuario.MENSAJERIA" }]
+  },
+  {
+    "USERID": "U004",
+    "USERNAME": "Diego Ruiz",
+    "ALIAS": "diego",
+    "EMAIL": "diego@example.com",
+    "PHONENUMBER": "3110000004",
+    "BIRTHDATE": "1993-01-30",
+    "CEDIID": "1",
+    "COMPANYID": "1",
+    "ROLES": [{ "ROLEID": "usuario.MENSAJERIA" }]
+  }
+]

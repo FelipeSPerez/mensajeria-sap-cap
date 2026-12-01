@@ -1,0 +1,26 @@
+# Dependencias para correr la mensajería en local:
+#   - MongoDB con datos de prueba
+#   - Sustituto de los microservicios de usuarios y errores
+# Uso: podman compose -f dev/compose.yaml up -d   (o docker compose)
+name: mensajeria-dev
+
+services:
+  mongo:
+    image: docker.io/library/mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/seed.js:/docker-entrypoint-initdb.d/seed.js:ro,z
+
+  servicios-externos:
+    image: docker.io/library/node:22-alpine
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    ports:
+      - "4004:4004"
+    volumes:
+      - ./servicios-externos:/app:ro,z
+
+volumes:
+  mongo-data:
