@@ -1,28 +1,6 @@
+// Notificación del navegador para mensajes nuevos. Si el navegador no las soporta
+// o el usuario no dio permiso, no hace nada: el mensaje igual aparece en el chat.
 export default function showBrowserNotification(title, message) {
-  // Verificar soporte
-  if (!("Notification" in window)) {
-    alert("Este navegador no soporta notificaciones");
-    return;
-  }
-
-  // Ya tiene permiso
-  if (Notification.permission === "granted") {
-    new Notification(title, {
-      body: message,
-      icon: "/icon.png" // opcional
-    });
-    return;
-  }
-
-  // No tiene permiso, pedirlo
-  if (Notification.permission !== "denied") {
-    Notification.requestPermission().then(permission => {
-      if (permission === "granted") {
-        new Notification(title, {
-          body: message,
-          icon: "/icon.png" // opcional
-        });
-      }
-    });
-  }
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  new Notification(title, { body: message });
 }

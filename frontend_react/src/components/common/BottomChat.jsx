@@ -11,15 +11,8 @@ function ButtomChat({ onSettingsClick, onViewMembersClick }) {
   };
   
   const handleActionSelect = (action) => {
-    if (action === "Configuración del canal") {
-      if (onSettingsClick) onSettingsClick();
-    
-    } else if (action === "Ver miembros") {
-      if (onViewMembersClick) onViewMembersClick();
-
-    } else {
-      alert(`INSERTE API AQUI para: ${action}`);
-    }
+    if (action === "Configuración del canal" && onSettingsClick) onSettingsClick();
+    if (action === "Ver miembros" && onViewMembersClick) onViewMembersClick();
     setIsPopoverOpen(false); 
   };
 
@@ -55,8 +48,6 @@ function ButtomChat({ onSettingsClick, onViewMembersClick }) {
           >
             Ver miembros
           </PopoverButton>
-          
-          {/* --- MENSAJES DESTACADOS (ELIMINADO) --- */}
           
           {/* Configuración del canal */}
           <PopoverButton 

@@ -177,8 +177,8 @@ function App() {
             isSystemChannel={isSystemChannel}
           />
         }
-        messages={selectedChannelId ? <MessageList selectedChannelId={selectedChannelId} /> : <SelectChannel />}
-        input={selectedChannelId && !isSystemChannel ? <MessageInput selectedChannelId={selectedChannelId} /> : null}
+        messages={selectedChannelId ? <MessageList /> : <SelectChannel />}
+        input={selectedChannelId && !isSystemChannel ? <MessageInput /> : null}
       />
 
       <CreateChannelModal open={isCreateModalOpen} onClose={handleCloseModal} />

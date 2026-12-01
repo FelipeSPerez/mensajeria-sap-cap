@@ -13,9 +13,12 @@ import {
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
+import { useToast } from "../../context/ToastContext";
+import { errorMessage } from "../../services/chatService";
 
 const ChannelSettingsModal = ({ open, onClose, channelId }) => {
   const { channelsForSidebar, updateChannelDetails, deleteChannel } = useChat();
+  const showToast = useToast();
 
   // --- Estados del formulario ---
   const [channelName, setChannelName] = useState('');
@@ -41,18 +44,17 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
   // 🔌 GUARDAR
   const handleSave = async () => {
     if (!channelName.trim()) {
-      alert("El nombre del canal es obligatorio.");
+      showToast("El nombre del canal es obligatorio");
       return;
     }
 
     try {
       setLoading(true);
       await updateChannelDetails(channelId, channelName, description);
-      alert('Canal actualizado correctamente');
+      showToast("Canal actualizado");
       onClose(); 
     } catch (error) {
-      console.error('Error al actualizar:', error);
-      alert("Error al actualizar el canal: " + error.message);
+      showToast(errorMessage(error, "No se pudo actualizar el canal"));
     } finally {
       setLoading(false);
     }
@@ -68,15 +70,7 @@ const ChannelSettingsModal = ({ open, onClose, channelId }) => {
         // Si sale bien, cerramos
         onClose();
       } catch (error) {
-        console.error('Error al eliminar:', error);
-        
-        // --- AQUÍ ESTÁ LA CLAVE PARA MOSTRAR TU MENSAJE ---
-        // Intentamos extraer el mensaje específico que manda el Backend
-        const backendMsg = error.response?.data?.error?.message || // Estructura común OData/CAP
-                           error.response?.data?.error ||          // Estructura simple
-                           error.message;                          // Fallback genérico
-
-        alert("❌ No se pudo eliminar el canal:\n" + backendMsg);
+        showToast(errorMessage(error, "No se pudo eliminar el canal"));
       } finally {
         setLoading(false);
       }

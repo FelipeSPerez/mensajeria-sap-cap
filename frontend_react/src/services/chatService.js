@@ -45,6 +45,9 @@ const apiClient = axios.create({
   timeout: 15000,
 });
 
+// Mensaje que manda el backend (req.reject) o uno genérico si no hubo respuesta
+export const errorMessage = (error, fallback) => error.response?.data?.error?.message || fallback;
+
 // Base de datos elegida por el usuario (ver DatabaseContext); el backend la lee del header
 apiClient.interceptors.request.use((config) => {
   config.headers["X-DB-Type"] = localStorage.getItem("activeDB") || "mongo";

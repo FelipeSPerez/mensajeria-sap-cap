@@ -11,9 +11,11 @@ import {
   TextArea
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxJustifyContent } from '@ui5/webcomponents-react';
-import { getCurrentUser, updateExternalUser } from '../../services/chatService';
+import { getCurrentUser, updateExternalUser, errorMessage } from '../../services/chatService';
+import { useToast } from "../../context/ToastContext";
 
 const EditProfileModal = ({ open, onClose }) => {
+  const showToast = useToast();
   // Estado para el formulario
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -51,14 +53,12 @@ const EditProfileModal = ({ open, onClose }) => {
         phone
       });
       
-      alert('Perfil actualizado exitosamente');
+      showToast("Perfil actualizado");
       
       onClose();
       
     } catch (err) {
-      console.error('❌ Error al guardar perfil:', err);
-      setError(err.message || 'Error al actualizar el perfil');
-      alert('❌ Error al actualizar el perfil: ' + err.message);
+      setError(errorMessage(err, "No se pudo actualizar el perfil"));
     } finally {
       setLoading(false);
     }

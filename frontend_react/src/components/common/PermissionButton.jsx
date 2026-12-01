@@ -1,12 +1,14 @@
 import React from "react";
 import "@ui5/webcomponents/dist/Button.js";
+import { useToast } from "../../context/ToastContext";
 
 export function PermissionBtn() {
+  const showToast = useToast();
 
   const handleRequestPermission = async () => {
     // Verifica si el navegador soporta notificaciones
     if (!("Notification" in window)) {
-      alert("Tu navegador no soporta notificaciones");
+      showToast("Tu navegador no soporta notificaciones");
       return;
     }
 
@@ -24,17 +26,17 @@ export function PermissionBtn() {
 
       if (permission === "granted") {
         new Notification("¡Permiso concedido!", {
-          body: "Ya puedes recibir notificaciones 🚀"
+          body: "Ya puedes recibir notificaciones"
         });
       } else {
-        alert("Denegaste el permiso de notificaciones");
+        showToast("Denegaste el permiso de notificaciones");
       }
       return;
     }
 
     // Si lo negó
     if (Notification.permission === "denied") {
-      alert("Tienes bloqueadas las notificaciones. Debes habilitarlas manualmente.");
+      showToast("Las notificaciones están bloqueadas; habilítalas en la configuración del navegador");
     }
   };
 

@@ -6,6 +6,7 @@ import Login from "./components/auth/Login.jsx";
 import { ChatProvider } from "./context/ChatContext.jsx";
 import { isAuthenticated } from "./services/chatService.js";
 import { DatabaseProvider } from "./context/DatabaseContext.jsx";
+import { ToastProvider } from "./context/ToastContext.jsx";
 
 import { ThemeProvider } from "@ui5/webcomponents-react";
 import { setTheme } from "@ui5/webcomponents-base/dist/config/Theme.js";
@@ -91,15 +92,15 @@ function Root() {
 
   return (
     <ThemeProvider>
-      <DatabaseProvider>
-        <ChatProvider>
-          <SocketProvider>
-
-            <App />
-
-          </SocketProvider>
-        </ChatProvider>
-      </DatabaseProvider>
+      <ToastProvider>
+        <DatabaseProvider>
+          <ChatProvider>
+            <SocketProvider>
+              <App />
+            </SocketProvider>
+          </ChatProvider>
+        </DatabaseProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

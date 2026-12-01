@@ -1,4 +1,3 @@
-// socket/socketManager.js
 import { Server as SocketServer } from "socket.io";
 import { socketAuthMiddleware } from "./middlewares/socketAuth.js";
 
@@ -8,15 +7,7 @@ const connectedUsers = new Map(); // userid -> socketId[]
 const pendingMessages = new Map(); // userid -> {event, data, timestamp}[]
 
 export const initializeSocket = (server) => {
-  const io = new SocketServer(
-    server
-    // {
-    //   cors: {
-    //     origin: process.env.FRONTEND_URL || "http://localhost:5173", // Your frontend URL
-    //     credentials: true, // Important if using cookies/auth
-    //   },
-    // }
-  );
+  const io = new SocketServer(server);
 
   // Socket authentication middleware
   io.use(socketAuthMiddleware);
@@ -46,36 +37,7 @@ export const initializeSocket = (server) => {
       }
     });
 
-    socket.on("message", (item) => {
-      socket.broadcast.emit("message", {
-        longcontent: item.longcontent,
-        chatId: item.chatId,
-        userId: item.userId,
-        msgId: item.msgId,
-        time: item.time,
-        date: item.date,
-      });
-    });
 
-    socket.on("editmessage", (item) => {
-      socket.broadcast.emit("editmessage", {
-        longcontent: item.longcontent,
-        messageId: item.messageId,
-        chatId: item.chatId,
-        userId: item.userId,
-      });
-    });
-
-    // Example: Handle private messages
-    // socket.on("private_message", (data) => {
-    //   const { toUserId, message } = data;
-    //   // Send to specific user
-    //   sendToUser(toUserId, "private_message", {
-    //     from: socket.userid,
-    //     message: message,
-    //     timestamp: new Date()
-    //   });
-    // });
   });
 
   // Function to deliver pending messages to a user when they connect

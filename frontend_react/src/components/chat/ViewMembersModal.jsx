@@ -15,12 +15,15 @@ import {
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
+import { useToast } from "../../context/ToastContext";
+import { errorMessage } from "../../services/chatService";
 import * as chatService from '../../services/chatService';
 import { getUserProfilePic } from '../../services/chatService';
 
 const ViewMembersModal = ({ open, onClose, channelId }) => {
   // 1. Obtener datos y funciones del contexto
   const { users, currentUserId, channelsForSidebar, leaveChannel, addMember } = useChat();
+  const showToast = useToast();
   
   // 2. Identificar al Creador (para UI) y verificar si el usuario actual es Admin
   const currentChannel = channelsForSidebar.find(c => c.id === channelId);
@@ -176,12 +179,11 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
         );
         await Promise.all(promises);
         
-        alert("Usuarios eliminados correctamente.");
+        showToast("Miembros eliminados");
         setSelectedToKick([]); 
         await loadMembers();   
       } catch (error) {
-        console.error("Error eliminando:", error);
-        alert("Error al eliminar usuarios.");
+        showToast(errorMessage(error, "No se pudieron eliminar los miembros"));
       } finally {
         setLoading(false);
       }
@@ -198,13 +200,12 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
       );
       await Promise.all(promises);
       
-      alert(`✅ Se agregaron ${selectedToAdd.length} usuarios.`);
+      showToast(`Se agregaron ${selectedToAdd.length} miembros`);
       setSelectedToAdd([]);
       setActiveTab('miembros');
       await loadMembers();
     } catch (error) {
-      console.error("Error agregando:", error);
-      alert("Error al agregar usuarios.");
+      showToast(errorMessage(error, "No se pudieron agregar los miembros"));
     } finally {
       setLoading(false);
     }
@@ -218,7 +219,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
          await leaveChannel(channelId);
          onClose();
        } catch (error) {
-         alert("Error al salir.");
+         showToast(errorMessage(error, "No se pudo salir del canal"));
        } finally {
          setLoading(false);
        }

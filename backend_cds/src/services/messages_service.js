@@ -57,9 +57,23 @@ export const getAllMessages = (dbType) => getStore(dbType).find("ZTMESSAGES");
 export const getChannelMessages = async (channelId, dbType) =>
   (await getStore(dbType).find("ZTMESSAGES", { CHANNELID: channelId })).sort(byDateAsc);
 
+// Avisa en vivo a los demás miembros del canal; quien hizo el cambio ya lo tiene en pantalla
+const broadcast = (memberIds, author, event, payload) =>
+  memberIds.filter((userId) => userId !== author).forEach((userId) => socketManager.sendToUser(userId, event, payload));
+
 export const createMessage = async (data, dbType) => {
   const db = getStore(dbType);
-  return saveMessage(db, data, await channelMemberIds(db, data.CHANNELID));
+  const members = await channelMemberIds(db, data.CHANNELID);
+  const message = await saveMessage(db, data, members);
+  broadcast(members, message.REGUSER, "message", {
+    longcontent: message.LONGCONTENT,
+    chatId: message.CHANNELID,
+    userId: message.REGUSER,
+    msgId: message.MSGID,
+    time: message.REGTIME,
+    date: message.REGDATE,
+  });
+  return message;
 };
 
 export const updateMessage = async (msgId, content, userId, dbType) => {
@@ -70,6 +84,12 @@ export const updateMessage = async (msgId, content, userId, dbType) => {
   const { date, time } = timestamp();
   const changes = { LONGCONTENT: content, MODUSER: userId, MODDATE: date, MODTIME: time };
   await db.update("ZTMESSAGES", { MSGID: msgId }, changes);
+  broadcast(await channelMemberIds(db, message.CHANNELID), userId, "editmessage", {
+    longcontent: content,
+    messageId: msgId,
+    chatId: message.CHANNELID,
+    userId,
+  });
   return { ...message, ...changes };
 };
 
@@ -80,6 +100,7 @@ export const deleteMessage = async (msgId, userId, dbType) => {
 
   const { date, time } = timestamp();
   await db.update("ZTMESSAGES", { MSGID: msgId }, { DELETED: true, MODUSER: userId, MODDATE: date, MODTIME: time });
+  broadcast(await channelMemberIds(db, message.CHANNELID), userId, "deletemessage", { msgId, chatId: message.CHANNELID });
   return { MSGID: msgId };
 };
 

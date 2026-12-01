@@ -83,14 +83,14 @@ this.on("{accion}", (req) =>
 `handle()` registra los errores inesperados con el nombre de la acción. No se dejan `console.log` de depuración ni logs que impriman mensajes, usuarios o documentos completos.
 
 ### Socket.IO
-Cada cambio que otros usuarios deben ver en vivo emite un evento desde el backend después de guardar en la BD. El frontend escucha los eventos en `App.jsx`. Un evento que el frontend escucha tiene que existir en el backend, y al revés.
+El backend emite los eventos después de guardar en la base de datos, solo a los usuarios que deben verlos (`socketManager.sendToUser`). El cliente no reenvía eventos. El frontend los escucha en `App.jsx`. Un evento que el frontend escucha tiene que existir en el backend, y al revés.
 
-| Evento | Lo emite |
-|---|---|
-| `message` | socketManager, reenvía lo que manda el cliente |
-| `editmessage` | socketManager, reenvía lo que manda el cliente |
-| `deletemessage` | Nadie: el frontend lo escucha pero el backend aún no lo emite |
-| `nueva_notificacion_sistema` | `sendSystemNotification` en messages_service.js |
+| Evento | Lo emite (messages_service.js) | Lo reciben |
+|---|---|---|
+| `message` | `createMessage` | Los demás miembros del canal |
+| `editmessage` | `updateMessage` | Los demás miembros del canal |
+| `deletemessage` | `deleteMessage` | Los demás miembros del canal |
+| `nueva_notificacion_sistema` | `sendSystemNotification` | Destinatarios de la notificación |
 
 ### Microservicios de otros equipos
 El login, los usuarios, roles y fotos vienen del microservicio de usuarios (`USERS_API_URL`, `external_users_service.js`). Los errores críticos se reportan al microservicio de errores (`ERRORS_API_URL`, opcional). No los mantiene este equipo: no se cambia su contrato ni se replica su lógica aquí.
@@ -120,7 +120,7 @@ La interfaz usa componentes de `@ui5/webcomponents-react`. Tailwind es para espa
 `async/await` con `try/catch/finally`, sin `.then()`. El estado de carga se apaga en `finally`.
 
 ### Avisos al usuario
-No se usa `alert()`. Los avisos de éxito o error usan `Toast` de `@ui5/webcomponents-react`, sin emojis en el texto.
+No se usa `alert()`. Los avisos de éxito o error usan `useToast()` de `context/ToastContext.jsx`, sin emojis en el texto. El mensaje de error del backend se obtiene con `errorMessage(error, textoDeRespaldo)` de `chatService.js`. Para confirmar acciones destructivas se usa `confirm()`.
 
 ## Simplicidad
 

@@ -13,10 +13,13 @@ import {
 } from '@ui5/webcomponents-react';
 import { FlexBox, FlexBoxDirection, FlexBoxAlignItems } from '@ui5/webcomponents-react';
 import { useChat } from '../../context/ChatContext';
+import { useToast } from "../../context/ToastContext";
+import { errorMessage } from "../../services/chatService";
 import { getUserProfilePic } from '../../services/chatService';
 
 const CreateChannelModal = ({ open, onClose }) => {
   const { users, currentUserId, createChannel } = useChat();
+  const showToast = useToast();
   
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
@@ -37,11 +40,10 @@ const CreateChannelModal = ({ open, onClose }) => {
       setSelectedMembers([]);
       setSearchTerm('');
       
-      alert('✅ Canal creado exitosamente');
+      showToast("Canal creado");
       onClose();
     } catch (err) {
-      console.error('❌ Error al crear canal:', err);
-      alert('❌ Error al crear canal: ' + err.message);
+      showToast(errorMessage(err, "No se pudo crear el canal"));
     } finally {
       setLoading(false);
     }

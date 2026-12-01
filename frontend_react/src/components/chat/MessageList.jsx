@@ -3,11 +3,8 @@ import { Message } from "./Message";
 import { useChat } from "../../context/ChatContext";
 import { MessageDetailsModal } from "./MessageDetailsModal";
 import { MessageOptionsMenu } from "./MessageOptionsMenu";
-import { getCurrentUser } from "../../services/chatService";
-import { useSocket } from "../../context/SocketContext";
 
-export function MessageList({ selectedChannelId }) {
-  const { socket } = useSocket();
+export function MessageList() {
   // 2. Obtén la función 'updateMessage' del contexto
   const { messagesForSelectedChannel, updateMessage, deleteMessage } = useChat();
 
@@ -91,12 +88,6 @@ export function MessageList({ selectedChannelId }) {
             onCancelEdit={() => setEditingMsgId(null)}
             onSaveEdit={(newText) => {
               updateMessage(msg.MSGID, newText);
-              socket.emit("editmessage", {
-                longcontent: newText,
-                messageId: msg.MSGID,
-                chatId: selectedChannelId,
-                userId: getCurrentUser().userid,
-              });
               setEditingMsgId(null);
             }}
             // --- 6. NUEVA PROP para el menú ---
