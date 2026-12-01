@@ -1,55 +1,56 @@
+// El usuario que hace la petición sale del token (req.user.id), no de los parámetros.
+// Cada acción declara @requires porque sendNotificacionSistema es pública.
 @impl: 'src/controllers/messages_controller.js'
-
 service MessagesRoutes @(path: '/api/v1/messages') {
 
-    action getAllView(
-        MSGID: String
+    @requires: 'authenticated-user'
+    action getAllMessages() returns String;
+
+    @requires: 'authenticated-user'
+    action getMessagesByChannel(
+        CHANNELID: String
     ) returns String;
 
+    @requires: 'authenticated-user'
     action createMessage(
         ZTMESSAGE: {
             CHANNELID  : String;
             LONGCONTENT: String;
-            REGUSER    : String;
         }
     ) returns String;
 
-    action getAllMessages() returns String;
-
+    @requires: 'authenticated-user'
     action updateMessage(
         MSGID: String,
-        LONGCONTENT: String,
-        USERID: String,
+        LONGCONTENT: String
     ) returns String;
-    
+
+    @requires: 'authenticated-user'
     action deleteMessage(
-        MSGID: String,
-        USERID: String,
+        MSGID: String
     ) returns String;
 
+    @requires: 'authenticated-user'
     action markMessagesRead(
-        READ_RECEIPTS: array of {
-            MSGID: String;
-            USERID: String;
-        }
+        MSGIDS: array of String
     ) returns String;
 
-    action getMessagesByChannel(
-        CHANNELID: String,
+    @requires: 'authenticated-user'
+    action getAllView(
+        MSGID: String
     ) returns String;
 
-    action getMensajesSistema(
-        USERID: String,
-    ) returns String;
+    @requires: 'authenticated-user'
+    action getMensajesSistema() returns String;
 
-    action markMensajesSistemaRead(
-        USERID: String,
-    ) returns String;
+    @requires: 'authenticated-user'
+    action markMensajesSistemaRead() returns String;
 
+    // Pública: la llaman otros microservicios del sistema para avisar a usuarios o canales
     action sendNotificacionSistema(
         RECEIPTS: array of String,
         CHANNELS: array of String,
         CONTENT: String,
-        LINK: String,
+        LINK: String
     ) returns String;
 }

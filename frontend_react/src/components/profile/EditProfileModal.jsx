@@ -47,11 +47,7 @@ const EditProfileModal = ({ open, onClose }) => {
       setLoading(true);
       setError('');
       
-      const updatedUser = await updateExternalUser(userid, {
-        username,
-        alias,
-        phone
-      });
+      await updateExternalUser({ username, alias, phone });
       
       showToast("Perfil actualizado");
       

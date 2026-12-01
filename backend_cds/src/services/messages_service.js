@@ -104,20 +104,18 @@ export const deleteMessage = async (msgId, userId, dbType) => {
   return { MSGID: msgId };
 };
 
-// receipts: [{ MSGID, USERID }]. Solo crea el estado READ que todavía no existe.
-export const markAsRead = async (receipts, dbType) => {
+// Marca los mensajes como leídos por el usuario; solo crea el estado READ que todavía no existe
+export const markAsRead = async (msgIds, userId, dbType) => {
   const db = getStore(dbType);
-  const msgIds = [...new Set(receipts.map((receipt) => receipt.MSGID))];
   const [messages, alreadyRead] = await Promise.all([
     db.find("ZTMESSAGES", { MSGID: msgIds }),
-    db.find("ZTMESSAGES_STATUS", { MSGID: msgIds, STATUSID: "READ" }),
+    db.find("ZTMESSAGES_STATUS", { MSGID: msgIds, USERID: userId, STATUSID: "READ" }),
   ]);
-  const authorOf = new Map(messages.map((message) => [message.MSGID, message.REGUSER]));
-  const readKeys = new Set(alreadyRead.map((read) => `${read.MSGID}|${read.USERID}`));
+  const readIds = new Set(alreadyRead.map((read) => read.MSGID));
   const now = timestamp();
 
-  const pending = receipts.filter((r) => authorOf.has(r.MSGID) && !readKeys.has(`${r.MSGID}|${r.USERID}`));
-  await db.insertMany("ZTMESSAGES_STATUS", pending.map((r) => status(r.MSGID, r.USERID, authorOf.get(r.MSGID), "READ", now)));
+  const pending = messages.filter((message) => !readIds.has(message.MSGID));
+  await db.insertMany("ZTMESSAGES_STATUS", pending.map((m) => status(m.MSGID, userId, m.REGUSER, "READ", now)));
   return { count: pending.length };
 };
 
@@ -146,7 +144,7 @@ export const getSystemNotifications = async (userId, dbType) => {
 
 export const markSystemNotificationsRead = async (userId, dbType) => {
   const notificaciones = await systemMessagesOf(getStore(dbType), userId);
-  return markAsRead(notificaciones.map((n) => ({ MSGID: n.MSGID, USERID: userId })), dbType);
+  return markAsRead(notificaciones.map((n) => n.MSGID), userId, dbType);
 };
 
 const notify = (userIds, message) => {

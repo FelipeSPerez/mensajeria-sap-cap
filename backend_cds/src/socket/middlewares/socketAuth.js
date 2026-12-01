@@ -1,18 +1,9 @@
-export const socketAuthMiddleware = async (socket, next) => {
-  try {
-    const token = socket.handshake.auth.token || socket.handshake.query.token;
+import { verifyToken } from "../../auth.js";
 
-    if (!token) {
-      console.error("No se proporcionó token en socket");
-      return next(new Error("Authentication error: No token provided"));
-    }
-
-    socket.userid = token.userid;
-    socket.user = token;
-
-    next();
-  } catch (error) {
-    console.error("Socket auth error:", error);
-    next(new Error("Authentication error: Invalid token"));
-  }
+// Solo se conecta quien trae un JWT válido de la mensajería (el mismo del login)
+export const socketAuthMiddleware = (socket, next) => {
+  const userId = verifyToken(socket.handshake.auth?.token);
+  if (!userId) return next(new Error("Sesión inválida o expirada"));
+  socket.userid = userId;
+  next();
 };

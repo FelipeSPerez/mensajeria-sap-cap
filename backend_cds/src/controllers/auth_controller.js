@@ -1,19 +1,15 @@
 import cds from "@sap/cds";
-import { loginUser } from "../services/auth_service.js";
+import { handle } from "../errors.js";
+import { login } from "../services/auth_service.js";
 
-export default class AuthClass extends cds.ApplicationService {
+export default class AuthService extends cds.ApplicationService {
   init() {
-    this.on("login", async (req) => {
-      try {
+    this.on("login", (req) =>
+      handle(req, "login", async () => {
         const { email, alias } = req.data;
-        const result = await loginUser(email, alias);
-        return JSON.stringify(result);
-      } catch (error) {
-        console.error('❌ Error en login controller:', error.message);
-        req.error(401, error.message);
-      }
-    });
-
-    return super.init();
+        if (!email || !alias) return req.reject(400, "Faltan correo o alias");
+        return JSON.stringify(await login(email, alias));
+      })
+    );
   }
 }

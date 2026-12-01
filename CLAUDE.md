@@ -30,6 +30,7 @@ backend_cds/
   src/services/{entidad}_service.js  # Lógica de negocio
   src/db/                            # Capa de datos: index.js elige mongo.js o cosmos.js
   src/errors.js                      # AppError y handle()
+  src/auth.js                        # Validación del JWT (auth de CAP) y firma de tokens
   src/socket/socketManager.js
   src/config/                        # Conexiones y lectura del .env
   scripts/seed.mjs, scripts/smoke-test.mjs
@@ -44,7 +45,7 @@ sap_fiori_web_channels/              # Prototipo SAPUI5 con datos simulados
 ## Backend
 
 ### Capas
-`.cds` declara la acción. El controller valida `req.data`, llama al service y responde con `JSON.stringify`. El service tiene la lógica de negocio y usa la capa de datos. El controller no toca la base de datos.
+`.cds` declara la acción y quién puede llamarla (`@requires`). El controller valida `req.data`, toma el usuario de `req.user.id`, llama al service y responde con `JSON.stringify`. El service tiene la lógica de negocio y usa la capa de datos. El controller no toca la base de datos.
 
 ### Acceso a datos
 `getStore(dbType)` de `src/db/index.js` devuelve `mongo.js` o `cosmos.js`. Los dos exponen las mismas funciones (`find`, `findOne`, `insert`, `insertMany`, `update`) con filtros de igualdad `{ CAMPO: valor }`; un arreglo como valor significa "uno de estos". El service no repite `if (dbType === "mongo")`.
@@ -131,7 +132,17 @@ No se usa `alert()`. Los avisos de éxito o error usan `useToast()` de `context/
 
 ## Seguridad
 
-Pendiente conocido: el backend toma `USERID` del body y el socket acepta cualquier objeto como token, así que el servidor no sabe quién hace la petición. Hasta que exista autenticación con JWT, no se agregan permisos nuevos que dependan de `USERID` del body sin anotarlo en el commit.
+El login (`auth_service.js`) valida correo y alias contra el microservicio de usuarios y emite un JWT firmado con `JWT_SECRET`. `src/auth.js` es el `auth` de CAP: valida el token y deja el usuario en `req.user.id`. Los servicios llevan `@requires: 'authenticated-user'`; solo `login` y `sendNotificacionSistema` (la llaman otros microservicios) son públicas. El socket valida el mismo token.
+
+El usuario que hace la petición siempre es `req.user.id`. Las acciones no reciben `USERID`, `REGUSER` ni `MODUSER` del usuario de la sesión; `USERID` en un parámetro es otro usuario (el miembro que se agrega o se quita). Los permisos (autor del mensaje, creador del canal) se validan en el service con `AppError(403, ...)`.
+
+```js
+this.on("{accion}", (req) =>
+  handle(req, "{accion}", async () => JSON.stringify(await {accion}(req.data.{CAMPO}, req.user.id, getDbType(req))))
+);
+```
+
+En el frontend, el token se guarda en `localStorage` al iniciar sesión y el interceptor de `apiClient` lo manda en `Authorization`. Un 401 cierra la sesión.
 
 Nunca se versionan `.env`, llaves ni cadenas de conexión. Una variable nueva se agrega a `.env.example` con un valor que funcione en local.
 

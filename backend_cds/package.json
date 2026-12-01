@@ -11,13 +11,10 @@
     "@dotenvx/dotenvx": "^1.39.0",
     "@sap/cds": "^8",
     "axios": "^1.13.2",
-    "bcrypt": "^6.0.0",
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "express": "^4",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.13.1",
-    "morgan": "^1.10.1",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
@@ -36,8 +33,12 @@
   "cds": {
     "folders": {
       "files": "src",
-      "db": "src/models",
       "srv": "src/routes"
+    },
+    "requires": {
+      "auth": {
+        "impl": "src/auth.js"
+      }
     }
   }
 }

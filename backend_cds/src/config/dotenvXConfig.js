@@ -9,3 +9,4 @@ export const DB_NAME = process.env.DB_NAME || "NOT FOUND";
 // Microservicios de otros equipos
 export const USERS_API_URL = process.env.USERS_API_URL || "NOT FOUND";
 export const ERRORS_API_URL = process.env.ERRORS_API_URL || "";
+export const JWT_SECRET = process.env.JWT_SECRET;

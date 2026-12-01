@@ -1,45 +1,25 @@
-import { getExternalUserByEmail } from './external_users_service.js';
+import { getExternalUserByEmail } from "./external_users_service.js";
+import { signToken } from "../auth.js";
+import { AppError } from "../errors.js";
 
-/**
- * Login simple: valida email y alias contra API de gadev
- * @param {string} email - Email del usuario
- * @param {string} alias - Alias del usuario (usado como contraseña)
- * @returns {Object} Datos del usuario si las credenciales son válidas
- */
-export const loginUser = async (email, alias) => {
-  try {
-    // Buscar usuario en gadev por email
-    const externalUser = await getExternalUserByEmail(email);
+// Las credenciales las valida el microservicio de usuarios: se inicia sesión con el
+// correo y el alias. Si son correctas, se emite el JWT de la mensajería.
+export const login = async (email, alias) => {
+  const user = await getExternalUserByEmail(email);
+  // Mismo mensaje para correo inexistente o alias incorrecto, para no revelar qué correos existen
+  if (!user || user.ALIAS !== alias) throw new AppError(401, "Correo o alias incorrectos");
+  if (!user.ACTIVED || user.DELETED) throw new AppError(403, "El usuario está inactivo");
 
-    if (!externalUser) {
-      throw new Error('Usuario no encontrado');
-    }
-
-    // Validar que el alias coincida
-    if (externalUser.ALIAS !== alias) {
-      throw new Error('Credenciales inválidas');
-    }
-
-    // Validar que el usuario esté activo
-    if (!externalUser.ACTIVED || externalUser.DELETED) {
-      throw new Error('Usuario inactivo o eliminado');
-    }
-
-    // Retornar datos del usuario
-    return {
-      success: true,
-      user: {
-        userid: externalUser.USERID,
-        username: externalUser.USERNAME,
-        email: externalUser.EMAIL,
-        alias: externalUser.ALIAS,
-        phone: externalUser.PHONENUMBER,
-        cediid: externalUser.CEDIID,
-        actived: externalUser.ACTIVED
-      }
-    };
-  } catch (error) {
-    console.error('❌ Error en login:', error.message);
-    throw error;
-  }
+  return {
+    token: signToken(user.USERID),
+    user: {
+      userid: user.USERID,
+      username: user.USERNAME,
+      email: user.EMAIL,
+      alias: user.ALIAS,
+      phone: user.PHONENUMBER,
+      cediid: user.CEDIID,
+      actived: user.ACTIVED,
+    },
+  };
 };

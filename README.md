@@ -6,12 +6,13 @@ Es el proyecto final de las materias de Desarrollo de Software, Ingeniería Web 
 
 ## Funcionalidades
 
-- **Canales**: crear, editar y eliminar canales, agregar o quitar miembros y salir de un canal. El creador y los usuarios con rol de jefe administran el canal.
-- **Mensajes en tiempo real**: envío y edición instantáneos con Socket.IO, borrado con validación de permisos y enlaces adjuntos.
+- **Canales**: crear, editar y eliminar canales, agregar o quitar miembros y salir de un canal. El creador administra el canal.
+- **Mensajes en tiempo real**: envío, edición y borrado instantáneos con Socket.IO; solo el autor edita o borra sus mensajes.
 - **Confirmaciones de lectura**: estado *enviado / leído*, detalle de "visto por" y contador de no leídos por canal.
 - **Notificaciones del sistema**: avisos a usuarios o a canales completos, con panel de notificaciones y notificaciones nativas del navegador. Los eventos de un usuario desconectado se entregan al reconectarse.
 - **Perfil de usuario**: foto, datos personales y rol, obtenidos del microservicio de usuarios.
 - **Reportes**: tabla dinámica de actividad; el rol de jefe ve todos los canales y mensajes.
+- **Sesión con JWT**: el backend emite un token al iniciar sesión y con él identifica al usuario en la API y en el socket.
 - **Persistencia dual**: la misma API funciona con **MongoDB** o **Azure Cosmos DB**, y se elige desde la interfaz.
 
 ## Stack
@@ -68,7 +69,7 @@ npm install
 npm run dev
 ```
 
-Usuarios de prueba (se inicia sesión con correo y alias):
+Usuarios de prueba. Se inicia sesión con el correo y el alias: el sistema no tiene contraseñas propias, las credenciales las valida el microservicio de usuarios.
 
 | Correo | Alias | Rol |
 | --- | --- | --- |
@@ -98,6 +99,7 @@ Cada paquete trae un `.env.example` que funciona con el entorno de `dev/compose.
 | `COSMOSDB_ENDPOINT`, `COSMOSDB_KEY`, `COSMOSDB_DATABASE` | backend | Azure Cosmos DB (en local, el emulador). Vacías = Cosmos deshabilitado |
 | `USERS_API_URL` | backend | Microservicio de usuarios |
 | `ERRORS_API_URL` | backend | Microservicio de errores. Vacía = no se reportan errores |
+| `JWT_SECRET` | backend | Clave con la que se firman los tokens de sesión |
 | `VITE_API_URL` | frontend | URL del backend |
 | `VITE_USERS_API_URL` | frontend | Microservicio de usuarios |
 | `API_PROXY_TARGET`, `SOCKET_PROXY_TARGET` | frontend | Destinos del proxy de Vite para `/api` y `/socket.io` |

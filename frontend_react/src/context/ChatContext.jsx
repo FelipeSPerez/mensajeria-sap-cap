@@ -309,11 +309,7 @@ export const ChatProvider = ({ children }) => {
 
       try {
         // Crear canal en el backend
-        const newChannel = await chatService.createChannel({
-          channelname: channelName,
-          description: description || "",
-          creatorId: currentUserId,
-        });
+        const newChannel = await chatService.createChannel({ channelname: channelName, description });
 
 
         // Agregar miembros al canal (creador + seleccionados)

@@ -31,34 +31,32 @@ export default class MessagesService extends cds.ApplicationService {
     this.on("createMessage", (req) =>
       handle(req, "createMessage", async () => {
         const { ZTMESSAGE } = req.data;
-        if (!ZTMESSAGE?.CHANNELID || !ZTMESSAGE?.LONGCONTENT || !ZTMESSAGE?.REGUSER) {
-          return req.reject(400, "Faltan CHANNELID, LONGCONTENT o REGUSER");
-        }
-        return JSON.stringify(await createMessage(ZTMESSAGE, getDbType(req)));
+        if (!ZTMESSAGE?.CHANNELID || !ZTMESSAGE?.LONGCONTENT) return req.reject(400, "Faltan CHANNELID o LONGCONTENT");
+        return JSON.stringify(await createMessage({ ...ZTMESSAGE, REGUSER: req.user.id }, getDbType(req)));
       })
     );
 
     this.on("updateMessage", (req) =>
       handle(req, "updateMessage", async () => {
-        const { MSGID, LONGCONTENT, USERID } = req.data;
-        if (!MSGID || !LONGCONTENT || !USERID) return req.reject(400, "Faltan MSGID, LONGCONTENT o USERID");
-        return JSON.stringify(await updateMessage(MSGID, LONGCONTENT, USERID, getDbType(req)));
+        const { MSGID, LONGCONTENT } = req.data;
+        if (!MSGID || !LONGCONTENT) return req.reject(400, "Faltan MSGID o LONGCONTENT");
+        return JSON.stringify(await updateMessage(MSGID, LONGCONTENT, req.user.id, getDbType(req)));
       })
     );
 
     this.on("deleteMessage", (req) =>
       handle(req, "deleteMessage", async () => {
-        const { MSGID, USERID } = req.data;
-        if (!MSGID || !USERID) return req.reject(400, "Faltan MSGID o USERID");
-        return JSON.stringify(await deleteMessage(MSGID, USERID, getDbType(req)));
+        const { MSGID } = req.data;
+        if (!MSGID) return req.reject(400, "Falta MSGID");
+        return JSON.stringify(await deleteMessage(MSGID, req.user.id, getDbType(req)));
       })
     );
 
     this.on("markMessagesRead", (req) =>
       handle(req, "markMessagesRead", async () => {
-        const { READ_RECEIPTS } = req.data;
-        if (!READ_RECEIPTS?.length) return JSON.stringify({ count: 0 });
-        return JSON.stringify(await markAsRead(READ_RECEIPTS, getDbType(req)));
+        const { MSGIDS } = req.data;
+        if (!MSGIDS?.length) return JSON.stringify({ count: 0 });
+        return JSON.stringify(await markAsRead(MSGIDS, req.user.id, getDbType(req)));
       })
     );
 
@@ -72,17 +70,13 @@ export default class MessagesService extends cds.ApplicationService {
 
     this.on("getMensajesSistema", (req) =>
       handle(req, "getMensajesSistema", async () => {
-        const { USERID } = req.data;
-        if (!USERID) return req.reject(400, "Falta USERID");
-        return JSON.stringify(await getSystemNotifications(USERID, getDbType(req)));
+        return JSON.stringify(await getSystemNotifications(req.user.id, getDbType(req)));
       })
     );
 
     this.on("markMensajesSistemaRead", (req) =>
       handle(req, "markMensajesSistemaRead", async () => {
-        const { USERID } = req.data;
-        if (!USERID) return req.reject(400, "Falta USERID");
-        return JSON.stringify(await markSystemNotificationsRead(USERID, getDbType(req)));
+        return JSON.stringify(await markSystemNotificationsRead(req.user.id, getDbType(req)));
       })
     );
 

@@ -1,7 +1,6 @@
 import express from "express";
 import cds from "@sap/cds";
 import cors from "cors";
-import cookieParser from "cookie-parser";
 import "./src/config/connectToMongoDB.js";
 import { connectToCosmos } from "./src/config/connectToCosmosDB.js";
 
@@ -16,7 +15,6 @@ export default async (o) => {
 
     // Middlewares
     app.use(express.json({ limit: "500kb" }));
-    app.use(cookieParser());
     app.use(cors());
     await connectToCosmos();
 

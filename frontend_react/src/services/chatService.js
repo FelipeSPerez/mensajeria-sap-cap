@@ -1,619 +1,181 @@
 import axios from "axios";
-// URL base del backend
+
+// Todas las llamadas HTTP del frontend. El backend identifica al usuario por el JWT,
+// así que ninguna función manda USERID del usuario de la sesión.
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3020";
-// Microservicio de usuarios (otro equipo); el navegador lo llama directo
+// Microservicio de usuarios (otro equipo); el navegador lo consulta para perfil y foto
 const USERS_API_URL = import.meta.env.VITE_USERS_API_URL;
 
-// Helper para parsear respuestas que pueden venir como string o ya como objeto
-// También maneja formato OData de CDS: { "@odata.context": "...", "value": ... }
-const parseResponse = (data) => {
-  // Si es formato OData, extraer el value
-  if (data && typeof data === "object" && data.hasOwnProperty("value")) {
-    const value = data.value;
-    // Si el value es string, parsearlo
-    if (typeof value === "string") {
-      try {
-        return JSON.parse(value);
-      } catch (e) {
-        console.warn("⚠️ No se pudo parsear el value de OData:", value);
-        return value;
-      }
-    }
-    return value;
-  }
-
-  // Si es string directo, parsearlo
-  if (typeof data === "string") {
-    try {
-      return JSON.parse(data);
-    } catch (e) {
-      console.warn("⚠️ No se pudo parsear la respuesta:", data);
-      return data;
-    }
-  }
-
-  return data;
-};
-
-// Crear instancia de axios con configuración base
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
   timeout: 15000,
 });
 
-// Mensaje que manda el backend (req.reject) o uno genérico si no hubo respuesta
-export const errorMessage = (error, fallback) => error.response?.data?.error?.message || fallback;
-
-// Base de datos elegida por el usuario (ver DatabaseContext); el backend la lee del header
+// Sesión y base de datos activa (ver DatabaseContext) en cada petición
 apiClient.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   config.headers["X-DB-Type"] = localStorage.getItem("activeDB") || "mongo";
   return config;
 });
 
-// Interceptor para manejar errores de autenticación
+// Si el token expiró o no es válido, se cierra la sesión y se vuelve al login
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Sesión inválida
-      localStorage.removeItem("user");
-      console.warn("⚠️ Sesión inválida. Debes iniciar sesión nuevamente.");
+    if (error.response?.status === 401 && getToken()) {
+      logout();
+      window.location.reload();
     }
     return Promise.reject(error);
   }
 );
 
-// ==================== AUTENTICACIÓN ====================
-
-/**
- * Login simple: email + alias
- */
-export const login = async (email, alias) => {
-  try {
-    const response = await apiClient.post("/api/v1/auth/login", { email, alias });
-
-    const data = parseResponse(response.data);
-
-    if (!data.success || !data.user) {
-      throw new Error("Respuesta de login inválida");
-    }
-
-    // Guardar usuario en localStorage
-    localStorage.setItem("user", JSON.stringify(data.user));
-
-    return data.user;
-  } catch (error) {
-    console.error("❌ Error en login:", error.response?.data || error.message);
-    throw error;
-  }
+// Las acciones de CAP responden { value: "<json>" }
+const post = async (path, body = {}) => {
+  const { data } = await apiClient.post(path, body);
+  return typeof data?.value === "string" ? JSON.parse(data.value) : data?.value;
 };
 
-/**
- * Logout
- */
+// Mensaje que manda el backend (req.reject) o uno genérico si no hubo respuesta
+export const errorMessage = (error, fallback) => error.response?.data?.error?.message || fallback;
+
+// ==================== SESIÓN ====================
+
+export const login = async (email, alias) => {
+  const { token, user } = await post("/api/v1/auth/login", { email, alias });
+  localStorage.setItem("token", token);
+  localStorage.setItem("user", JSON.stringify(user));
+  return user;
+};
+
 export const logout = () => {
+  localStorage.removeItem("token");
   localStorage.removeItem("user");
 };
 
-/**
- * Obtener usuario actual del localStorage
- */
+export const getToken = () => localStorage.getItem("token");
+
 export const getCurrentUser = () => {
-  const userStr = localStorage.getItem("user");
-  if (!userStr || userStr === "undefined" || userStr === "null") {
-    return null;
-  }
   try {
-    return JSON.parse(userStr);
-  } catch (error) {
-    console.warn("⚠️ Error parseando usuario del localStorage:", error);
-    localStorage.removeItem("user");
+    return JSON.parse(localStorage.getItem("user"));
+  } catch {
     return null;
   }
 };
 
-/**
- * Verificar si hay sesión activa
- */
-export const isAuthenticated = () => {
-  return !!localStorage.getItem("user");
+export const isAuthenticated = () => Boolean(getToken() && getCurrentUser()?.userid);
+
+// ==================== MICROSERVICIO DE USUARIOS ====================
+
+// El servicio de usuarios responde { value: [{ success, data: [{ dataRes }] }] }
+const fetchUserProfile = async (userid) => {
+  const { data } = await axios.post(
+    `${USERS_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`,
+    { usuario: { USERID: userid } },
+    { timeout: 15000 }
+  );
+  const result = data.value?.[0];
+  return result?.success ? result.data?.[0]?.dataRes ?? null : null;
 };
 
-// ==================== CACHE DE FOTOS DE PERFIL ====================
-
-/**
- * Cache en memoria para fotos de perfil
- * Map<userid, profilePicUrl>
- */
+// Una consulta por usuario; si falla se guarda null para no reintentar
 const profilePicCache = new Map();
 
-/**
- * Obtener foto de perfil de un usuario (con cache optimizado)
- * @param {string} userid - ID del usuario
- * @returns {Promise<string|null>} URL de la foto o null
- */
 export const getUserProfilePic = async (userid) => {
-  try {
-    // 1. Verificar cache primero
-    if (profilePicCache.has(userid)) {
-      return profilePicCache.get(userid);
-    }
-
-    // 2. Si no está en cache, hacer petición a gadev
-    const url = `${USERS_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
-
-    const response = await axios.post(
-      url,
-      {
-        usuario: {
-          USERID: userid,
-        },
-      },
-      {
-        timeout: 15000,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    // 3. Parsear respuesta
-    let profilePicUrl = null;
-    if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
-      const bitacoraRoot = response.data.value[0];
-
-      if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
-        const dataPaso = bitacoraRoot.data[0];
-        const userData = dataPaso.dataRes;
-        profilePicUrl = userData?.PROFILE_PIC_URL || null;
-      }
-    }
-
-    // 4. Guardar en cache
-    profilePicCache.set(userid, profilePicUrl);
-
-    return profilePicUrl;
-  } catch (error) {
-    console.error(`❌ Error al obtener foto de perfil de ${userid}:`, error);
-    // Guardar null en cache para evitar reintentos
-    profilePicCache.set(userid, null);
-    return null;
+  if (!profilePicCache.has(userid)) {
+    const profile = await fetchUserProfile(userid).catch(() => null);
+    profilePicCache.set(userid, profile?.PROFILE_PIC_URL || null);
   }
+  return profilePicCache.get(userid);
 };
 
-
-// ==================== ENRIQUECIMIENTO DE USUARIO ACTUAL ====================
-
-/**
- * Enriquecer datos del usuario actual con información adicional de gadev
- * Obtiene: ROLEID, BIRTHDATE, PROFILE_PIC_URL directamente de la API de gadev usando getById
- */
+// Completa el usuario de la sesión con rol, fecha de nacimiento y foto
 export const enrichCurrentUserData = async () => {
-  try {
-    const currentUser = getCurrentUser();
-    if (!currentUser || !currentUser.userid) {
-      console.warn("⚠️ No hay usuario en sesión");
-      return null;
-    }
+  const currentUser = getCurrentUser();
+  if (!currentUser) return null;
 
-    // Llamar directamente a la API de gadev con getById
-    const url = `${USERS_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
+  const profile = await fetchUserProfile(currentUser.userid).catch(() => null);
+  if (!profile) return currentUser;
 
-    const response = await axios.post(
-      url,
-      {
-        usuario: {
-          USERID: currentUser.userid,
-        },
-      },
-      {
-        timeout: 15000,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    // Parsear respuesta OData de gadev
-    let fullUserData = null;
-    if (response.data.value && Array.isArray(response.data.value) && response.data.value.length > 0) {
-      const bitacoraRoot = response.data.value[0];
-
-      if (bitacoraRoot.success && Array.isArray(bitacoraRoot.data) && bitacoraRoot.data.length > 0) {
-        const dataPaso = bitacoraRoot.data[0];
-        fullUserData = dataPaso.dataRes; // getById retorna un objeto, no un array
-      }
-    }
-
-    if (!fullUserData) {
-      console.warn("⚠️ No se encontró el usuario en la API de gadev");
-      return currentUser;
-    }
-
-    // Extraer ROLEID del primer rol
-    const roleid = fullUserData.ROLES?.[0]?.ROLEID || null;
-
-    // Extraer solo la fecha de BIRTHDATE
-    let birthdate = null;
-    if (fullUserData.BIRTHDATE) {
-      const date = new Date(fullUserData.BIRTHDATE);
-      birthdate = date.toISOString().split("T")[0]; // Formato: YYYY-MM-DD
-    }
-
-    // Crear usuario enriquecido
-    const enrichedUser = {
-      ...currentUser,
-      roleid: roleid,
-      birthdate: birthdate,
-      profilePicUrl: fullUserData.PROFILE_PIC_URL || null,
-    };
-
-    // Actualizar localStorage con los datos enriquecidos
-    localStorage.setItem("user", JSON.stringify(enrichedUser));
-
-    return enrichedUser;
-  } catch (error) {
-    console.error("❌ Error al enriquecer datos del usuario:", error);
-    // Retornar usuario actual sin cambios si hay error
-    return getCurrentUser();
-  }
+  const enrichedUser = {
+    ...currentUser,
+    roleid: profile.ROLES?.[0]?.ROLEID || null,
+    birthdate: profile.BIRTHDATE ? new Date(profile.BIRTHDATE).toISOString().split("T")[0] : null,
+    profilePicUrl: profile.PROFILE_PIC_URL || null,
+  };
+  localStorage.setItem("user", JSON.stringify(enrichedUser));
+  return enrichedUser;
 };
 
-// ==================== USUARIOS EXTERNOS ====================
+export const getAllExternalUsers = () => post("/api/v1/external-users/getAllUsers");
 
-export const getAllExternalUsers = async () => {
-  try {
-    const response = await apiClient.post("/api/v1/external-users/getAllUsers", {
-      LOGGEDUSER: getCurrentUser()?.userid || "SYSTEM",
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener usuarios externos:", error);
-    throw error;
-  }
-};
-
-export const updateExternalUser = async (userid, userData) => {
-  try {
-    const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/external-users/updateUser", {
-      USERID: userid,
-      ALIAS: userData.alias,
-      PHONENUMBER: userData.phone,
-      USERNAME: userData.username,
-      LOGGEDUSER: currentUser?.userid || userid,
-    });
-
-    const result = parseResponse(response.data);
-
-    if (result.success && result.user) {
-      // Actualizar localStorage si es el usuario actual
-      if (currentUser && currentUser.userid === userid) {
-        const updatedUser = {
-          userid: result.user.USERID,
-          username: result.user.USERNAME,
-          alias: result.user.ALIAS,
-          email: result.user.EMAIL,
-          phone: result.user.PHONENUMBER,
-        };
-        localStorage.setItem("user", JSON.stringify(updatedUser));
-      }
-      return result.user;
-    }
-
-    throw new Error("Respuesta inválida del servidor");
-  } catch (error) {
-    console.error("❌ Error al actualizar usuario:", error);
-    throw error;
-  }
+// Actualiza el perfil del usuario de la sesión y lo refleja en localStorage
+export const updateExternalUser = async (userData) => {
+  const { user } = await post("/api/v1/external-users/updateUser", {
+    ALIAS: userData.alias,
+    PHONENUMBER: userData.phone,
+    USERNAME: userData.username,
+  });
+  localStorage.setItem(
+    "user",
+    JSON.stringify({
+      ...getCurrentUser(),
+      username: user.USERNAME,
+      alias: user.ALIAS,
+      email: user.EMAIL,
+      phone: user.PHONENUMBER,
+    })
+  );
+  return user;
 };
 
 // ==================== CANALES ====================
 
-export const getAllChannels = async () => {
-  try {
-    const currentUser = getCurrentUser();
+export const getAllChannels = () => post("/api/v1/channels/getAllChannels");
 
-    if (!currentUser || !currentUser.userid) {
-      console.error("❌ No hay usuario en localStorage o falta userid");
-      return [];
-    }
+// Canales con último mensaje, mensajes sin leer y número de miembros
+export const getChannelsSummary = () => post("/api/v1/channels/getChannelsSummary");
 
-    const response = await apiClient.post("/api/v1/channels/getAllChannels", {
-      USERID: currentUser.userid,
-    });
+export const createChannel = ({ channelname, description }) =>
+  post("/api/v1/channels/createChannel", { ZTCHANNEL: { CHANNELNAME: channelname, DESCRIPTION: description || "" } });
 
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener canales:", error);
-    console.error("   Response data:", error.response?.data);
-    console.error("   Status:", error.response?.status);
-    throw error;
-  }
-};
+export const updateChannel = (channelId, { name, description }) =>
+  post("/api/v1/channels/updateChannel", { CHANNELID: channelId, ZTCHANNEL: { CHANNELNAME: name, DESCRIPTION: description } });
 
-/**
- * 🚀 OPTIMIZADO: Obtener canales con resumen (último mensaje + conteo no leídos)
- * Reemplaza la necesidad de cargar todos los mensajes en el cliente
- */
-export const getChannelsSummary = async () => {
-  try {
-    const currentUser = getCurrentUser();
+export const deleteChannel = (channelId) => post("/api/v1/channels/deleteChannel", { CHANNELID: channelId });
 
-    if (!currentUser || !currentUser.userid) {
-      console.error("❌ No hay usuario en localStorage o falta userid");
-      return [];
-    }
+export const getChannelMembers = (channelId) =>
+  post("/api/v1/channel-members/getChannelMembers", { CHANNELID: channelId });
 
-    const response = await apiClient.post("/api/v1/channels/getChannelsSummary", {
-      USERID: currentUser.userid,
-    });
+export const addUserToChannel = (channelId, userId) =>
+  post("/api/v1/channel-members/addUserToChannel", { CHANNELID: channelId, USERID: userId });
 
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener resumen de canales:", error);
-    throw error;
-  }
-};
-
-export const createChannel = async (channelData) => {
-  try {
-    const response = await apiClient.post("/api/v1/channels/createChannel", {
-      ZTCHANNEL: {
-        CHANNELNAME: channelData.channelname,
-        DESCRIPTION: channelData.description || "",
-        REGUSER: channelData.creatorId,
-      },
-    }); //done
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al crear canal:", error);
-    throw error;
-  }
-};
-
-export const getChannelMembers = async (channelId) => {
-  try {
-    const response = await apiClient.post("/api/v1/channel-members/getChannelMembers", {
-      CHANNELID: channelId,
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener miembros del canal:", error); //Done
-    throw error;
-  }
-};
-
-export const addUserToChannel = async (channelId, userId) => {
-  try {
-    const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/channel-members/addUserToChannel", {
-      CHANNELID: channelId,
-      USERID: userId,
-      REGUSER: currentUser?.userid || "SYSTEM",
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al agregar usuario al canal:", error);
-    throw error;
-  }
-};
-// Salir de un canal (Eliminar mi usuario)
-export const removeUserFromChannel = async (channelId, userId) => {
-  try {
-    const currentUser = getCurrentUser();
-
-    const response = await apiClient.post("/api/v1/channel-members/removeUserFromChannel", {
-      CHANNELID: channelId,
-      USERID: userId,
-      MODUSER: currentUser?.userid || "SYSTEM",
-    });
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al salir del canal:", error);
-    throw error;
-  }
-};
-
-// Editar nombre/descripción del canal
-export const updateChannel = async (channelId, channelData) => {
-  try {
-    //Por query
-
-    const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/channels/updateChannel", {
-      CHANNELID: channelId,
-      ZTCHANNEL: {
-        CHANNELNAME: channelData.name,
-        DESCRIPTION: channelData.description,
-      },
-      USERID: currentUser?.userid,
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al actualizar canal:", error);
-    throw error;
-  }
-};
-
-// Eliminar canal (Borrado lógico)
-export const deleteChannel = async (channelId) => {
-  try {
-    const currentUser = getCurrentUser();
-    if (!currentUser?.userid) {
-      throw new Error("Usuario no autenticado");
-    }
-
-
-    const response = await apiClient.post("/api/v1/channels/deleteChannel", {
-      CHANNELID: channelId,
-      USERID: currentUser.userid,
-    });
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al eliminar canal:", error);
-    throw error;
-  }
-};
+// Si userId es el usuario de la sesión, es salir del canal
+export const removeUserFromChannel = (channelId, userId) =>
+  post("/api/v1/channel-members/removeUserFromChannel", { CHANNELID: channelId, USERID: userId });
 
 // ==================== MENSAJES ====================
 
-export const getMessagesByChannel = async (channelId) => {
-  try {
-    const response = await apiClient.post("/api/v1/messages/getMessagesByChannel", {
-      CHANNELID: channelId,
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener mensajes del canal:", error);
-    throw error;
-  } //Done
-};
+export const getMessagesByChannel = (channelId) =>
+  post("/api/v1/messages/getMessagesByChannel", { CHANNELID: channelId });
 
-export const createMessage = async (channelId, content) => {
-  try {
-    const currentUser = getCurrentUser();
+export const getAllMessages = () => post("/api/v1/messages/getAllMessages");
 
-    const response = await apiClient.post("/api/v1/messages/createMessage", {
-      ZTMESSAGE: {
-        CHANNELID: channelId,
-        LONGCONTENT: content,
-        REGUSER: currentUser?.userid || "SYSTEM",
-      },
-    });
+export const createMessage = (channelId, content) =>
+  post("/api/v1/messages/createMessage", { ZTMESSAGE: { CHANNELID: channelId, LONGCONTENT: content } });
 
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al crear mensaje:", error);
-    throw error;
-  }
-};
+export const updateMessage = (msgId, newContent) =>
+  post("/api/v1/messages/updateMessage", { MSGID: msgId, LONGCONTENT: newContent });
 
-export const markMessagesAsRead = async (messageIds) => {
-  try {
-    const currentUser = getCurrentUser();
-    const readReceipts = messageIds.map((msgId) => ({
-      MSGID: msgId,
-      USERID: currentUser?.userid,
-    }));
+export const deleteMessage = (msgId) => post("/api/v1/messages/deleteMessage", { MSGID: msgId });
 
-    // El backend decidirá si usa Mongo o Cosmos automáticamente
-    const response = await apiClient.post("/api/v1/messages/markMessagesRead", { READ_RECEIPTS: readReceipts });
+export const markMessagesAsRead = (messageIds) => post("/api/v1/messages/markMessagesRead", { MSGIDS: messageIds });
 
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al marcar mensajes como leídos:", error);
-    throw error;
-  }
-};
+// Quién ha leído el mensaje
+export const getAllView = (msgId) => post("/api/v1/messages/getAllView", { MSGID: msgId });
 
-// Actualizar mensaje (Mongo + Cosmos)
-export const updateMessage = async (msgId, newContent) => {
-  try {
-    //  Verificar usuario autenticado
-    const currentUser = getCurrentUser();
-    if (!currentUser?.userid) {
-      throw new Error("Usuario no autenticado");
-    }
+export const getMensajesSistema = () => post("/api/v1/messages/getMensajesSistema");
 
-    //  Determinar base de datos activa
-
-    //  Llamar al backend para ACTUALIZAR el mensaje
-    const response = await apiClient.post(
-      "/api/v1/messages/updateMessage",
-      {
-        MSGID: msgId,
-        LONGCONTENT: newContent,
-        USERID: currentUser.userid,
-      }
-    );
-
-    // Parsear y retornar la respuesta
-    return parseResponse(response.data);
-
-  } catch (error) {
-    console.error("❌ Error al actualizar mensaje:", error);
-    throw error;
-  }
-};
-
-// Eliminar mensaje
-export const deleteMessage = async (msgId) => {
-  try {
-    // Verificar usuario autenticado
-    const currentUser = getCurrentUser();
-    if (!currentUser?.userid) {
-      throw new Error("Usuario no autenticado");
-    }
-
-    //  Determinar base de datos activa
-
-    //  Llamar al backend para eliminar el mensaje
-    const response = await apiClient.post(
-      "/api/v1/messages/deleteMessage",
-      {
-        MSGID: msgId,
-        USERID: currentUser.userid,
-      }
-    );
-
-    //  Parsear y retornar la respuesta
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al eliminar mensaje:", error);
-    throw error;
-  }
-};
-
-export const getAllMessages = async () => {
-  try {
-    const response = await apiClient.post("/api/v1/messages/getAllMessages");
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener todos los mensajes:", error);
-    throw error;
-  }
-};
-
-export const getAllView = async (MSGID) => {
-  try {
-    const response = await apiClient.post("/api/v1/messages/getAllView", { MSGID });
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener vistos de mensajes:", error);
-    throw error;
-  }
-};
-
-export const getMensajesSistema = async () => {
-  try {
-    const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/messages/getMensajesSistema", { USERID: currentUser.userid });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener los mensajes de sistema:", error);
-    throw error;
-  }
-};
-
-export const markMensajesSistemaRead = async () => {
-  try {
-    const currentUser = getCurrentUser();
-    const response = await apiClient.post("/api/v1/messages/markMensajesSistemaRead", { USERID: currentUser.userid });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener los mensajes de sistema:", error);
-    throw error;
-  }
-};
+export const markMensajesSistemaRead = () => post("/api/v1/messages/markMensajesSistemaRead");

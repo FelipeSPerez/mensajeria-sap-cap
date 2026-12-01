@@ -15,17 +15,17 @@ export default class ChannelMembersService extends cds.ApplicationService {
 
     this.on("addUserToChannel", (req) =>
       handle(req, "addUserToChannel", async () => {
-        const { CHANNELID, USERID, REGUSER } = req.data;
-        if (!CHANNELID || !USERID || !REGUSER) return req.reject(400, "Faltan CHANNELID, USERID o REGUSER");
-        return JSON.stringify(await addMember(CHANNELID, USERID, REGUSER, getDbType(req)));
+        const { CHANNELID, USERID } = req.data;
+        if (!CHANNELID || !USERID) return req.reject(400, "Faltan CHANNELID o USERID");
+        return JSON.stringify(await addMember(CHANNELID, USERID, req.user.id, getDbType(req)));
       })
     );
 
     this.on("removeUserFromChannel", (req) =>
       handle(req, "removeUserFromChannel", async () => {
-        const { CHANNELID, USERID, MODUSER } = req.data;
-        if (!CHANNELID || !USERID || !MODUSER) return req.reject(400, "Faltan CHANNELID, USERID o MODUSER");
-        return JSON.stringify(await removeMember(CHANNELID, USERID, MODUSER, getDbType(req)));
+        const { CHANNELID, USERID } = req.data;
+        if (!CHANNELID || !USERID) return req.reject(400, "Faltan CHANNELID o USERID");
+        return JSON.stringify(await removeMember(CHANNELID, USERID, req.user.id, getDbType(req)));
       })
     );
   }

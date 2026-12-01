@@ -1,4 +1,4 @@
-import { StrictMode, useState, useEffect } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
 import App from "./App.jsx";
@@ -25,67 +25,12 @@ if (typeof document !== "undefined") {
 }
 
 function Root() {
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Limpiar datos viejos del sistema anterior
-    const user = localStorage.getItem("user");
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      // Sistema viejo con JWT, limpiar
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      setLoggedIn(false);
-    } else if (user) {
-      try {
-        const userData = JSON.parse(user);
-        // Verificar que tenga los campos del nuevo sistema
-        if (userData.userid && userData.email) {
-          setLoggedIn(true);
-        } else {
-          localStorage.removeItem("user");
-          setLoggedIn(false);
-        }
-      } catch (e) {
-        localStorage.removeItem("user");
-        setLoggedIn(false);
-      }
-    } else {
-      setLoggedIn(false);
-    }
-
-    setLoading(false);
-  }, []);
-
-  const handleLoginSuccess = (user) => {
-    setLoggedIn(true);
-  };
-
-  if (loading) {
-    return (
-      <ThemeProvider>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            height: "100vh",
-            background: "#1a1a1a",
-            color: "#fff",
-          }}
-        >
-          Cargando...
-        </div>
-      </ThemeProvider>
-    );
-  }
+  const [loggedIn, setLoggedIn] = useState(isAuthenticated);
 
   if (!loggedIn) {
     return (
       <ThemeProvider>
-        <Login onLoginSuccess={handleLoginSuccess} />
+        <Login onLoginSuccess={() => setLoggedIn(true)} />
       </ThemeProvider>
     );
   }

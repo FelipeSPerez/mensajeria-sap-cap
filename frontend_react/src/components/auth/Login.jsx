@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import axios from 'axios';
+import { login, errorMessage } from '../../services/chatService';
 import './Login.css';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3020';
 
 function Login({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
@@ -16,41 +14,10 @@ function Login({ onLoginSuccess }) {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API_URL}/api/v1/auth/login`, {
-        email,
-        alias
-      });
-
-      // CDS devuelve formato OData: { "@odata.context": "...", "value": "..." }
-      // Extraer el valor y parsearlo
-      let parsedData;
-      if (response.data && response.data.value) {
-        // Si viene en formato OData, extraer el value
-        parsedData = typeof response.data.value === 'string' 
-          ? JSON.parse(response.data.value) 
-          : response.data.value;
-      } else {
-        // Si no viene en OData, parsear directamente
-        parsedData = typeof response.data === 'string' 
-          ? JSON.parse(response.data) 
-          : response.data;
-      }
-
-      if (parsedData.success && parsedData.user) {
-        
-        // Guardar usuario en localStorage
-        localStorage.setItem('user', JSON.stringify(parsedData.user));
-        
-        // Notificar al padre
-        onLoginSuccess(parsedData.user);
-      } else {
-        console.error('❌ Respuesta sin success o user:', parsedData);
-        setError('Respuesta inválida del servidor');
-      }
+      await login(email, alias);
+      onLoginSuccess();
     } catch (err) {
-      console.error('❌ Error en login:', err);
-      const errorMsg = err.response?.data?.error?.message || err.response?.data?.error || err.message || 'Error al iniciar sesión';
-      setError(errorMsg);
+      setError(errorMessage(err, 'No se pudo iniciar sesión'));
     } finally {
       setLoading(false);
     }
@@ -59,7 +26,7 @@ function Login({ onLoginSuccess }) {
   return (
     <div className="login-container">
       <div className="login-card">
-        <h1 className="login-title">🗨️ Channels</h1>
+        <h1 className="login-title">Mensajería</h1>
         <p className="login-subtitle">Inicia sesión para continuar</p>
 
         <form onSubmit={handleSubmit} className="login-form">
