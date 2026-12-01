@@ -29,8 +29,6 @@ export function MessageInput({ selectedChannelId }) {
 
     const currentUser = getCurrentUser();
 
-    console.log("mensaje: ")
-    console.log(msg)
 
     socket.emit("message", {
       longcontent: longcontent,

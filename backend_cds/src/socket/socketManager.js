@@ -22,7 +22,6 @@ export const initializeSocket = (server) => {
   io.use(socketAuthMiddleware);
 
   io.on("connection", (socket) => {
-    console.log(`User ${socket.userid} connected with socket ${socket.id}`);
 
     // Store user connection
     if (!connectedUsers.has(socket.userid)) {
@@ -38,7 +37,6 @@ export const initializeSocket = (server) => {
 
     // Handle disconnection
     socket.on("disconnect", () => {
-      console.log(`User ${socket.userid} disconnected`);
 
       if (connectedUsers.has(socket.userid)) {
         connectedUsers.get(socket.userid).delete(socket.id);
@@ -84,7 +82,6 @@ export const initializeSocket = (server) => {
   const deliverPendingMessages = (userid) => {
     if (pendingMessages.has(userid)) {
       const messages = pendingMessages.get(userid);
-      console.log(`Delivering ${messages.length} pending messages to user ${userid}`);
 
       messages.forEach(({ event, data, timestamp }) => {
         try {
@@ -122,7 +119,6 @@ export const initializeSocket = (server) => {
         timestamp: new Date().toISOString(),
       });
 
-      console.log(`Message queued for offline user ${userid}. Pending messages: ${pendingMessages.get(userid).length}`);
     }
   };
 

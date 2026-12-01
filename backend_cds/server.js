@@ -18,7 +18,6 @@ export default async (o) => {
     app.use(express.json({ limit: "500kb" }));
     app.use(cookieParser());
     app.use(cors());
-    console.log("🔍 Intentando conectar a Cosmos...");
     await connectToCosmos();
 
     // 🚀 Ruta REST directa (puede servir como healthcheck o proxy)
@@ -35,10 +34,9 @@ export default async (o) => {
     const socketManager = initializeSocket(server);
     setSocketManager(socketManager);
     server.listen(3001);
-    console.log("socket running on port 3001");
+    console.log("Socket.IO escuchando en el puerto 3001");
     /* FIN SOCKETS */
 
-    console.log("✅ Servidor corriendo en /api/v1/inv con CDS activo");
     return o.app.httpServer;
   } catch (error) {
     console.error("❌ Error al iniciar el servidor:", error);

@@ -135,7 +135,6 @@ export default class MessagesClass extends cds.ApplicationService {
         const DBTYPE = req.req.query?.DBTYPE || "mongo";
         const MSGID = req.req.query?.MSGID;
 
-        console.log(MSGID);
 
         const statuses = await getAllViewService(DBTYPE, MSGID);
         return JSON.stringify(statuses);
@@ -238,7 +237,6 @@ export default class MessagesClass extends cds.ApplicationService {
     this.on("sendNotificacionSistema", async (req) => {
       const { RECEIPTS, CHANNELS, CONTENT, LINK } = req.data;
 
-      console.log("RECEIPTS", RECEIPTS, "CHANNELS", CHANNELS, "CONTENT", CONTENT, "LINK", LINK);
 
       if (!CONTENT) {
         req.error(400, "Faltan parámetros: CONTENT (requerido)");

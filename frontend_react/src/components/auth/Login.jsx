@@ -37,7 +37,6 @@ function Login({ onLoginSuccess }) {
       }
 
       if (parsedData.success && parsedData.user) {
-        console.log('Login exitoso');
         
         // Guardar usuario en localStorage
         localStorage.setItem('user', JSON.stringify(parsedData.user));

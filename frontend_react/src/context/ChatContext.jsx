@@ -315,7 +315,6 @@ export const ChatProvider = ({ children }) => {
           creatorId: currentUserId,
         });
 
-        console.log("Canal creado exitosamente");
 
         // Agregar miembros al canal (creador + seleccionados)
         const allMemberIds = [currentUserId, ...memberIds.filter((id) => id !== currentUserId)];

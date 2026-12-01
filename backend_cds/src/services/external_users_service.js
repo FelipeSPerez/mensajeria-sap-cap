@@ -99,20 +99,6 @@ export const getExternalUserById = async (userId, loggedUser = 'SYSTEM') => {
 };
 
 /**
- * Valida que un usuario existe y está activo en la API externa
- * @param {string} userId - ID del usuario a validar
- * @returns {Promise<boolean>} true si existe y está activo
- */
-export const validateExternalUserExists = async (userId) => {
-  try {
-    const user = await getExternalUserById(userId);
-    return user !== null;
-  } catch (error) {
-    return false;
-  }
-};
-
-/**
  * Obtiene múltiples usuarios por sus IDs
  * @param {Array<string>} userIds - Array de IDs de usuarios
  * @param {string} loggedUser - Usuario que hace la consulta
@@ -171,7 +157,6 @@ export const updateExternalUser = async (userId, userData, loggedUser = 'SYSTEM'
       const result = response.data.value[0];
       
       if (result.success) {
-        console.log(`Usuario ${userId} actualizado exitosamente`);
         
         // Retornar el usuario actualizado - dataRes es un OBJETO, no un array
         if (result.data?.[0]?.dataRes) {
@@ -206,21 +191,6 @@ export const getExternalUserByEmail = async (email) => {
     return users.find(u => u.EMAIL?.toLowerCase() === email?.toLowerCase()) || null;
   } catch (error) {
     console.error(`❌ Error al buscar usuario por email ${email}:`, error.message);
-    throw error;
-  }
-};
-
-/**
- * Busca usuario por ALIAS (username) en la API externa
- * @param {string} alias - Alias del usuario
- * @returns {Promise<Object|null>} Usuario encontrado o null
- */
-export const getExternalUserByAlias = async (alias) => {
-  try {
-    const users = await getAllExternalUsers();
-    return users.find(u => u.ALIAS?.toLowerCase() === alias?.toLowerCase()) || null;
-  } catch (error) {
-    console.error(`❌ Error al buscar usuario por alias ${alias}:`, error.message);
     throw error;
   }
 };

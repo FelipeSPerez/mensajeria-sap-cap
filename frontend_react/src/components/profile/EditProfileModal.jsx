@@ -51,7 +51,6 @@ const EditProfileModal = ({ open, onClose }) => {
         phone
       });
       
-      console.log('Perfil actualizado exitosamente');
       alert('Perfil actualizado exitosamente');
       
       onClose();

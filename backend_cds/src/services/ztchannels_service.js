@@ -71,8 +71,6 @@ export const getAllChannelsService = async (userID, dbType) => {
           `,
         })
         .fetchAll();
-      console.log("Relations:", relations);
-      console.log("ChannelIDs para IN:", channelIDs);
 
       return channels || [];
     }
@@ -115,7 +113,6 @@ export const createChannelService = async (data, dbType) => {
     // 🔹 1. MONGO (NO SE MODIFICA)
     // ---------------------------------------
     if (dbType === "mongo") {
-      console.log("Creando Canal en Mongo");
       const newChannel = new Channel({
         CHANNELNAME,
         DESCRIPTION,
@@ -134,7 +131,6 @@ export const createChannelService = async (data, dbType) => {
     // 🔹 2. COSMOS DB
     // ---------------------------------------
     if (dbType === "cosmos") {
-      console.log("CREANDO CANAL EN COSMOS");
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("Cosmos DB no está inicializado.");
 
@@ -312,8 +308,6 @@ export const deleteChannelService = async (id, userId, dbType) => {
  */
 export const getChannelsSummaryService = async (userID, DBTYPE) => {
   try {
-    console.log("=== getChannelsSummaryService ===");
-    console.log("DBTYPE:", DBTYPE, "USERID:", userID);
 
     if (!userID) throw new Error("Falta el parámetro USERID");
 
@@ -406,7 +400,6 @@ export const getChannelsSummaryService = async (userID, DBTYPE) => {
     // 🔹 COSMOS
     // ------------------------
     if (DBTYPE === "cosmos") {
-      console.log("=== COSMOS DB ===");
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("CosmosDB no está conectado");
 

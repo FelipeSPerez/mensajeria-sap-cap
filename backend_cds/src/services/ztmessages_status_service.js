@@ -189,7 +189,6 @@ export const getAllMessageStatusService = async (DBTYPE = "mongo") => {
     // 🔥 COSMOS DB
     // ===========================================================
     if (DBTYPE === "cosmos") {
-      console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
 
       const cosmos = getCosmosDB();
       const db = cosmos.database;
@@ -238,7 +237,6 @@ export const getAllViewService = async (DBTYPE = "mongo", MSGID) => {
     // 🔥 COSMOS DB
     // ===========================================================
     if (DBTYPE === "cosmos") {
-      console.log("📦 Ejecutando getAllMessageStatusService en CosmosDB…");
 
       const cosmos = getCosmosDB();
       const db = cosmos.database;

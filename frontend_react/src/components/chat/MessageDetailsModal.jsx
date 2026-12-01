@@ -36,7 +36,6 @@ export function MessageDetailsModal({ message, onClose }) {
   useEffect( async ()=>{
     const vistos = await getAllView(message.MSGID)
     setVisto(vistos)
-    console.log(vistos)
   }, [message])
 
   return (

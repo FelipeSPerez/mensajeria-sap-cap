@@ -107,22 +107,16 @@ function App() {
     const receiveMessage = (message) => {
       const user = getCurrentUser();
       if (user.userid != message.userId) {
-        console.log(message.msgId);
         recibirMessage(message.longcontent, message.chatId, message.userId, message.msgId, message.time, message.date);
         NotificationPop("Nuevo mensaje recibido:", message.longcontent);
       }
     };
 
     const receiveEditedMessage = (message) => {
-      //console.log(message)
-      //console.log(selectedChannelId)
-      //if (message.chatId == selectedChannelId) {
       updateMessageSocket(message.messageId, message.longcontent, message.userId);
-      //}
     };
 
     const receiveNotificacionSistema = (message) => {
-      console.log("Nueva notificacion del sistema: ", message);
       NotificationPop("SISTEMA:", message.longcontent);
       if (!isSystemChannel) {
         setNotificacionesSinLeer((prev) => prev + 1);

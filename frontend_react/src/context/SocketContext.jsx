@@ -48,7 +48,6 @@ export const SocketProvider = ({ children }) => {
 
   // Socket effect - reacts to user changes
   useEffect(() => {
-    console.log("Socket effect running with user:", user);
 
     if (user) {
       const socketInstance = io({
@@ -57,14 +56,9 @@ export const SocketProvider = ({ children }) => {
         },
       });
 
-      socketInstance.on("connect", () => {
-        console.log("Connected to server");
-      });
-
       setSocket(socketInstance);
 
       return () => {
-        console.log("Disconnecting socket");
         socketInstance.disconnect();
       };
     } else {

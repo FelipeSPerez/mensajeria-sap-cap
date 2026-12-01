@@ -15,7 +15,6 @@ export const getAllMessagesService = async (dbType) => {
     // 🔹 MongoDB (original)
     // ----------------------------
     if (dbType == "mongo") {
-      console.log(dbType);
       const messages = await Message.find({});
       return messages;
     }
@@ -24,7 +23,6 @@ export const getAllMessagesService = async (dbType) => {
     // 🔹 Cosmos DB
     // ----------------------------
     if (dbType == "cosmos") {
-      console.log(dbType);
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("No se pudo conectar a CosmosDB");
 
@@ -195,7 +193,6 @@ export const createMessageService = async (data, userID, dbType) => {
     // 🔹 COSMOS
     // ------------------------
     if (dbType === "cosmos") {
-      console.log("=== COSMOS DB: Creando mensaje ===");
 
       const cosmos = getCosmosDB();
       if (!cosmos) throw new Error("CosmosDB no está inicializado");

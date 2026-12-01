@@ -191,12 +191,6 @@ export const getUserProfilePic = async (userid) => {
   }
 };
 
-/**
- * Limpiar cache de fotos de perfil (útil para refrescar)
- */
-export const clearProfilePicCache = () => {
-  profilePicCache.clear();
-};
 
 // ==================== ENRIQUECIMIENTO DE USUARIO ACTUAL ====================
 
@@ -291,18 +285,6 @@ export const getAllExternalUsers = async () => {
   }
 };
 
-export const getExternalUserById = async (userid) => {
-  try {
-    const response = await apiClient.post("/api/v1/external-users/getUserById", {
-      USERID: userid,
-    });
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener usuario externo:", error);
-    throw error;
-  }
-};
-
 export const updateExternalUser = async (userid, userData) => {
   try {
     const currentUser = getCurrentUser();
@@ -327,7 +309,6 @@ export const updateExternalUser = async (userid, userData) => {
           phone: result.user.PHONENUMBER,
         };
         localStorage.setItem("user", JSON.stringify(updatedUser));
-        console.log("Usuario actualizado exitosamente");
       }
       return result.user;
     }
@@ -629,20 +610,6 @@ export const getAllMessages = async () => {
   }
 };
 
-export const getAllMessageStatus = async () => {
-  try {
-    const activeDB = localStorage.getItem("activeDB") || "mongo";
-
-    // Pasamos DBTYPE por query params
-    const response = await apiClient.post(`/api/v1/messages/getAllMessageStatus?DBTYPE=${activeDB}`);
-
-    return parseResponse(response.data);
-  } catch (error) {
-    console.error("❌ Error al obtener estados de mensajes:", error);
-    throw error;
-  }
-};
-
 export const getAllView = async (MSGID) => {
   try {
     const activeDB = localStorage.getItem("activeDB") || "mongo";
@@ -677,20 +644,4 @@ export const markMensajesSistemaRead = async () => {
     console.error("❌ Error al obtener los mensajes de sistema:", error);
     throw error;
   }
-};
-
-// ==================== COMPATIBILIDAD ====================
-// Mantener compatibilidad con código existente
-export const channelsAPI = {
-  getAll: getAllChannels,
-  create: createChannel,
-  getMembers: getChannelMembers,
-  addMember: addUserToChannel,
-};
-
-export const messagesAPI = {
-  getAll: getAllMessages,
-  getByChannel: getMessagesByChannel,
-  create: createMessage,
-  markAsRead: markMessagesAsRead,
 };

@@ -31,12 +31,10 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
   const getUserRole = (userId) => {
     const user = users.find(u => u.USERID === userId);
     if (!user || !user.roleid) {
-      console.log(`⚠️ Usuario ${userId} no tiene roleid:`, user);
       return null;
     }
     const parts = user.roleid.split('.');
     const rol = parts[0] || null;
-    console.log(`✅ Usuario ${userId} tiene rol: ${rol} (roleid: ${user.roleid})`);
     return rol; // Retorna solo el ROL (jefe, usuario, etc.)
   };
   
