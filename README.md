@@ -1,4 +1,4 @@
-# CarbonChat: mensajería en tiempo real con SAP CAP y UI5
+# Mensajería en tiempo real con SAP CAP y UI5
 
 Aplicación de mensajería empresarial con canales, chats directos y notificaciones en tiempo real. El backend está construido sobre **SAP Cloud Application Programming Model (CAP)** y el frontend usa **UI5 Web Components for React** con el lenguaje de diseño SAP Fiori (tema Horizon).
 
@@ -132,7 +132,7 @@ Cada paquete trae su `.env.example`. Los archivos `.env` no se versionan.
 No hay ramas por ambiente. Para apuntar a otro backend basta con cambiar las variables. Por ejemplo, para el frontend:
 
 ```bash
-VITE_API_URL=https://iw.carbonchat.app
-API_PROXY_TARGET=https://iw.carbonchat.app
-SOCKET_PROXY_TARGET=https://iw.carbonchat.app
+VITE_API_URL=https://mi-servidor.example.com
+API_PROXY_TARGET=https://mi-servidor.example.com
+SOCKET_PROXY_TARGET=https://mi-servidor.example.com
 ```
