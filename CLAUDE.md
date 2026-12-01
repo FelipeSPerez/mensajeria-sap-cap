@@ -4,7 +4,7 @@ Chat por canales con notificaciones en tiempo real. Backend en SAP CAP (Node.js)
 
 Es uno de varios microservicios de un proyecto integrador, uno por equipo; este es el de mensajería. Ver "Microservicios de otros equipos".
 
-Varias reglas describen cómo debe quedar el código, no cómo está todo hoy. El código viejo se adapta cuando se toca, en un PR por tema. No se reescribe un archivo completo solo para cumplir una regla.
+Varias reglas describen cómo debe quedar el código, no cómo está todo hoy. El código viejo se adapta cuando se toca, un tema por commit. No se reescribe un archivo completo solo para cumplir una regla.
 
 ## Comandos
 
@@ -17,7 +17,9 @@ cd frontend_react && npm run lint
 
 Node 22 LTS. CAP y `better-sqlite3` no compilan con Node 26.
 
-No hay pruebas automatizadas. Antes de entregar un cambio: el frontend compila con `npm run build`, el backend arranca con los valores de `.env.example` y el flujo tocado se prueba en el navegador contra Mongo local.
+Entorno local: `podman compose -f dev/compose.yaml up -d` levanta MongoDB con datos de prueba (`dev/mongo/seed.js`) y simula los microservicios de usuarios y errores (`dev/servicios-externos/`). Con eso funcionan los `.env.example` tal cual.
+
+Antes de entregar un cambio: `node scripts/smoke-test.mjs` (en `backend_cds`, con el backend corriendo) pasa completo, el frontend compila con `npm run build` y el flujo tocado se prueba en el navegador. Una acción nueva se agrega al smoke test.
 
 ## Estructura
 
@@ -72,7 +74,7 @@ export const get{Entidad}ByIdService = async (id, dbType) => {
 };
 ```
 
-Una función nueva se escribe en los dos repositorios en el mismo PR. Si algo existe solo para Mongo, la función de Cosmos lanza un error explícito; no devuelve `[]`.
+Una función nueva se escribe en los dos repositorios en el mismo commit. Si algo existe solo para Mongo, la función de Cosmos lanza un error explícito; no devuelve `[]`.
 
 ### Consultas a Cosmos
 Todo valor va como parámetro. No se concatenan valores en el texto de la consulta. Para listas se usa `ARRAY_CONTAINS`.
@@ -87,18 +89,19 @@ parameters: [{ name: "@ids", value: ids }],
 ```
 
 ### Tipo de base de datos
-El frontend lo manda siempre en el body como `DBTYPE` (`"mongo"` o `"cosmos"`), y cada acción del `.cds` lo declara como `DBTYPE: String`. El controller lo lee de `req.data.DBTYPE`. No se lee de query params (`?dbType=`, `?DBTYPE=`).
+El frontend lo manda en el header `X-DB-Type` (`mongo` o `cosmos`) desde el interceptor de `apiClient`. El controller lo obtiene con `getDbType(req)` de `src/config/dbType.js`. No va en el body ni en query params, y las acciones del `.cds` no lo declaran.
 
 ### Validación y errores
 Las validaciones van al inicio del controller, antes de llamar al service, y responden 400. El service lanza un error cuando la operación no procede. El controller captura, registra el error completo en el servidor y responde con un mensaje fijo. `error.message` de Mongo o Cosmos no sale al cliente.
 
 ```js
 this.on("{accion}", async (req) => {
-  const { {CAMPO}, DBTYPE } = req.data;
+  const { {CAMPO} } = req.data;
+  const dbType = getDbType(req);
   if (!{CAMPO}) return req.error(400, "Falta {CAMPO}");
 
   try {
-    return await {accion}Service({CAMPO}, DBTYPE);
+    return await {accion}Service({CAMPO}, dbType);
   } catch (error) {
     console.error("{accion}:", error);
     return req.error(500, "No se pudo {descripción de la acción}");
@@ -116,21 +119,21 @@ Cada cambio que otros usuarios deben ver en vivo emite un evento desde el backen
 |---|---|
 | `message` | socketManager, reenvía lo que manda el cliente |
 | `editmessage` | socketManager, reenvía lo que manda el cliente |
-| `deletemessage` | Nadie todavía (pendiente) |
+| `deletemessage` | Nadie: el frontend lo escucha pero el backend aún no lo emite |
 | `nueva_notificacion_sistema` | `sendSocketNotifications` en ztmessages_service.js |
 
 ### Microservicios de otros equipos
 El login, los usuarios, roles y fotos vienen del microservicio de usuarios (`USERS_API_URL`, `external_users_service.js`). Los errores críticos se reportan al microservicio de errores (`ERRORS_API_URL`, opcional). No los mantiene este equipo: no se cambia su contrato ni se replica su lógica aquí.
 
 - Su URL sale del `.env`, nunca escrita en el código.
-- La base de datos era compartida entre equipos. Mensajería solo escribe en sus colecciones (`ZTCHANNELS*`, `ZTMESSAGES*`). Los datos de usuarios se piden al servicio de usuarios, no se leen de su colección.
+- Mensajería solo escribe en sus colecciones (`ZTCHANNELS*`, `ZTMESSAGES*`). Los datos de usuarios se piden al servicio de usuarios, no se leen de su colección.
 - El esquema de las colecciones está en `docs/BASE_DE_DATOS.md`. Un campo o colección nueva se documenta ahí en el mismo cambio.
 - Ambos responden con la envoltura OData de CAP: `value[0].data[0].dataRes`. Se desenvuelve en la función que llama al servicio, no en cada componente.
 
 ## Frontend
 
 ### Llamadas al backend
-Toda llamada HTTP va en `services/chatService.js` con `apiClient`. Los componentes no usan `axios` ni `fetch` directo. `DBTYPE` lo agrega un interceptor de `apiClient`, no cada función.
+Toda llamada HTTP va en `services/chatService.js` con `apiClient`. Los componentes no usan `axios` ni `fetch` directo. El header `X-DB-Type` lo agrega el interceptor de `apiClient`, no cada función. La base activa vive en `DatabaseContext`.
 
 ### Componentes
 Export nombrado. `export default` solo para `App.jsx`.
@@ -158,13 +161,13 @@ No se usa `alert()`. Los avisos de éxito o error usan `Toast` de `@ui5/webcompo
 
 ## Seguridad
 
-Pendiente conocido: el backend toma `USERID` del body y el socket acepta cualquier objeto como token, así que el servidor no sabe quién hace la petición. Hasta que exista autenticación con JWT, no se agregan permisos nuevos que dependan de `USERID` del body sin anotarlo en el PR.
+Pendiente conocido: el backend toma `USERID` del body y el socket acepta cualquier objeto como token, así que el servidor no sabe quién hace la petición. Hasta que exista autenticación con JWT, no se agregan permisos nuevos que dependan de `USERID` del body sin anotarlo en el commit.
 
 Nunca se versionan `.env`, llaves ni cadenas de conexión. Una variable nueva se agrega a `.env.example` con un valor que funcione en local.
 
 ## Git
 
-- La rama base es `main`. Cada cambio va en una rama corta y entra por PR.
-- Un PR cubre un tema. Una refactorización no cambia comportamiento en el mismo PR.
+- La rama base es `main`. Se hace push directo a `main`, un commit por tema.
+- Una refactorización no cambia comportamiento en el mismo commit.
 - Mensajes con prefijo (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`) que describen el cambio, no a quién lo escribió.
 - Los commits no llevan `Co-Authored-By` de herramientas de IA.

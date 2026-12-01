@@ -1,8 +1,6 @@
 # Base de datos del microservicio de mensajería
 
-Esquema reconstruido a partir de los modelos de Mongoose (`backend_cds/src/models/mongodb/`) y de las consultas de los services. Las bases originales del curso (MongoDB Atlas y Azure Cosmos DB) ya no están en línea.
-
-La base de datos era compartida entre los equipos del proyecto; cada microservicio usaba sus propias colecciones. Las de este documento son las de mensajería. Los usuarios pertenecen al microservicio de usuarios y aquí solo se referencian por `USERID`.
+Colecciones del microservicio de mensajería, definidas en `backend_cds/src/models/mongodb/`. Los usuarios pertenecen al microservicio de usuarios y aquí solo se referencian por `USERID`. Los datos de prueba están en `dev/mongo/seed.js`.
 
 Las mismas colecciones existen en MongoDB y, con el mismo nombre, como contenedores en Cosmos DB.
 
@@ -127,8 +125,3 @@ No se guardan aquí. El servicio de usuarios responde con estos campos, que la m
 | `ROLES[0].ROLEID` | Rol, con formato `ROL.MODULO`. Define si el usuario ve reportes de todos |
 | `PROFILE_PIC_URL`, `BIRTHDATE` | Perfil |
 | `CEDIID`, `COMPANYID` | Organización |
-
-## Restos sin uso
-
-- `models/mongodb/ztusers.js` (colección `ztusers`) es un esquema de usuarios anterior al microservicio de usuarios. Solo lo importan `scripts/setup-dev-data.js` y, sin usarlo, `ztmessages_status_service.js`.
-- `models/ztmodels.cds` declara entidades CDS (`Files`, `Reactions`, `Channels`, `Users`…) que ningún servicio usa; la persistencia real es la de este documento.
