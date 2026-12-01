@@ -45,6 +45,8 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
   const currentUserRole = getUserRole(currentUserId);
   const isAdmin = currentUserRole === 'jefe';
   const isCreator = currentUserId === creatorId;
+  // Igual que el backend: el creador del canal o un jefe pueden quitar miembros
+  const canManageMembers = isCreator || isAdmin;
 
   // --- ESTADOS ---
   const [searchTerm, setSearchTerm] = useState('');
@@ -143,7 +145,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
 
   // 1. Selección para Eliminar (Solo Admin)
   const handleMemberClick = (e) => {
-    if (!isAdmin) return; // Solo usuarios con rol ADMIN pueden seleccionar
+    if (!canManageMembers) return;
     const clickedItem = e.detail.item;
     const userId = clickedItem.dataset.id; 
     if (userId === currentUserId) return;
@@ -260,7 +262,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
           design="Footer"
           startContent={
             // Botón Eliminar (Solo Admin + Tab Miembros + Selección)
-            (activeTab === 'miembros' && isAdmin && selectedToKick.length > 0) ? (
+            (activeTab === 'miembros' && canManageMembers && selectedToKick.length > 0) ? (
                 <Button 
                     icon="delete" 
                     design="Negative" 
@@ -329,7 +331,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
           {/* LISTA DE MIEMBROS */}
           {activeTab === 'miembros' && (
             <List 
-                mode={isCreator ? "MultiSelect" : "None"}
+                mode={canManageMembers ? "MultiSelect" : "None"}
                 onItemClick={handleMemberClick}
             >
               {filteredMembers.length > 0 ? (
@@ -350,7 +352,7 @@ const ViewMembersModal = ({ open, onClose, channelId }) => {
                     }
                     description={member.USERNAME}
                     additionalText={getStatusText(member.USERID, member.ALIAS)}
-                    selected={isCreator && selectedToKick.includes(member.USERID)}
+                    selected={canManageMembers && selectedToKick.includes(member.USERID)}
                     type={member.USERID === currentUserId ? "Inactive" : "Active"}
                   />
                 ))

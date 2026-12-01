@@ -11,5 +11,6 @@ export default class AuthService extends cds.ApplicationService {
         return JSON.stringify(await login(email, alias));
       })
     );
+    return super.init();
   }
 }

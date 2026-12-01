@@ -125,12 +125,12 @@ export const addMember = async (channelId, userId, addedBy, dbType) => {
   return { CHANNELID: channelId, USERID: userId };
 };
 
-// Un usuario puede salir del canal; el creador puede sacar a cualquiera
-export const removeMember = async (channelId, userId, removedBy, dbType) => {
+// Un usuario puede salir del canal; el creador del canal o un jefe pueden sacar a cualquiera
+export const removeMember = async (channelId, userId, removedBy, isBoss, dbType) => {
   const db = getStore(dbType);
   const channel = await findActiveChannel(db, channelId);
-  if (removedBy !== userId && removedBy !== channel.REGUSER) {
-    throw new AppError(403, "Solo el creador del canal puede quitar a otros miembros");
+  if (removedBy !== userId && removedBy !== channel.REGUSER && !isBoss) {
+    throw new AppError(403, "Solo el creador del canal o un jefe pueden quitar a otros miembros");
   }
 
   const { date, time } = timestamp();

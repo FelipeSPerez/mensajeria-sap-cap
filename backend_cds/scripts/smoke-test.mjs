@@ -43,21 +43,40 @@ const step = (name, fn) => steps.push({ name, fn });
 let channelId;
 let msgId;
 
-step("login de bruno (U002) y carla (U003)", async () => {
+step("login de ana (U001, jefe), bruno (U002) y carla (U003)", async () => {
+  const ana = await login("ana@example.com", "ana");
   const bruno = await login("bruno@example.com", "bruno");
   const carla = await login("carla@example.com", "carla");
   assert.equal(bruno.body.user.userid, "U002");
+  tokens.U001 = ana.body.token;
   tokens.U002 = bruno.body.token;
   tokens.U003 = carla.body.token;
+});
+
+step("solo un jefe ve todos los mensajes", async () => {
+  assert.equal((await request("messages/getAllMessages", {}, tokens.U002)).status, 403);
+  assert.ok((await call("messages/getAllMessages", {}, "U001")).length > 0);
 });
 
 step("login con alias incorrecto responde 401", async () => {
   assert.equal((await login("bruno@example.com", "otro")).status, 401);
 });
 
-step("sin sesión la API responde 401", async () => {
-  assert.equal((await request("channels/getAllChannels", {})).status, 401);
-  assert.equal((await request("channels/getAllChannels", {}, "token.falso.x")).status, 401);
+// Todas las acciones que requieren sesión (las públicas son auth/login y sendNotificacionSistema)
+const PROTECTED = [
+  "external-users/getAllUsers", "external-users/getUserById", "external-users/getUsersByIds", "external-users/updateUser",
+  "channels/getAllChannels", "channels/getChannelsSummary", "channels/createChannel", "channels/updateChannel", "channels/deleteChannel",
+  "channel-members/getChannelMembers", "channel-members/addUserToChannel", "channel-members/removeUserFromChannel",
+  "messages/getAllMessages", "messages/getMessagesByChannel", "messages/createMessage", "messages/updateMessage",
+  "messages/deleteMessage", "messages/markMessagesRead", "messages/getAllView", "messages/getMensajesSistema",
+  "messages/markMensajesSistemaRead",
+];
+
+step("sin sesión o con token falso, toda acción protegida responde 401", async () => {
+  for (const path of PROTECTED) {
+    assert.equal((await request(path, {})).status, 401, `${path} sin token`);
+    assert.equal((await request(path, {}, "token.falso.x")).status, 401, `${path} con token falso`);
+  }
 });
 
 step("usuarios del servicio externo", async () => {
@@ -79,7 +98,7 @@ step("crear canal", async () => {
 });
 
 step("agregar miembros (el frontend agrega también al creador)", async () => {
-  for (const userId of ["U002", "U003"]) await call("channel-members/addUserToChannel", { CHANNELID: channelId, USERID: userId });
+  for (const userId of ["U002", "U003", "U004"]) await call("channel-members/addUserToChannel", { CHANNELID: channelId, USERID: userId });
   const members = await call("channel-members/getChannelMembers", { CHANNELID: channelId });
   assert.ok(members.some((m) => m.USERID === "U003"));
 });
@@ -168,6 +187,12 @@ step("borrar mensaje", async () => {
 step("U003 recibe \"deletemessage\" en vivo", async () => {
   await waitFor("deletemessage");
   socket.close();
+});
+
+step("quitar miembros: un usuario normal no puede, un jefe sí", async () => {
+  const body = { CHANNELID: channelId, USERID: "U004" };
+  assert.equal((await request("channel-members/removeUserFromChannel", body, tokens.U003)).status, 403);
+  await call("channel-members/removeUserFromChannel", body, "U001");
 });
 
 step("quitar miembro y borrar canal", async () => {

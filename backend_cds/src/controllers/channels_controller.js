@@ -40,5 +40,6 @@ export default class ChannelsService extends cds.ApplicationService {
         return JSON.stringify(await deleteChannel(CHANNELID, req.user.id, getDbType(req)));
       })
     );
+    return super.init();
   }
 }

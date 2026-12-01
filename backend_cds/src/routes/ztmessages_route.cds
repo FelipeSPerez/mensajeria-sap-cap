@@ -3,7 +3,8 @@
 @impl: 'src/controllers/messages_controller.js'
 service MessagesRoutes @(path: '/api/v1/messages') {
 
-    @requires: 'authenticated-user'
+    // Reporte de actividad de todos los canales: solo para el rol jefe
+    @requires: 'jefe'
     action getAllMessages() returns String;
 
     @requires: 'authenticated-user'

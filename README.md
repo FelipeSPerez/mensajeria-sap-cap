@@ -6,12 +6,12 @@ Es el proyecto final de las materias de Desarrollo de Software, Ingeniería Web 
 
 ## Funcionalidades
 
-- **Canales**: crear, editar y eliminar canales, agregar o quitar miembros y salir de un canal. El creador administra el canal.
+- **Canales**: crear, editar y eliminar canales, agregar o quitar miembros y salir de un canal. El creador del canal o un usuario con rol de jefe pueden quitar miembros.
 - **Mensajes en tiempo real**: envío, edición y borrado instantáneos con Socket.IO; solo el autor edita o borra sus mensajes.
 - **Confirmaciones de lectura**: estado *enviado / leído*, detalle de "visto por" y contador de no leídos por canal.
 - **Notificaciones del sistema**: avisos a usuarios o a canales completos, con panel de notificaciones y notificaciones nativas del navegador. Los eventos de un usuario desconectado se entregan al reconectarse.
 - **Perfil de usuario**: foto, datos personales y rol, obtenidos del microservicio de usuarios.
-- **Reportes**: tabla dinámica de actividad; el rol de jefe ve todos los canales y mensajes.
+- **Reportes**: tabla dinámica de actividad; el rol de jefe ve los mensajes de todos los canales.
 - **Sesión con JWT**: el backend emite un token al iniciar sesión y con él identifica al usuario en la API y en el socket.
 - **Persistencia dual**: la misma API funciona con **MongoDB** o **Azure Cosmos DB**, y se elige desde la interfaz.
 

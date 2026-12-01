@@ -55,5 +55,6 @@ export default class ExternalUsersService extends cds.ApplicationService {
         return JSON.stringify({ success: true, user: summary(user) });
       })
     );
+    return super.init();
   }
 }

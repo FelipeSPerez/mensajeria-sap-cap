@@ -88,5 +88,6 @@ export default class MessagesService extends cds.ApplicationService {
         return JSON.stringify(await sendSystemNotification(req.data, getDbType(req)));
       })
     );
+    return super.init();
   }
 }

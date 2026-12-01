@@ -134,7 +134,9 @@ No se usa `alert()`. Los avisos de éxito o error usan `useToast()` de `context/
 
 El login (`auth_service.js`) valida correo y alias contra el microservicio de usuarios y emite un JWT firmado con `JWT_SECRET`. `src/auth.js` es el `auth` de CAP: valida el token y deja el usuario en `req.user.id`. Los servicios llevan `@requires: 'authenticated-user'`; solo `login` y `sendNotificacionSistema` (la llaman otros microservicios) son públicas. El socket valida el mismo token.
 
-El usuario que hace la petición siempre es `req.user.id`. Las acciones no reciben `USERID`, `REGUSER` ni `MODUSER` del usuario de la sesión; `USERID` en un parámetro es otro usuario (el miembro que se agrega o se quita). Los permisos (autor del mensaje, creador del canal) se validan en el service con `AppError(403, ...)`.
+El usuario que hace la petición siempre es `req.user.id`. Las acciones no reciben `USERID`, `REGUSER` ni `MODUSER` del usuario de la sesión; `USERID` en un parámetro es otro usuario (el miembro que se agrega o se quita). El token también trae el rol del usuario (`jefe`, `usuario`), tomado de `ROLEID` del microservicio de usuarios. Un permiso por rol se declara en el `.cds` (`@requires: 'jefe'`) o se consulta con `req.user.is("jefe")` y se pasa al service. Los permisos por dato (autor del mensaje, creador del canal) se validan en el service con `AppError(403, ...)`.
+
+Cada controller termina `init()` con `return super.init()`; sin eso CAP no aplica el `@requires` de cada acción.
 
 ```js
 this.on("{accion}", (req) =>

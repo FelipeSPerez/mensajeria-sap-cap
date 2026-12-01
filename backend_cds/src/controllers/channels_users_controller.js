@@ -25,8 +25,9 @@ export default class ChannelMembersService extends cds.ApplicationService {
       handle(req, "removeUserFromChannel", async () => {
         const { CHANNELID, USERID } = req.data;
         if (!CHANNELID || !USERID) return req.reject(400, "Faltan CHANNELID o USERID");
-        return JSON.stringify(await removeMember(CHANNELID, USERID, req.user.id, getDbType(req)));
+        return JSON.stringify(await removeMember(CHANNELID, USERID, req.user.id, req.user.is("jefe"), getDbType(req)));
       })
     );
+    return super.init();
   }
 }
