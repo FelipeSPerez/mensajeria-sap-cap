@@ -124,6 +124,7 @@ El login, los usuarios, roles y fotos vienen del microservicio de usuarios (`USE
 
 - Su URL sale del `.env`, nunca escrita en el código.
 - La base de datos era compartida entre equipos. Mensajería solo escribe en sus colecciones (`ZTCHANNELS*`, `ZTMESSAGES*`). Los datos de usuarios se piden al servicio de usuarios, no se leen de su colección.
+- El esquema de las colecciones está en `docs/BASE_DE_DATOS.md`. Un campo o colección nueva se documenta ahí en el mismo cambio.
 - Ambos responden con la envoltura OData de CAP: `value[0].data[0].dataRes`. Se desenvuelve en la función que llama al servicio, no en cada componente.
 
 ## Frontend

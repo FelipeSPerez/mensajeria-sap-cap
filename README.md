@@ -15,6 +15,8 @@ El grupo construyó un sistema más grande repartido en microservicios, uno por 
 
 Los equipos compartían la misma base de datos, y cada uno usaba sus propias colecciones. La mensajería es dueña de `ZTCHANNELS`, `ZTCHANNELS_USERS`, `ZTMESSAGES`, `ZTMESSAGES_USERS` y `ZTMESSAGES_STATUS`. Los datos de usuarios se obtienen a través del servicio de usuarios, no leyendo su colección.
 
+El esquema de las colecciones de mensajería está en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+
 Ambos servicios son SAP CAP y responden con la misma envoltura OData (`value[0].data[0].dataRes`). Los que aparecen en `.env.example` son los que estaban desplegados durante el curso; pueden ya no estar en línea.
 
 ## Funcionalidades
