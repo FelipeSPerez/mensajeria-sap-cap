@@ -1,6 +1,6 @@
 # Base de datos del microservicio de mensajería
 
-Colecciones del microservicio de mensajería, definidas en `backend_cds/src/models/mongodb/`. Los usuarios pertenecen al microservicio de usuarios y aquí solo se referencian por `USERID`. Los datos de prueba están en `dev/mongo/seed.js`.
+Colecciones del microservicio de mensajería. Los usuarios pertenecen al microservicio de usuarios y aquí solo se referencian por `USERID`. Los datos de prueba se cargan con `npm run seed` (`backend_cds/scripts/seed.mjs`).
 
 Las mismas colecciones existen en MongoDB y, con el mismo nombre, como contenedores en Cosmos DB.
 

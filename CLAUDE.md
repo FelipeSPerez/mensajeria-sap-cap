@@ -4,113 +4,83 @@ Chat por canales con notificaciones en tiempo real. Backend en SAP CAP (Node.js)
 
 Es uno de varios microservicios de un proyecto integrador, uno por equipo; este es el de mensajería. Ver "Microservicios de otros equipos".
 
-Varias reglas describen cómo debe quedar el código, no cómo está todo hoy. El código viejo se adapta cuando se toca, un tema por commit. No se reescribe un archivo completo solo para cumplir una regla.
-
 ## Comandos
 
 ```bash
-cd backend_cds && npm start      # CAP en :3020, Socket.IO en :3001
-cd frontend_react && npm run dev # Vite en :5173
+podman compose -f dev/compose.yaml up -d  # MongoDB, emulador de Cosmos DB y servicios externos simulados
+cd backend_cds && npm run seed            # Datos de prueba en ambas bases (solo si están vacías)
+cd backend_cds && npm start               # CAP en :3020, Socket.IO en :3001
+cd backend_cds && npm run smoke-test      # Recorre la API en Mongo y Cosmos (con el backend corriendo)
+cd frontend_react && npm run dev          # Vite en :5173
 cd frontend_react && npm run build
 cd frontend_react && npm run lint
 ```
 
-Node 22 LTS. CAP y `better-sqlite3` no compilan con Node 26.
+Node 22 LTS. CAP y `better-sqlite3` no compilan con Node 26. Con el entorno de `dev/` funcionan los `.env.example` tal cual; los servicios de usuarios y errores simulados están en `dev/servicios-externos/`.
 
-Entorno local: `podman compose -f dev/compose.yaml up -d` levanta MongoDB con datos de prueba (`dev/mongo/seed.js`) y simula los microservicios de usuarios y errores (`dev/servicios-externos/`). Con eso funcionan los `.env.example` tal cual.
-
-Antes de entregar un cambio: `node scripts/smoke-test.mjs` (en `backend_cds`, con el backend corriendo) pasa completo, el frontend compila con `npm run build` y el flujo tocado se prueba en el navegador. Una acción nueva se agrega al smoke test.
+Antes de entregar un cambio: el smoke test pasa completo, el frontend compila y el flujo tocado se prueba en el navegador. Una acción nueva se agrega al smoke test.
 
 ## Estructura
 
 ```
 backend_cds/
-  server.js                         # Express + CAP + servidor de Socket.IO
-  src/routes/{entidad}_route.cds    # Declaración del servicio y sus acciones
+  server.js                          # Express + CAP + servidor de Socket.IO
+  src/routes/{entidad}_route.cds     # Declaración del servicio y sus acciones
   src/controllers/{entidad}_controller.js
-  src/services/{entidad}_service.js
-  src/repositories/mongo/{entidad}.js    # Estructura objetivo, ver "Acceso a datos"
-  src/repositories/cosmos/{entidad}.js
-  src/models/mongodb/{coleccion}.js # Esquemas de Mongoose
+  src/services/{entidad}_service.js  # Lógica de negocio
+  src/db/                            # Capa de datos: index.js elige mongo.js o cosmos.js
+  src/errors.js                      # AppError y handle()
   src/socket/socketManager.js
-  src/config/                       # Conexiones y lectura del .env
+  src/config/                        # Conexiones y lectura del .env
+  scripts/seed.mjs, scripts/smoke-test.mjs
 frontend_react/src/
-  context/                          # ChatContext, SocketContext, DatabaseContext
-  services/chatService.js           # Todas las llamadas HTTP
+  context/                           # ChatContext, SocketContext, DatabaseContext
+  services/chatService.js            # Todas las llamadas HTTP
   components/{area}/{Componente}.jsx
-sap_fiori_web_channels/             # Prototipo SAPUI5 con datos simulados, no se conecta al backend
+dev/                                 # compose.yaml y servicios externos simulados
+sap_fiori_web_channels/              # Prototipo SAPUI5 con datos simulados
 ```
 
 ## Backend
 
 ### Capas
-`.cds` declara la acción. El controller lee y valida `req.data`, llama al service y responde. El service tiene la lógica de negocio. El acceso a la base de datos va solo en repositorios (hoy está dentro de los services). El controller no importa modelos de Mongoose ni `getCosmosDB`.
-
-```js
-// ❌ Consulta en el controller
-const channel = await Channel.findOne({ CHANNELID });
-
-// ✅
-const channel = await getChannelByIdService(CHANNELID, dbType);
-```
+`.cds` declara la acción. El controller valida `req.data`, llama al service y responde con `JSON.stringify`. El service tiene la lógica de negocio y usa la capa de datos. El controller no toca la base de datos.
 
 ### Acceso a datos
-Mongo y Cosmos tienen un repositorio por entidad, con las mismas funciones y la misma firma. El service elige el repositorio una vez y no repite `if (dbType === "mongo")` en cada función.
+`getStore(dbType)` de `src/db/index.js` devuelve `mongo.js` o `cosmos.js`. Los dos exponen las mismas funciones (`find`, `findOne`, `insert`, `insertMany`, `update`) con filtros de igualdad `{ CAMPO: valor }`; un arreglo como valor significa "uno de estos". El service no repite `if (dbType === "mongo")`.
 
 ```js
-// src/repositories/mongo/{entidad}.js y src/repositories/cosmos/{entidad}.js
-export const find{Entidad}ById = async (id) => { ... };
-
 // src/services/{entidad}_service.js
-import * as mongo{Entidad} from "../repositories/mongo/{entidad}.js";
-import * as cosmos{Entidad} from "../repositories/cosmos/{entidad}.js";
-
-const repo = (dbType) => (dbType === "cosmos" ? cosmos{Entidad} : mongo{Entidad});
-
-export const get{Entidad}ByIdService = async (id, dbType) => {
-  const {entidad} = await repo(dbType).find{Entidad}ById(id);
-  if (!{entidad}) throw new Error("{Entidad} no encontrado");
+export const get{Entidad} = async (id, dbType) => {
+  const {entidad} = await getStore(dbType).findOne("{COLECCION}", { {ID}: id, ACTIVED: true, DELETED: false });
+  if (!{entidad}) throw new AppError(404, "{Entidad} no encontrado");
   return {entidad};
 };
 ```
 
-Una función nueva se escribe en los dos repositorios en el mismo commit. Si algo existe solo para Mongo, la función de Cosmos lanza un error explícito; no devuelve `[]`.
+Los identificadores (`CHANNELID`, `MSGID`) se generan con `newId()` y la fecha y hora de auditoría con `timestamp()`, ambos de `src/db/index.js`. Una operación que la interfaz de `src/db` no cubre se agrega en `mongo.js` y `cosmos.js` en el mismo commit.
 
 ### Consultas a Cosmos
-Todo valor va como parámetro. No se concatenan valores en el texto de la consulta. Para listas se usa `ARRAY_CONTAINS`.
-
-```js
-// ❌ Inyección: el ID llega del cliente
-query: `SELECT * FROM c WHERE c.CHANNELID IN (${ids.map((id) => `'${id}'`).join(",")})`
-
-// ✅
-query: "SELECT * FROM c WHERE ARRAY_CONTAINS(@ids, c.CHANNELID) AND c.DELETED = false",
-parameters: [{ name: "@ids", value: ids }],
-```
+Todo valor va como parámetro, nunca concatenado en el texto de la consulta. Para listas se usa `ARRAY_CONTAINS(@lista, c.CAMPO)`. `cosmos.js` ya lo hace así.
 
 ### Tipo de base de datos
 El frontend lo manda en el header `X-DB-Type` (`mongo` o `cosmos`) desde el interceptor de `apiClient`. El controller lo obtiene con `getDbType(req)` de `src/config/dbType.js`. No va en el body ni en query params, y las acciones del `.cds` no lo declaran.
 
 ### Validación y errores
-Las validaciones van al inicio del controller, antes de llamar al service, y responden 400. El service lanza un error cuando la operación no procede. El controller captura, registra el error completo en el servidor y responde con un mensaje fijo. `error.message` de Mongo o Cosmos no sale al cliente.
+Cada handler se envuelve en `handle(req, "{accion}", fn)` de `src/errors.js`. Las validaciones de entrada van al inicio y responden con `req.reject(400, ...)`. Cuando la operación no procede, el service lanza `AppError(status, mensaje)` y ese mensaje llega al usuario. Cualquier otro error se registra en el servidor y el cliente recibe un mensaje genérico.
 
 ```js
-this.on("{accion}", async (req) => {
-  const { {CAMPO} } = req.data;
-  const dbType = getDbType(req);
-  if (!{CAMPO}) return req.error(400, "Falta {CAMPO}");
-
-  try {
-    return await {accion}Service({CAMPO}, dbType);
-  } catch (error) {
-    console.error("{accion}:", error);
-    return req.error(500, "No se pudo {descripción de la acción}");
-  }
-});
+this.on("{accion}", (req) =>
+  handle(req, "{accion}", async () => {
+    const { {CAMPO} } = req.data;
+    if (!{CAMPO}) return req.reject(400, "Falta {CAMPO}");
+    return JSON.stringify(await {accion}({CAMPO}, getDbType(req)));
+  })
+);
 ```
 
 ### Logs
-`console.error` en el `catch` con el nombre de la acción. No se dejan `console.log` de depuración ni logs que impriman mensajes, usuarios o documentos completos.
+`handle()` registra los errores inesperados con el nombre de la acción. No se dejan `console.log` de depuración ni logs que impriman mensajes, usuarios o documentos completos.
 
 ### Socket.IO
 Cada cambio que otros usuarios deben ver en vivo emite un evento desde el backend después de guardar en la BD. El frontend escucha los eventos en `App.jsx`. Un evento que el frontend escucha tiene que existir en el backend, y al revés.
@@ -120,7 +90,7 @@ Cada cambio que otros usuarios deben ver en vivo emite un evento desde el backen
 | `message` | socketManager, reenvía lo que manda el cliente |
 | `editmessage` | socketManager, reenvía lo que manda el cliente |
 | `deletemessage` | Nadie: el frontend lo escucha pero el backend aún no lo emite |
-| `nueva_notificacion_sistema` | `sendSocketNotifications` en ztmessages_service.js |
+| `nueva_notificacion_sistema` | `sendSystemNotification` en messages_service.js |
 
 ### Microservicios de otros equipos
 El login, los usuarios, roles y fotos vienen del microservicio de usuarios (`USERS_API_URL`, `external_users_service.js`). Los errores críticos se reportan al microservicio de errores (`ERRORS_API_URL`, opcional). No los mantiene este equipo: no se cambia su contrato ni se replica su lógica aquí.

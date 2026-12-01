@@ -1,7 +1,8 @@
 # Dependencias para correr la mensajería en local:
-#   - MongoDB con datos de prueba
+#   - MongoDB y el emulador de Azure Cosmos DB
 #   - Sustituto de los microservicios de usuarios y errores
 # Uso: podman compose -f dev/compose.yaml up -d   (o docker compose)
+# Después, para cargar datos de prueba: cd backend_cds && npm run seed
 name: mensajeria-dev
 
 services:
@@ -11,7 +12,12 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
-      - ./mongo/seed.js:/docker-entrypoint-initdb.d/seed.js:ro,z
+
+  cosmos:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+    ports:
+      - "8081:8081"
+      - "1234:1234" # Data Explorer en http://localhost:1234
 
   servicios-externos:
     image: docker.io/library/node:22-alpine

@@ -1,72 +1,32 @@
 import cds from "@sap/cds";
 import { getDbType } from "../config/dbType.js";
+import { handle } from "../errors.js";
+import { getChannelMembers, addMember, removeMember } from "../services/channels_service.js";
 
-import {
-  addUserToChannelService,
-  removeUserFromChannelService,
-  getChannelMembersService
-} from "../services/ztchannels_users_service.js";
-
-export default class ChannelsUsersClass extends cds.ApplicationService {
+export default class ChannelMembersService extends cds.ApplicationService {
   init() {
-    /** 🟢 Obtener miembros de un canal */
-    this.on("getChannelMembers", async (req) => {
-      try {
+    this.on("getChannelMembers", (req) =>
+      handle(req, "getChannelMembers", async () => {
         const { CHANNELID } = req.data;
-        const dbType = getDbType(req);
+        if (!CHANNELID) return req.reject(400, "Falta CHANNELID");
+        return JSON.stringify(await getChannelMembers(CHANNELID, getDbType(req)));
+      })
+    );
 
-        if (!CHANNELID) {
-          req.error(400, "Falta el parámetro CHANNELID");
-          return;
-        }
-
-        const members = await getChannelMembersService(CHANNELID, dbType);
-        return JSON.stringify(members);
-
-      } catch (error) {
-        console.error("❌ Error en getChannelMembers:", error);
-        req.error(500, error.message);
-      }
-    });
-
-
-    /** 🟢 Agregar usuario a canal */
-    this.on("addUserToChannel", async (req) => {
-      try {
+    this.on("addUserToChannel", (req) =>
+      handle(req, "addUserToChannel", async () => {
         const { CHANNELID, USERID, REGUSER } = req.data;
-        const dbType = getDbType(req);
+        if (!CHANNELID || !USERID || !REGUSER) return req.reject(400, "Faltan CHANNELID, USERID o REGUSER");
+        return JSON.stringify(await addMember(CHANNELID, USERID, REGUSER, getDbType(req)));
+      })
+    );
 
-        if (!CHANNELID || !USERID || !REGUSER) {
-          req.error(400, "Faltan campos obligatorios: CHANNELID, USERID o REGUSER");
-          return;
-        }
-
-        const result = await addUserToChannelService(CHANNELID, USERID, REGUSER, dbType);
-        return result;
-
-      } catch (error) {
-        console.error("❌ Error en controlador addUserToChannel:", error);
-        req.error(500, error.message);
-      }
-    });
-
-
-    /** 🔴 Eliminar usuario de canal */
-    this.on("removeUserFromChannel", async (req) => {
-      try {
+    this.on("removeUserFromChannel", (req) =>
+      handle(req, "removeUserFromChannel", async () => {
         const { CHANNELID, USERID, MODUSER } = req.data;
-        const dbType = getDbType(req);
-        if (!CHANNELID || !USERID || !MODUSER) {
-          req.error(400, "Faltan campos obligatorios: CHANNELID, USERID o MODUSER");
-          return;
-        }
-
-        const result = await removeUserFromChannelService(CHANNELID, USERID, MODUSER, dbType);
-        return result;
-      } catch (error) {
-        console.error("❌ Error en removeUserFromChannel:", error);
-        req.error(500, error.message);
-      }
-    });
+        if (!CHANNELID || !USERID || !MODUSER) return req.reject(400, "Faltan CHANNELID, USERID o MODUSER");
+        return JSON.stringify(await removeMember(CHANNELID, USERID, MODUSER, getDbType(req)));
+      })
+    );
   }
-};
+}

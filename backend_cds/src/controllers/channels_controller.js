@@ -1,149 +1,48 @@
 import cds from "@sap/cds";
 import { getDbType } from "../config/dbType.js";
+import { handle } from "../errors.js";
+import { getUserChannels, getChannelsSummary, createChannel, updateChannel, deleteChannel } from "../services/channels_service.js";
 
-import {
-  createChannelService,
-  getAllChannelsService,
-  getChannelByIdService,
-  updateChannelService,
-  deleteChannelService,
-  getChannelsSummaryService,
-} from "../services/ztchannels_service.js";
-
-import { addUserToChannelService, removeUserFromChannelService } from "../services/ztchannels_users_service.js";
-
-export default class ChannelsClass extends cds.ApplicationService {
+export default class ChannelsService extends cds.ApplicationService {
   init() {
-    //Obtener todos los canales
-    this.on("getAllChannels", async (req) => {
-      try {
-        const userID = req.data?.USERID;
-        const dbType = getDbType(req);
+    this.on("getAllChannels", (req) =>
+      handle(req, "getAllChannels", async () => {
+        const { USERID } = req.data;
+        if (!USERID) return req.reject(400, "Falta USERID");
+        return JSON.stringify(await getUserChannels(USERID, getDbType(req)));
+      })
+    );
 
-        if (!userID) {
-          req.error(400, "Falta el parámetro USERID");
-          return;
-        }
+    this.on("getChannelsSummary", (req) =>
+      handle(req, "getChannelsSummary", async () => {
+        const { USERID } = req.data;
+        if (!USERID) return req.reject(400, "Falta USERID");
+        return JSON.stringify(await getChannelsSummary(USERID, getDbType(req)));
+      })
+    );
 
-        let channels = [];
-        channels = await getAllChannelsService(userID, dbType);
-        return JSON.stringify(channels);
-      } catch (error) {
-        console.error("❌ Error en controlador getAllChannels:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    //Obtener canal por ID
-    this.on("getChannelById", async (req) => {
-      try {
-        const { CHANNELID } = req.data;
-        const channel = await getChannelByIdService(CHANNELID);
-        return channel;
-      } catch (error) {
-        req.error(404, error.message);
-      }
-    });
-
-    //Crear canal
-    this.on("createChannel", async (req) => {
-      try {
+    this.on("createChannel", (req) =>
+      handle(req, "createChannel", async () => {
         const { ZTCHANNEL } = req.data;
+        if (!ZTCHANNEL?.CHANNELNAME || !ZTCHANNEL?.REGUSER) return req.reject(400, "Faltan CHANNELNAME o REGUSER");
+        return JSON.stringify(await createChannel(ZTCHANNEL, getDbType(req)));
+      })
+    );
 
-        if (!ZTCHANNEL || !ZTCHANNEL.CHANNELNAME || !ZTCHANNEL.REGUSER) {
-          req.error(400, "Faltan campos obligatorios en ZTCHANNEL");
-          return;
-        }
-        const dbType = getDbType(req);
-
-        const newChannel = await createChannelService(ZTCHANNEL, dbType);
-        return newChannel;
-      } catch (error) {
-        console.error("Error en createChannel controlador:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    // Actualizar canal
-    this.on("updateChannel", async (req) => {
-      try {
+    this.on("updateChannel", (req) =>
+      handle(req, "updateChannel", async () => {
         const { CHANNELID, ZTCHANNEL, USERID } = req.data;
-        const dbType = getDbType(req);
+        if (!CHANNELID || !USERID) return req.reject(400, "Faltan CHANNELID o USERID");
+        return JSON.stringify(await updateChannel(CHANNELID, ZTCHANNEL ?? {}, USERID, getDbType(req)));
+      })
+    );
 
-        if (!USERID) {
-          req.error(400, "Falta el parámetro USERID para validar permisos");
-          return;
-        }
-
-        const updated = await updateChannelService(CHANNELID, ZTCHANNEL, USERID, dbType);
-
-        return updated;
-      } catch (error) {
-        console.error("Error en controlador updateChannel:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    //Eliminar canal
-    this.on("deleteChannel", async (req) => {
-      try {
+    this.on("deleteChannel", (req) =>
+      handle(req, "deleteChannel", async () => {
         const { CHANNELID, USERID } = req.data;
-        const dbType = getDbType(req);
-
-        if (!USERID) {
-          req.error(400, "Falta el parámetro USERID para validar permisos");
-          return;
-        }
-
-        const result = await deleteChannelService(CHANNELID, USERID, dbType);
-        return result;
-      } catch (error) {
-        console.error("Error en controlador deleteChannel:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    this.on("addUserToChannel", async (req) => {
-      try {
-        const { CHANNELID, USERID, REGUSER } = req.data;
-        const result = await addUserToChannelService(CHANNELID, USERID, REGUSER);
-        return result;
-      } catch (error) {
-        console.error(" Error en addUserToChannel:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    //Eliminar usuario de canal
-    this.on("removeUserFromChannel", async (req) => {
-      try {
-        const { CHANNELID, USERID, MODUSER } = req.data;
-        const result = await removeUserFromChannelService(CHANNELID, USERID, MODUSER);
-        return result;
-      } catch (error) {
-        console.error(" Error en removeUserFromChannel:", error);
-        req.error(500, error.message);
-      }
-    });
-
-    // 🚀 OPTIMIZADO: Obtener resumen de canales (último mensaje + conteo no leídos)
-    this.on("getChannelsSummary", async (req) => {
-      try {
-        const userID = req.data?.USERID;
-        const dbType = getDbType(req);
-
-        if (!userID) {
-          req.error(400, "Falta el parámetro USERID");
-          return;
-        }
-
-        const summary = await getChannelsSummaryService(userID, dbType);
-
-        return JSON.stringify(summary);
-      } catch (error) {
-        console.error("Error en getChannelsSummary:", error);
-        req.error(500, error.message);
-      }
-    });
+        if (!CHANNELID || !USERID) return req.reject(400, "Faltan CHANNELID o USERID");
+        return JSON.stringify(await deleteChannel(CHANNELID, USERID, getDbType(req)));
+      })
+    );
   }
 }

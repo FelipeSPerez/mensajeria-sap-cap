@@ -51,13 +51,14 @@ El servidor CAP expone acciones en `/api/v1/auth`, `/channels`, `/channel-member
 Requisitos: Node.js 22 y Podman o Docker.
 
 ```bash
-# 1. MongoDB con datos de prueba y los microservicios de usuarios y errores simulados
+# 1. MongoDB, emulador de Cosmos DB y los microservicios de usuarios y errores simulados
 podman compose -f dev/compose.yaml up -d    # o: docker compose -f dev/compose.yaml up -d
 
 # 2. Backend (CAP en :3020, Socket.IO en :3001)
 cd backend_cds
 cp .env.example .env
 npm install
+npm run seed    # datos de prueba en MongoDB y Cosmos DB
 npm start
 
 # 3. Frontend (otra terminal), abrir http://localhost:5173
@@ -81,10 +82,10 @@ Para ver el tiempo real, abre dos navegadores (o una ventana privada) con usuari
 Prueba de la API de punta a punta, con el backend corriendo:
 
 ```bash
-cd backend_cds && node scripts/smoke-test.mjs
+cd backend_cds && npm run smoke-test
 ```
 
-Para reiniciar los datos de prueba: `podman compose -f dev/compose.yaml down -v` y volver a levantarlo.
+Para reiniciar los datos de prueba: `podman compose -f dev/compose.yaml down -v`, levantarlo de nuevo y correr `npm run seed`.
 
 ## Variables de entorno
 
@@ -94,7 +95,7 @@ Cada paquete trae un `.env.example` que funciona con el entorno de `dev/compose.
 | --- | --- | --- |
 | `PORT` | backend | Puerto del servidor CAP |
 | `DB_CONNECTION_STRING`, `DB_NAME` | backend | MongoDB |
-| `COSMOSDB_ENDPOINT`, `COSMOSDB_KEY`, `COSMOSDB_DATABASE` | backend | Azure Cosmos DB. Vacías = Cosmos deshabilitado |
+| `COSMOSDB_ENDPOINT`, `COSMOSDB_KEY`, `COSMOSDB_DATABASE` | backend | Azure Cosmos DB (en local, el emulador). Vacías = Cosmos deshabilitado |
 | `USERS_API_URL` | backend | Microservicio de usuarios |
 | `ERRORS_API_URL` | backend | Microservicio de errores. Vacía = no se reportan errores |
 | `VITE_API_URL` | frontend | URL del backend |
@@ -109,15 +110,15 @@ Para apuntar a otro servidor solo se cambian estas variables; no hay código ni 
 backend_cds/              Servicio SAP CAP + Socket.IO
   src/routes/             Definiciones de servicios .cds
   src/controllers/        Handlers de CAP
-  src/services/           Lógica de negocio y acceso a Mongo / Cosmos
-  src/models/mongodb/     Esquemas de Mongoose
+  src/services/           Lógica de negocio
+  src/db/                 Capa de datos con implementación para MongoDB y Cosmos DB
   src/socket/             Servidor de Socket.IO
-  scripts/smoke-test.mjs  Prueba de la API de punta a punta
+  scripts/                Datos de prueba (seed) y prueba de la API (smoke-test)
 frontend_react/           SPA en React con UI5 Web Components
   src/components/         auth, chat, common, layout, profile, reports
   src/context/            Estado de chat, socket y base de datos activa
   src/services/           Clientes HTTP
 sap_fiori_web_channels/   Prototipo SAPUI5 del módulo de canales
-dev/                      Entorno local: MongoDB con datos de prueba y microservicios simulados
+dev/                      Entorno local: MongoDB, emulador de Cosmos DB y microservicios simulados
 docs/                     Esquema de la base de datos
 ```

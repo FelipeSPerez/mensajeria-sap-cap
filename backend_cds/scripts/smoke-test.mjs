@@ -1,10 +1,11 @@
-// Prueba de humo de la API contra el entorno de dev/compose.yaml (Mongo con datos de prueba
-// y servicio de usuarios simulado). Recorre el flujo que usa el frontend y falla al primer error.
-// Uso: node scripts/smoke-test.mjs   (con el backend corriendo)
+// Prueba de humo de la API contra el entorno de dev/compose.yaml con los datos de `npm run seed`.
+// Recorre el flujo que usa el frontend, en MongoDB y en Cosmos DB.
+// Uso: npm run smoke-test   (con el backend corriendo). DBTYPE=mongo o cosmos para probar solo una.
 import assert from "node:assert/strict";
 
 const API = process.env.API_URL || "http://localhost:3020/api/v1";
-const DBTYPE = process.env.DBTYPE || "mongo";
+const DB_TYPES = process.env.DBTYPE ? [process.env.DBTYPE] : ["mongo", "cosmos"];
+let DBTYPE;
 
 const call = async (path, body = {}) => {
   const response = await fetch(`${API}/${path}`, {
@@ -53,8 +54,10 @@ step("crear canal", async () => {
   assert.ok(channelId);
 });
 
-step("agregar miembro", async () => {
-  await call("channel-members/addUserToChannel", { CHANNELID: channelId, USERID: "U003", REGUSER: "U002" });
+step("agregar miembros (el frontend agrega también al creador)", async () => {
+  for (const userId of ["U002", "U003"]) {
+    await call("channel-members/addUserToChannel", { CHANNELID: channelId, USERID: userId, REGUSER: "U002" });
+  }
   const members = await call("channel-members/getChannelMembers", { CHANNELID: channelId });
   assert.ok(members.some((m) => m.USERID === "U003"));
 });
@@ -78,13 +81,10 @@ step("editar mensaje", async () => {
   assert.equal(messages.find((m) => m.MSGID === msgId).LONGCONTENT, "hola editado");
 });
 
-step("marcar leído y no leídos", async () => {
+step("marcar leído y vistos", async () => {
   await call("messages/markMessagesRead", { READ_RECEIPTS: [{ MSGID: msgId, USERID: "U003" }] });
-  await call("messages/getUnreadCountByChannel", { USERID: "U003", CHANNELID: channelId });
-});
-
-step("vistos del mensaje", async () => {
-  await call("messages/getAllView", { MSGID: msgId });
+  const reads = await call("messages/getAllView", { MSGID: msgId });
+  assert.deepEqual(reads.map((r) => r.USERID).sort(), ["U002", "U003"]);
 });
 
 step("notificación del sistema", async () => {
@@ -95,11 +95,25 @@ step("notificación del sistema", async () => {
 });
 
 step("resumen de canales", async () => {
-  await call("channels/getChannelsSummary", { USERID: "U001" });
+  const summary = await call("channels/getChannelsSummary", { USERID: "U001" });
+  const general = summary.find((c) => c.CHANNELNAME === "General");
+  assert.equal(general.memberCount, 4);
+  assert.ok(general.lastMessage);
+});
+
+step("permisos: solo el autor edita su mensaje", async () => {
+  const response = await fetch(`${API}/messages/updateMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-DB-Type": DBTYPE },
+    body: JSON.stringify({ MSGID: msgId, LONGCONTENT: "intruso", USERID: "U003" }),
+  });
+  assert.equal(response.status, 403);
 });
 
 step("borrar mensaje", async () => {
   await call("messages/deleteMessage", { MSGID: msgId, USERID: "U002" });
+  const messages = await call("messages/getMessagesByChannel", { CHANNELID: channelId });
+  assert.equal(messages.find((m) => m.MSGID === msgId).DELETED, true);
 });
 
 step("quitar miembro y borrar canal", async () => {
@@ -108,14 +122,18 @@ step("quitar miembro y borrar canal", async () => {
 });
 
 let failed = 0;
-for (const { name, fn } of steps) {
-  try {
-    await fn();
-    console.log(`ok   ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`FAIL ${name}\n     ${error.message.split("\n")[0]}`);
+for (DBTYPE of DB_TYPES) {
+  console.log(`\n== ${DBTYPE}`);
+  for (const { name, fn } of steps) {
+    try {
+      await fn();
+      console.log(`ok   ${name}`);
+    } catch (error) {
+      failed++;
+      console.log(`FAIL ${name}\n     ${error.message.split("\n")[0]}`);
+    }
   }
 }
-console.log(`\n${steps.length - failed}/${steps.length} pasos correctos`);
+const total = steps.length * DB_TYPES.length;
+console.log(`\n${total - failed}/${total} pasos correctos`);
 process.exit(failed ? 1 : 0);

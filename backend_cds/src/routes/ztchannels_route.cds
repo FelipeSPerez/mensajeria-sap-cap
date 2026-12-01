@@ -6,10 +6,6 @@ service ChannelsRoutes @(path: '/api/v1/channels') {
   USERID: String,
 ) returns String;
 
-  action getChannelById(
-    CHANNELID: String,
-  ) returns String;
-
   action createChannel(
     ZTCHANNEL: {
       CHANNELNAME: String;
@@ -30,18 +26,6 @@ service ChannelsRoutes @(path: '/api/v1/channels') {
   action deleteChannel(
     CHANNELID: String,
     USERID: String,
-  ) returns String;
-
-    action addUserToChannel(
-    CHANNELID: String,
-    USERID: String,
-    REGUSER: String,
-  ) returns String;
-
-  action removeUserFromChannel(
-    CHANNELID: String,
-    USERID: String,
-    MODUSER: String,
   ) returns String;
 
   action getChannelsSummary(

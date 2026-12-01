@@ -34,15 +34,8 @@ service MessagesRoutes @(path: '/api/v1/messages') {
         }
     ) returns String;
 
-    action getAllMessageStatus() returns String;
-
     action getMessagesByChannel(
         CHANNELID: String,
-    ) returns String;
-
-    action getUnreadCountByChannel(
-        USERID: String,
-        CHANNELID: String
     ) returns String;
 
     action getMensajesSistema(

@@ -28,7 +28,9 @@
   "scripts": {
     "build": "cds build",
     "dev": "cds watch",
-    "start": "cds-serve"
+    "start": "cds-serve",
+    "seed": "node scripts/seed.mjs",
+    "smoke-test": "node scripts/smoke-test.mjs"
   },
   "cds": {
     "folders": {
