@@ -35,3 +35,8 @@ mta_archives/
 @cds-models
 
 *~
+
+# Variables de entorno (usa los .env.example como plantilla)
+.env
+.env.*
+!.env.example

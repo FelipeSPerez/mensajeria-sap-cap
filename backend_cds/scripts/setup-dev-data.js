@@ -1,13 +1,13 @@
 // Script para crear datos de desarrollo
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
+import { config } from '@dotenvx/dotenvx';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-dotenv.config({ path: join(__dirname, '../.env') });
+config({ path: join(__dirname, '../.env') });
 
 // Importar modelos
 import Channel from '../src/models/mongodb/ztchannels.js';
