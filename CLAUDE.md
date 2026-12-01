@@ -2,6 +2,8 @@
 
 Chat por canales con notificaciones en tiempo real. Backend en SAP CAP (Node.js) con Socket.IO; frontend en React 19 con UI5 Web Components y Tailwind 4. Los datos viven en MongoDB o Azure Cosmos DB, y el usuario elige cuál desde la interfaz.
 
+Es uno de varios microservicios de un proyecto integrador, uno por equipo; este es el de mensajería. Ver "Microservicios de otros equipos".
+
 Varias reglas describen cómo debe quedar el código, no cómo está todo hoy. El código viejo se adapta cuando se toca, en un PR por tema. No se reescribe un archivo completo solo para cumplir una regla.
 
 ## Comandos
@@ -116,6 +118,13 @@ Cada cambio que otros usuarios deben ver en vivo emite un evento desde el backen
 | `editmessage` | socketManager, reenvía lo que manda el cliente |
 | `deletemessage` | Nadie todavía (pendiente) |
 | `nueva_notificacion_sistema` | `sendSocketNotifications` en ztmessages_service.js |
+
+### Microservicios de otros equipos
+El login, los usuarios, roles y fotos vienen del microservicio de usuarios (`USERS_API_URL`, `external_users_service.js`). Los errores críticos se reportan al microservicio de errores (`ERRORS_API_URL`, opcional). No los mantiene este equipo: no se cambia su contrato ni se replica su lógica aquí.
+
+- Su URL sale del `.env`, nunca escrita en el código.
+- La base de datos era compartida entre equipos. Mensajería solo escribe en sus colecciones (`ZTCHANNELS*`, `ZTMESSAGES*`). Los datos de usuarios se piden al servicio de usuarios, no se leen de su colección.
+- Ambos responden con la envoltura OData de CAP: `value[0].data[0].dataRes`. Se desenvuelve en la función que llama al servicio, no en cada componente.
 
 ## Frontend
 

@@ -1,5 +1,5 @@
 import { connect } from "mongoose";
-import { DB_CONNECTION_STRING, DB_NAME } from "./dotenvXConfig.js";
+import { DB_CONNECTION_STRING, DB_NAME, ERRORS_API_URL } from "./dotenvXConfig.js";
 
 (async () => {
   try {
@@ -9,7 +9,8 @@ import { DB_CONNECTION_STRING, DB_NAME } from "./dotenvXConfig.js";
     console.log("MongoDB conectado:", db.connection.name);
   } catch (error) {
     console.error("No se pudo conectar a MongoDB:", error);
-    fetch("http://error-hosting.onrender.com/odata/v4/api/error/crud?queryType=add&LoggedUser=RRG&dbServer=mongo", {
+    // Reporta la caída al microservicio de errores, si está configurado
+    if (ERRORS_API_URL) fetch(`${ERRORS_API_URL}?queryType=add&LoggedUser=RRG&dbServer=mongo`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

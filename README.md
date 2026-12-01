@@ -4,6 +4,19 @@ Aplicación de mensajería empresarial con canales, chats directos y notificacio
 
 Es el proyecto final de las materias de Desarrollo de Software, Ingeniería Web y Gestión de Proyectos de Software (Instituto Tecnológico de Tepic).
 
+## Contexto: un sistema de microservicios entre equipos
+
+El grupo construyó un sistema más grande repartido en microservicios, uno por equipo. Este repositorio es el del equipo de **mensajería**. Consume los servicios de otros dos equipos:
+
+| Servicio | Equipo | Para qué lo usa la mensajería | Variable |
+| --- | --- | --- | --- |
+| Usuarios | Usuarios | Login, lista de usuarios, perfil, rol y foto de perfil | `USERS_API_URL` (backend), `VITE_USERS_API_URL` (frontend) |
+| Errores | Errores | Bitácora central: se le reporta cuando falla la conexión a MongoDB | `ERRORS_API_URL` (backend, opcional) |
+
+Los equipos compartían la misma base de datos, y cada uno usaba sus propias colecciones. La mensajería es dueña de `ZTCHANNELS`, `ZTCHANNELS_USERS`, `ZTMESSAGES`, `ZTMESSAGES_USERS` y `ZTMESSAGES_STATUS`. Los datos de usuarios se obtienen a través del servicio de usuarios, no leyendo su colección.
+
+Ambos servicios son SAP CAP y responden con la misma envoltura OData (`value[0].data[0].dataRes`). Los que aparecen en `.env.example` son los que estaban desplegados durante el curso; pueden ya no estar en línea.
+
 ## Funcionalidades
 
 - **Canales y chats directos**: crear, editar y eliminar canales, agregar o quitar miembros y salir de un canal. Cada canal tiene roles (creador / administrador).
@@ -32,13 +45,16 @@ flowchart LR
   WS["Socket.IO<br/>:3001"]
   DB1[(MongoDB)]
   DB2[(Azure Cosmos DB)]
-  EXT["API externa de usuarios"]
+  USR["Microservicio de usuarios<br/>(otro equipo)"]
+  ERR["Microservicio de errores<br/>(otro equipo)"]
 
   UI -- "HTTP /api" --> CAP
   UI -- "WebSocket /socket.io" --> WS
   CAP --> DB1
   CAP --> DB2
-  CAP --> EXT
+  CAP --> USR
+  UI -- "foto y perfil" --> USR
+  CAP -. "reporta errores" .-> ERR
   CAP -. "emite notificaciones" .-> WS
 ```
 
@@ -116,6 +132,8 @@ Cada paquete trae su `.env.example`. Los archivos `.env` no se versionan.
 | `DB_CONNECTION_STRING` | Cadena de conexión a MongoDB | `mongodb://localhost:27017` |
 | `DB_NAME` | Base de datos de MongoDB | `db_security` |
 | `COSMOSDB_ENDPOINT`, `COSMOSDB_KEY`, `COSMOSDB_DATABASE` | Azure Cosmos DB. Si van vacías, Cosmos se deshabilita | vacías |
+| `USERS_API_URL` | Microservicio de usuarios (requerido para el login) | URL del servicio |
+| `ERRORS_API_URL` | Microservicio de errores. Si va vacía, no se reportan errores | URL del servicio |
 | `JWT_SECRET` | Clave para firmar JWT | `change-me` |
 | `MONGODB_URI` | Solo para `scripts/setup-dev-data.js` | `mongodb://localhost:27017/ChannelsModel` |
 
@@ -124,6 +142,7 @@ Cada paquete trae su `.env.example`. Los archivos `.env` no se versionan.
 | Variable | Descripción | Valor local |
 | --- | --- | --- |
 | `VITE_API_URL` | URL del backend que usa el navegador | `http://localhost:3020` |
+| `VITE_USERS_API_URL` | Microservicio de usuarios, para fotos y perfil | URL del servicio |
 | `API_PROXY_TARGET` | Destino del proxy `/api` del servidor de Vite | `http://localhost:3020` |
 | `SOCKET_PROXY_TARGET` | Destino del proxy `/socket.io` del servidor de Vite | `http://localhost:3001` |
 

@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-const EXTERNAL_API_BASE_URL = 'https://gadev-usuarios.onrender.com/api/users/crud';
+import { USERS_API_URL } from '../config/dotenvXConfig.js';
 
 /**
  * Obtiene todos los usuarios de la API externa
@@ -11,7 +10,7 @@ export const getAllExternalUsers = async (loggedUser = 'SYSTEM') => {
   try {
     // La API usa POST a la action 'crud' con query params (patrón CDS)
     // El body debe tener la estructura { usuario: {} }
-    const url = `${EXTERNAL_API_BASE_URL}?ProcessType=getAll&LoggedUser=${loggedUser}&DBServer=MongoDB`;
+    const url = `${USERS_API_URL}?ProcessType=getAll&LoggedUser=${loggedUser}&DBServer=MongoDB`;
     
     const response = await axios.post(
       url,
@@ -130,7 +129,7 @@ export const getExternalUsersByIds = async (userIds, loggedUser = 'SYSTEM') => {
 export const updateExternalUser = async (userId, userData, loggedUser = 'SYSTEM') => {
   try {
     // ProcessType correcto es "updateOne" según gadev
-    const url = `${EXTERNAL_API_BASE_URL}?ProcessType=updateOne&LoggedUser=${loggedUser}&DBServer=MongoDB`;
+    const url = `${USERS_API_URL}?ProcessType=updateOne&LoggedUser=${loggedUser}&DBServer=MongoDB`;
     
     // Estructura esperada por la API de gadev
     const requestBody = {

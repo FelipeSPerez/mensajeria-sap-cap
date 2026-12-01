@@ -4,6 +4,8 @@ const isMongoActive = () => {
 };
 // URL base del backend
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3020";
+// Microservicio de usuarios (otro equipo); el navegador lo llama directo
+const USERS_API_URL = import.meta.env.VITE_USERS_API_URL;
 
 // Token de desarrollo (generado con: node scripts/get-token.js)
 const DEV_TOKEN = import.meta.env.VITE_DEV_TOKEN;
@@ -148,8 +150,7 @@ export const getUserProfilePic = async (userid) => {
     }
 
     // 2. Si no está en cache, hacer petición a gadev
-    const GADEV_API_URL = "https://gadev-usuarios.onrender.com/api/users/crud";
-    const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
+    const url = `${USERS_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
 
     const response = await axios.post(
       url,
@@ -207,8 +208,7 @@ export const enrichCurrentUserData = async () => {
     }
 
     // Llamar directamente a la API de gadev con getById
-    const GADEV_API_URL = "https://gadev-usuarios.onrender.com/api/users/crud";
-    const url = `${GADEV_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
+    const url = `${USERS_API_URL}?ProcessType=getById&LoggedUser=SYSTEM&DBServer=MongoDB`;
 
     const response = await axios.post(
       url,
